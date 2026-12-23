@@ -530,7 +530,7 @@
   "ac_logout_all": "Logg ut overalt",
   "ac_wipe": "Fjern søkene og favorittene mine også fra denne datamaskinen",
   "ac_delete": "Slett konto",
-  "ac_delete_text": "Kontoen og alt som er lagret i den, blir slettet. Dette kan ikke angres. Det som er på denne datamaskinen, blir.",
+  "ac_delete_text": "Kontoen og alt som er lagret i den, blir slettet. Dette kan ikke angres.",
   "ac_deleted": "Kontoen er slettet.",
   "ac_page_ok": "Ferdig. Du kan lukke denne siden og gå tilbake til Aviora.",
   "ac_page_bad": "Det gikk ikke. Gå tilbake til Aviora og prøv igjen.",
