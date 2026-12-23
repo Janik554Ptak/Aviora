@@ -1,56 +1,142 @@
 """Spustenie appky.
 
-python main.py          okno na ploche
-python main.py --dev    iba server, appka sa otvorí v prehliadači
+python main.py                okno na ploche
+python main.py --favorites    okno rovno s obľúbenými
+python main.py --background   bez okna, stráži ceny obľúbených a sedí pri hodinách
+python main.py --quit         zavrie všetko, čo beží
+python main.py --dev          iba server, appka sa otvorí v prehliadači
 """
 import logging
-import socket
+import os
 import sys
 import threading
+import time
+from logging.handlers import RotatingFileHandler
 
-from werkzeug.serving import make_server
+import db
+import desktop
 
-import server
-from window import SIZE, SMALLEST, Frame
+SHOW_ANYWAY = 25  # ak by stránka nenahlásila, že je hotová, okno sa ukáže po toľkých sekundách
 
 
-def free_port(preferred):
-    for port in (preferred, 0):
-        with socket.socket() as s:
-            try:
-                s.bind(("127.0.0.1", port))
-                return s.getsockname()[1]
-            except OSError:
-                continue
-    raise RuntimeError("Nenašiel sa voľný port")
+def serve(port, server):
+    from werkzeug.serving import make_server
+    try:
+        return make_server("127.0.0.1", port, server.app, threaded=True)
+    except (OSError, SystemExit):  # port je obsadený, vyberie sa voľný
+        return make_server("127.0.0.1", 0, server.app, threaded=True)
+
+
+def dark_windows():
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize") as key:
+            return winreg.QueryValueEx(key, "AppsUseLightTheme")[0] == 0
+    except OSError:
+        return False
+
+
+def window(favorites):
+    """Okno appky. Kým sa pripraví, na ploche je iba logo."""
+    if not desktop.claim("window"):
+        desktop.fire("window-show")
+        return
+    desktop.fire("tray-quit")  # ceny ďalej stráži okno
+    import splash
+    logo = splash.Splash()
+    logo.start()
+    try:
+        import webview
+        import webview.platforms.winforms as winforms
+        if not winforms.is_chromium:
+            raise RuntimeError("Vo Windows chýba Microsoft Edge WebView2 Runtime. Stiahni ho zo stránky Microsoftu a spusti Aviora znova.\n\n"
+                               "Microsoft Edge WebView2 Runtime is missing.")
+        import server
+        from window import SIZE, SMALLEST, Frame
+
+        frame = Frame()
+        server.on_background = desktop.start_with_windows
+        server.start(desktop=frame)
+        http = serve(5211, server)
+        threading.Thread(target=http.serve_forever, daemon=True).start()
+        now = server.settings()
+        if now["background"] == "on":
+            desktop.start_with_windows(True)  # po presune alebo aktualizácii appky sa zmení cesta
+        url = "http://127.0.0.1:%d/?k=%s%s" % (http.server_port, server.KEY, "#oblubene" if favorites else "")
+        dark = now["theme"] == "dark" or now["theme"] == "system" and dark_windows()
+        view = webview.create_window("Aviora", url, width=SIZE[0], height=SIZE[1], min_size=SMALLEST, hidden=True, background_color="#0B1220" if dark else "#F1F5FA")
+        frame._attach(view, now["window"], now["theme"])
+        ready, leaving = threading.Event(), threading.Event()
+
+        def show():
+            ready.wait(SHOW_ANYWAY)
+            if not leaving.is_set():
+                frame.front()
+            logo.finish()
+
+        def close_others():
+            leaving.set()
+            ready.set()
+            for other in list(webview.windows):
+                if other is not view:
+                    other.destroy()
+
+        def quit_all():
+            server.on_background = None
+            frame.close()
+
+        view.events.loaded += ready.set
+        view.events.closed += close_others
+        threading.Thread(target=show, daemon=True).start()
+        desktop.on("window-show", frame.front)
+        desktop.on("window-quit", quit_all)
+        # private_mode=False: súhlas s cookies na Skyscanneri stačí potvrdiť raz.
+        webview.start(private_mode=False, storage_path=os.path.join(db.DATA_DIR, "prehliadac"), icon=desktop.ICON)
+    finally:
+        logo.finish()
+        logo.join(1)
+    if server.on_background and server.settings()["background"] == "on":
+        desktop.release("window")
+        desktop.spawn("--background")
+
+
+def background():
+    if desktop.running("window") or not desktop.claim("tray"):
+        return
+    import server
+    server.start()
+    desktop.tray(lambda: [server.favorite_view(f, {}) for f in db.list_favorites()], lambda: server.settings()["lang"])
+
+
+def dev():
+    import server
+    server.start()
+    print("Aviora beží na http://127.0.0.1:5210", flush=True)
+    serve(5210, server).serve_forever()
 
 
 def main():
-    if "--dev" in sys.argv:
-        server.start(desktop=False)
-        print("Aviora beží na http://127.0.0.1:5210", flush=True)
-        make_server("127.0.0.1", 5210, server.app, threaded=True).serve_forever()
-        return
-
-    import webview
-    logging.getLogger("werkzeug").setLevel(logging.ERROR)
-    server.start(desktop=True)
-    port = free_port(5211)
-    http = make_server("127.0.0.1", port, server.app, threaded=True)
-    threading.Thread(target=http.serve_forever, daemon=True).start()
-    now, frame = server.settings(), Frame()
-    window = webview.create_window("Aviora", "http://127.0.0.1:%d/" % port, js_api=frame, width=SIZE[0], height=SIZE[1], min_size=SMALLEST,
-                                   background_color="#F1F5FA" if now["theme"] == "light" else "#0B1220")
-    frame._attach(window, now["window"], now["theme"])
-
-    def close_others():
-        for other in list(webview.windows):
-            if other is not window:
-                other.destroy()
-
-    window.events.closed += close_others
-    # private_mode=False: súhlas s cookies na Skyscanneri stačí potvrdiť raz.
-    webview.start(private_mode=False)
+    args = sys.argv[1:]
+    if "--dev" in args:
+        return dev()
+    import ctypes
+    ctypes.WinDLL("user32").SetProcessDPIAware()
+    ctypes.WinDLL("shell32").SetCurrentProcessExplicitAppUserModelID(ctypes.c_wchar_p(desktop.APP_ID))
+    if "--quit" in args:
+        return desktop.quit_all()
+    log = os.path.join(db.DATA_DIR, "aviora.log")
+    try:
+        os.makedirs(db.DATA_DIR, exist_ok=True)
+        logging.basicConfig(level=logging.WARNING, format="%(asctime)s %(name)s %(levelname)s %(message)s",
+                            handlers=[RotatingFileHandler(log, maxBytes=300000, backupCount=1, encoding="utf-8")])
+        logging.getLogger("werkzeug").setLevel(logging.ERROR)
+        background() if "--background" in args else window("--favorites" in args)
+    except Exception as e:
+        logging.exception("Appka sa nespustila")
+        if "--background" not in args:
+            desktop.message("Aviora sa nepodarilo spustiť.\n\n%s\n\nPodrobnosti: %s" % (e, log))
+    logging.shutdown()
+    os._exit(0)  # vlákna na pozadí už nemajú čo dokončovať
 
 
 if __name__ == "__main__":

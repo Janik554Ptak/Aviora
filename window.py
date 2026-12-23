@@ -1,7 +1,7 @@
 """Režimy okna: obyčajné okno, malé okno, bez okrajov a celá obrazovka.
 
-Stránka volá metódy triedy Frame cez window.pywebview.api. Okno je Windows Forms, preto sa mení
-priamo cez jeho vlastnosti. Všetky rozmery sú v skutočných bodoch obrazovky.
+Stránka si zmenu okna pýta cez /api/window v server.py, k objektom Pythonu prístup nemá. Okno je
+Windows Forms, preto sa mení priamo cez jeho vlastnosti. Všetky rozmery sú v skutočných bodoch obrazovky.
 """
 import db
 
@@ -11,7 +11,6 @@ EDGE = 60  # toľko bodov okna musí ostať na obrazovke, aby sa nedalo stratiť
 
 class Frame:
     def __init__(self):
-        # Podčiarkovník: tieto údaje sa stránke nesprístupnia.
         self._window = self._grabbed = self._normal = None
         self._mode, self._theme = "window", "system"
 
@@ -76,7 +75,7 @@ class Frame:
         if self._normal:
             db.save_settings({"bounds": self._normal})
 
-    # ---------- volá stránka ----------
+    # ---------- volá server ----------
     def mode(self, name):
         if name not in ("window", "small", "borderless", "fullscreen"):
             return
@@ -125,6 +124,20 @@ class Frame:
 
     def close(self):
         self._window.destroy()
+
+    def front(self):
+        """Ukáže okno a dá ho dopredu, aj keď bolo skryté alebo minimalizované."""
+        def action():
+            forms, form = self._forms(), self._window.native
+            form.Show()
+            if form.WindowState == forms.FormWindowState.Minimized:
+                form.WindowState = forms.FormWindowState.Normal
+            form.Activate()
+        self._ui(action)
+
+    def forget(self):
+        """Vymaže cookies zo stránok Skyscannera."""
+        self._window.clear_cookies()
 
     def grab(self):
         """Začiatok ťahania okna bez okrajov."""

@@ -9,9 +9,9 @@ import threading
 import time
 from ctypes import POINTER, Structure, byref, c_float, c_int, c_ubyte, c_uint, c_void_p, c_wchar_p, wintypes
 
-W, H = 680, 330             # rozmer kresby pri mierke 100 %
+W, H = 680, 340             # rozmer kresby pri mierke 100 %
 FLIGHT, FADE = 1.25, .22    # sekundy: prílet lietadla a zmiznutie loga
-PATH = ((20, 120), (120, 345), (560, 345), (604, 112))  # oblúk popod názov, končí stúpaním
+PATH = ((20, 120), (120, 335), (560, 335), (604, 112))  # oblúk popod názov, končí stúpaním
 WORD, WORD_SIZE = "Aviora", 128
 NAVY, WHITE, CYAN, BLUE = 0x0B1220, 0xF8FAFC, 0x38BDF8, 0x2563EB
 PLANE = (((3, 24), (17.5, 4), (21, 16.5), CYAN), ((21, 16.5), (29, 24), (15, 21.5), BLUE))  # rovnaké tvary ako static/icon.svg
@@ -160,7 +160,7 @@ class Logo:
         self.word = Canvas(scale)  # názov sa nakreslí raz, potom sa už iba odkrýva
         self.word.clear()
         self.word.world()
-        self.word.glow(word, (26, 20, 14, 8, 4), .1)
+        self.word.glow(word, range(30, 1, -2), .042)
         self.word.fill(word, WHITE)
         self.fades = []
         for i in range(10):
@@ -189,9 +189,9 @@ class Logo:
             if edge + i * strip < W:
                 self.reveal(edge + i * strip, strip, fade)
         c.world()
-        for i in range(1, 46):  # stopa za lietadlom, po prílete zmizne
-            back = at - i * .021
-            alpha = (1 - i / 46) * max(0, min(1, (FLIGHT + .35 - t) / .45))
+        for i in range(1, 34):  # stopa za lietadlom, po prílete zmizne
+            back = at - i * .028
+            alpha = (1 - i / 34) * max(0, min(1, (FLIGHT + .35 - t) / .45))
             if back <= 0 or alpha <= 0:
                 break
             (px, py), _ = bezier(back)
@@ -204,7 +204,7 @@ class Logo:
         c.world(x, y, angle - NOSE if k < 1 else bezier(1)[1] - NOSE, PLANE_SIZE)
         P("GdipTranslateWorldTransform", c.g, -16.0, -15.0, 0)
         for path, _ in self.plane:
-            c.glow(path, (6, 4, 2), .13)
+            c.glow(path, (7, 5.6, 4.2, 2.8, 1.4), .09)
         for path, color in self.plane:
             c.fill(path, color)
 
