@@ -9,8 +9,13 @@ function badge(f) {
 }
 const skyUrl = f => f.source === 'skyscanner' && f.url || `/api/flights/${f.id}/skyscanner`;
 const cheapestKiwi = f => state.data.flights.find(x => x.source === 'kiwi' && !x.open_jaw && stayKey(x) === stayKey(f) && ofKind(x, filter.stops));
+/* O koľko býva Skyscanner lacnejší pri tejto aerolinke. Kým od nej nie sú aspoň tri overené ceny, platí spoločný rozdiel. */
+function gapOf(f) {
+  const own = state.data.gap.airlines.filter(([name]) => name === f.airlines).map(([, gap]) => gap).sort((a, b) => a - b);
+  return own.length < 3 ? state.data.gap : { safe: Math.min(.25, own[0]), typical: Math.min(.35, own[own.length >> 1]) };
+}
 /* Opatrný strop: koľko by tie isté dni mali na Skyscanneri stáť najviac. */
-const ceiling = f => state.data.gap.safe >= .02 ? Math.ceil(f.price * (1 - state.data.gap.safe)) : null;
+const ceiling = f => { const { safe } = gapOf(f); return safe >= .02 ? Math.ceil(f.price * (1 - safe)) : null; };
 
 async function verify(f) {
   try {
