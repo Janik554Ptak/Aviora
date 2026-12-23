@@ -113,7 +113,7 @@
   "when_exact": "Precīzi datumi",
   "exact_hint": "Noklikšķini uz izlidošanas dienas un tad uz atgriešanās dienas.",
   "cal_back": "Aptuvenā visa ceļojuma cena, atgriežoties šajā dienā, izlidošana {0}.",
-  "note_bags": "Cenās iekļauta bagāža. Skyscanner tās rāda bez bagāžas, tāpēc šeit tās nevar pārbaudīt.",
+  "note_bags": "Cenās iekļauta bagāža. Skyscanner tiek pārbaudīts ar to pašu bagāžu.",
   "near_dates": "Tuvāko dienu cenas",
   "near_dates_sub": "Kolonna ir izlidošanas diena, rinda ir atgriešanās diena. Noklikšķini uz cenas, lai atrastu visus lidojumus šajās dienās.",
   "load_more": "Ielādēt vairāk lidojumu",
