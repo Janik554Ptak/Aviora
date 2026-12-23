@@ -170,9 +170,16 @@ class Frame:
                 self._icon.ShowBalloonTip(15000, title, text, getattr(self._forms().ToolTipIcon, "None"))
         self._ui(action)
 
-    def favorites(self):
+    def away(self):
+        """Okno nie je vidieť: je skryté pri hodinách alebo minimalizované."""
+        small = []  # _ui výsledok nevracia
+        self._ui(lambda: small.append(self._window.native.WindowState == self._forms().FormWindowState.Minimized))
+        return self.hidden or small[0]
+
+    def show(self, address):
+        """Otvorí okno na stránke appky: oblubene alebo číslo hľadania."""
         self.front()
-        self._ui(lambda: self._window.native.browser.webview.CoreWebView2.ExecuteScriptAsync("location.hash = 'oblubene'") and None)
+        self._ui(lambda: self._window.native.browser.webview.CoreWebView2.ExecuteScriptAsync("location.hash = '%s'" % address) and None)
 
     def quit(self):
         """Naozaj ukončí appku."""
