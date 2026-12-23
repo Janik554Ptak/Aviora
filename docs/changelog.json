@@ -1,5 +1,34 @@
 [
   {
+    "version": "1.6.0",
+    "en": {
+      "new": [
+        "Chart of price and travel time. The bold dots are flights that no other flight beats on both.",
+        "For a range of nights, a grid shows the price of every departure day and length of stay.",
+        "The charts show the usual price range, so you can tell a good price at a glance."
+      ],
+      "changed": [
+        "The detailed table has fewer columns: each flight has its date, times, length and stops together.",
+        "The table header stays visible while you scroll.",
+        "Every price shows how much more it costs than the cheapest one and has the same colours as the calendar.",
+        "The weekday chart is hidden when the prices hardly differ."
+      ]
+    },
+    "sk": {
+      "new": [
+        "Graf ceny a dĺžky cesty. Výrazné body sú lety, ktoré žiadny iný neprekoná cenou aj časom naraz.",
+        "Pri rozsahu nocí mriežka ukáže cenu každého dňa odletu a dĺžky pobytu.",
+        "Grafy ukazujú obvyklé rozpätie cien, takže dobrú cenu spoznáš na prvý pohľad."
+      ],
+      "changed": [
+        "Podrobná tabuľka má menej stĺpcov: dátum, časy, dĺžka a prestupy každého letu sú spolu.",
+        "Hlavička tabuľky ostáva pri posúvaní stále viditeľná.",
+        "Pri každej cene vidíš, o koľko je vyššia než najlacnejšia, a farby sú rovnaké ako v kalendári.",
+        "Graf podľa dňa v týždni sa skryje, keď sa ceny takmer nelíšia."
+      ]
+    }
+  },
+  {
     "version": "1.5.0",
     "en": {
       "new": [
