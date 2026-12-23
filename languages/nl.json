@@ -406,6 +406,12 @@
   "back_search": "Terug naar zoeken",
   "show_results": "Resultaten tonen",
 
+  "tray_keep": "Actief laten naast de klok",
+  "tray_keep_hint": "De sluitknop verbergt alleen het venster en het zoeken gaat door. Klik op het pictogram naast de klok om terug te keren naar waar je was. Klik er met de rechtermuisknop op om helemaal af te sluiten.",
+  "tray_still": "Aviora is nog actief",
+  "tray_still_text": "Klik op dit pictogram om terug te keren. Rechtsklik om af te sluiten.",
+  "tray_exit": "Aviora afsluiten",
+  "news": "Wat is er nieuw",
   "tray_open": "Aviora openen",
   "tray_quit": "Stoppen met volgen",
   "tray_tip": "Aviora volgt je favoriete vluchten",
