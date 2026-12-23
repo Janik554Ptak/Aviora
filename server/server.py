@@ -19,6 +19,7 @@ from database import db
 from flights import dayprices
 from flights import kiwi
 from languages import texts
+from places import location
 from places import places
 from flights import skyscanner
 from updates import updates
@@ -40,6 +41,7 @@ SETTINGS = {  # možnosti nastavení, prvá je predvolená (okrem jazyka a meny)
     "sound": ("cabin", "airport", "drop", "bell", "marimba", "harp", "beep", "sonar", "fanfare", "crystal", "none"),
     "volume": (70,) + tuple(range(101)),
     "background": ("off", "on"),
+    "near": ("on", "off"),
 }
 DEFAULTS = {k: options[0] for k, options in SETTINGS.items()}
 DEFAULTS.update(lang=texts.windows(), currency=rates.windows())  # prvé spustenie sa riadi podľa Windows
@@ -146,6 +148,8 @@ def change_settings():
     db.save_settings(data)
     if "lang" in data:
         places.use(data["lang"])
+    if data.get("near") == "off":
+        location.forget()
     if "background" in data and frame:
         on_background(data["background"] == "on")
     return jsonify(settings())
@@ -199,7 +203,14 @@ def window_action(action):
 
 @app.get("/api/places")
 def find_places():
-    return jsonify(places.find(request.args.get("q", ""), origin=request.args.get("for") == "origin"))
+    return jsonify(places.find(request.args.get("q", ""), origin=request.args.get("for") == "origin", you=location.saved()))
+
+
+@app.get("/api/near")
+def near_you():
+    """Letiská v okolí človeka, ponúknu sa v prázdnom poli „Odkiaľ“."""
+    you = location.current() if settings()["near"] == "on" else None
+    return jsonify(places.near_you(you) if you else [])
 
 
 @app.get("/api/place")
@@ -211,7 +222,7 @@ def one_place():
 @app.get("/api/nearby")
 def nearby_places():
     place = places.known({"type": request.args.get("type"), "kiwi": request.args.get("kiwi")})
-    return jsonify(places.nearby(place) if place else [])
+    return jsonify(places.nearby(place, location.saved()) if place else [])
 
 
 def _number(data, key, low, high):
