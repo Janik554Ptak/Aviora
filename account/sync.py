@@ -229,7 +229,7 @@ class Sync(threading.Thread):
 def everything():
     """Všetko, čo má prihlásený človek v Supabase, na stiahnutie."""
     out = {"account": account.user(), "exported_at": db.now()}
-    for table, columns in (("profiles", "first_name,last_name,town,updated_at"), ("settings", "data,updated_at"), ("searches", "name,data,updated_at,expires_at"), ("saved", "kind,data,updated_at")):
+    for table, columns in (("profiles", ",".join(account.FIELDS) + ",updated_at"), ("settings", "data,updated_at"), ("searches", "name,data,updated_at,expires_at"), ("saved", "kind,data,updated_at")):
         rows = account.ask("GET", "/rest/v1/%s?select=%s%s" % (table, columns, "&deleted=eq.false" if table in ("searches", "saved") else "")) or []
         for r in rows if table in ("searches", "saved") else ():
             try:
