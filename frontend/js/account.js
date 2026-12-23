@@ -107,7 +107,7 @@ const GATE = {
     more: () => [link('ac_resend', resendCode), link('back', leaveWaiting)] },
   browser: { title: 'ac_google', fields: () => [el('p', {}, t('ac_browser'))], more: () => [link('back', leaveWaiting)] },
   password: { title: 'ac_new_title', send: 'password', button: 'save', fields: () => [passwordField('password', 'ac_new', true)] },
-  profile: { title: 'ac_profile', send: 'profile', button: 'save', fields: () => profileFields(account.profile || {}) },
+  profile: { title: 'ac_profile', send: 'profile', button: 'save', fields: () => profileFields(account.profile || {}), more: () => [link('back', leaveProfile)] },
 };
 /* Ktorá obrazovka patrí k stavu účtu. Prázdna: prihlasovanie netreba. */
 const neededGate = () => account.recovery ? 'password' : account.user ? (account.profile ? '' : 'profile') : account.waiting ? (account.waiting.kind === 'google' ? 'browser' : 'code') : '';
@@ -171,6 +171,10 @@ async function resendCode() {
 async function leaveWaiting() {
   try { account = await accountCall('cancel'); } catch (e) { account.waiting = null; }
   showGate('login');
+}
+/* Späť z profilu po registrácii: účet ostane, prihlásiť sa dá kedykoľvek. */
+async function leaveProfile() {
+  try { await accountCall('logout'); freshPage(); } catch (e) { gateError(e.message); }
 }
 async function skipAccount() {
   try { account = await accountCall('skip'); } catch (e) { /* appka sa dá používať aj tak */ }
