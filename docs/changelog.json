@@ -1,5 +1,24 @@
 [
   {
+    "version": "2.1.2",
+    "en": {
+      "changed": [
+        "The profile has only one country. It is filled in by the city."
+      ],
+      "fixed": [
+        "Small towns and villages are found too. Before, only places with a FlixBus or RegioJet stop were known and the profile could not be saved with any other."
+      ]
+    },
+    "sk": {
+      "changed": [
+        "V profile je iba jedna krajina. Doplní sa podľa mesta."
+      ],
+      "fixed": [
+        "Nájdu sa aj malé mestá a dediny. Doteraz appka poznala iba miesta so zastávkou FlixBusu alebo RegioJetu a s iným sa profil nedal uložiť."
+      ]
+    }
+  },
+  {
     "version": "2.1.1",
     "en": {
       "new": [
