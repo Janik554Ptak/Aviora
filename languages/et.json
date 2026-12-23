@@ -113,7 +113,7 @@
   "when_exact": "Täpsed kuupäevad",
   "exact_hint": "Klõpsa väljalennu päeval ja seejärel tagasilennu päeval.",
   "cal_back": "Kogu reisi ligikaudne hind, kui tagasi tuled sel päeval, väljalend {0}.",
-  "note_bags": "Hinnad sisaldavad pagasit. Skyscanner näitab neid ilma pagasita, seega siin neid kontrollida ei saa.",
+  "note_bags": "Hinnad sisaldavad pagasit. Skyscannerit kontrollitakse sama pagasiga.",
   "near_dates": "Lähipäevade hinnad",
   "near_dates_sub": "Veerg on väljalennu päev, rida tagasilennu päev. Klõpsa hinnal, et leida kõik nende päevade lennud.",
   "load_more": "Laadi rohkem lende",
