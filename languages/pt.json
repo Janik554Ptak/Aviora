@@ -267,13 +267,16 @@
   "no_times": "A duração destes voos não é conhecida.",
 
   "k_low": "Preço mais baixo",
-  "k_avg": "Média no Kiwi",
   "k_checked": "Datas verificadas",
   "k_diff": "O Skyscanner é em média {0}% mais barato do que o Kiwi",
   "k_diff_up": "O Skyscanner é em média {0}% mais caro do que o Kiwi",
   "k_nodiff": "Verifica algumas datas para ver a diferença",
-  "k_avg_sub": "dos preços mais baixos de cada dia de partida",
 
+  "g_scatter": "Preço e duração da viagem",
+  "g_scatter_sub": "Nenhum outro voo supera os pontos destacados em preço e tempo ao mesmo tempo. Clique num ponto para abrir o voo.",
+  "g_grid": "Preço por partida e número de noites",
+  "k_usual": "Preço habitual",
+  "k_usual_sub": "metade dos dias de partida está neste intervalo",
   "g_line": "Preço mais baixo por dia de partida",
   "g_line_aria": "Preço mais baixo por dia de partida. As setas mudam de dia e Enter abre a data.",
   "g_cal": "Calendário de preços",
