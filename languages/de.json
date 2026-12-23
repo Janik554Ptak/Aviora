@@ -406,6 +406,12 @@
   "back_search": "Zurück zur Suche",
   "show_results": "Ergebnisse anzeigen",
 
+  "tray_keep": "Im Infobereich weiterlaufen lassen",
+  "tray_keep_hint": "Das Schließen blendet das Fenster nur aus, Suchen laufen weiter. Ein Klick auf das Symbol neben der Uhr bringt dich dorthin zurück, wo du warst. Ganz beenden kannst du die App mit einem Rechtsklick auf dieses Symbol.",
+  "tray_still": "Aviora läuft weiter",
+  "tray_still_text": "Klicke auf dieses Symbol, um zurückzukehren. Mit einem Rechtsklick beendest du die App.",
+  "tray_exit": "Aviora beenden",
+  "news": "Was ist neu",
   "tray_open": "Aviora öffnen",
   "tray_quit": "Beobachten beenden",
   "tray_tip": "Aviora beobachtet deine Lieblingsflüge",
