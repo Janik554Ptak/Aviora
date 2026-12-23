@@ -388,6 +388,17 @@
   "e_kiwi_refused": "„Kiwi“ atmetė užklausą.",
   "e_unexpected": "Netikėta klaida: {0}",
 
+  "upd_title": "Nauja versija {0}",
+  "upd_text": "Tavo versija yra {0}. Paieškos, mėgstami ir nustatymai išliks. Programa užsidarys ir pati vėl atsidarys.",
+  "upd_now": "Atnaujinti",
+  "upd_later": "Vėliau",
+  "upd_check": "Ieškoti atnaujinimų",
+  "upd_latest": "Turi naujausią versiją.",
+  "upd_loading": "Atsisiunčiama… {0} %",
+  "upd_installing": "Diegiama, programa netrukus vėl atsidarys.",
+  "e_update_check": "Nepavyko patikrinti, ar yra nauja versija. Patikrink internetą ir bandyk dar kartą.",
+  "e_update": "Atnaujinti nepavyko. Bandyk dar kartą.",
+
   "tray_open": "Atidaryti „Aviora“",
   "tray_quit": "Baigti stebėjimą",
   "tray_tip": "„Aviora“ stebi tavo mėgstamus skrydžius",
