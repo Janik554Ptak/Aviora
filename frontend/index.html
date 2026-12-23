@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="/static/css/charts.css">
 <link rel="stylesheet" href="/static/css/window.css">
 <link rel="stylesheet" href="/static/css/dialogs.css">
+<link rel="stylesheet" href="/static/css/account.css">
 <link rel="stylesheet" href="/static/css/responsive.css">
 </head>
 <body data-page="home">
@@ -39,6 +40,7 @@
   <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15zM10 20.500h4"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.500v13l10.500-6.500z"/></symbol>
   <symbol id="i-compare" viewBox="0 0 24 24"><rect x="4" y="5" width="6.500" height="14" rx="1.500"/><rect x="13.500" y="5" width="6.500" height="14" rx="1.500"/></symbol>
+  <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8.500" r="4"/><path d="M4.500 20c.8-4 3.800-6 7.500-6s6.700 2 7.500 6"/></symbol>
   <symbol id="i-pen" viewBox="0 0 24 24"><path d="m4 20 1-4.5L16 4.5l3.5 3.5L8.500 19z"/></symbol>
 </svg>
 
@@ -50,6 +52,7 @@
       <div class="queue"><button type="button" class="icon-btn" id="open-queue" aria-expanded="false"><svg><use href="#i-list"/></svg><span data-t="my_searches"></span><b class="count" id="queue-count" hidden></b></button>
         <div class="pop" id="queue-pop" hidden><div id="queue-list"></div></div></div>
       <button type="button" class="icon-btn" id="open-favorites"><svg><use href="#i-heart"/></svg><span data-t="favorites"></span><b class="count" id="fav-count" hidden></b></button>
+      <button type="button" class="icon-btn" id="open-account"><svg><use href="#i-person"/></svg><span id="account-name"></span></button>
       <button type="button" class="icon-btn" id="open-settings"><svg><use href="#i-gear"/></svg><span data-t="settings"></span></button>
       <div class="win-tools" id="win-tools"><button type="button" data-win="minimize" data-t-label="w_min"><svg><use href="#i-min"/></svg></button><button type="button" data-win="maximize" data-t-label="w_max"><svg><use href="#i-max"/></svg></button><button type="button" data-win="leave" data-t-label="w_leave"><svg><use href="#i-shrink"/></svg></button><button type="button" data-win="close" data-t-label="close"><svg><use href="#i-close"/></svg></button></div>
     </div>
@@ -105,6 +108,11 @@
     </form>
   </section>
 </div>
+
+<section id="gate" hidden>
+  <div class="gate-text"><h1 data-t="ac_welcome"></h1><p data-t="ac_why"></p></div>
+  <div class="card gate-card"><form id="gate-form" novalidate></form></div>
+</section>
 
 <main>
   <section id="home-view">
@@ -186,6 +194,7 @@
   <div class="dialog-head"><h3 id="settings-title" data-t="settings"></h3><button type="button" data-dismiss data-t="close"></button></div>
   <div class="view-tabs settings-tabs" id="settings-tabs" role="tablist" data-t-label="settings">
     <button type="button" role="tab" data-part="general" aria-controls="part-general" data-t="set_general"></button>
+    <button type="button" role="tab" data-part="account" aria-controls="part-account" data-t="account"></button>
     <button type="button" role="tab" data-part="alerts" aria-controls="part-alerts" data-t="set_alerts"></button>
     <button type="button" role="tab" data-part="privacy" aria-controls="part-privacy" data-t="forget"></button>
     <button type="button" role="tab" data-part="about" aria-controls="part-about" data-t="set_about"></button>
@@ -196,6 +205,7 @@
   <div class="setting"><h4 id="s-lang-name" data-t="language"></h4><div class="dropdown" id="s-lang"></div></div>
   <div class="setting"><h4 id="s-currency-name" data-t="currency"></h4><div class="dropdown" id="s-currency"></div><p class="hint" id="s-rate"></p></div>
   </div>
+  <div class="settings-part" id="part-account" role="tabpanel"></div>
   <div class="settings-part" id="part-alerts" role="tabpanel">
   <div class="setting"><h4 id="s-sound-name" data-t="sound"></h4><div class="sound-line"><div class="dropdown" id="s-sound"></div><button type="button" id="play-sound" data-t-label="sound_play"><svg><use href="#i-play"/></svg></button></div>
     <label class="volume" for="s-volume"><span data-t="volume"></span><input type="range" id="s-volume" min="0" max="100" step="5"><b id="s-volume-text"></b></label></div>
@@ -237,6 +247,12 @@
   <h3 id="delete-title"></h3><p id="delete-text"></p>
   <div class="dialog-end"><button class="danger" type="button" id="delete-yes"></button><button type="submit" data-t="d_keep"></button></div>
 </form></dialog>
+<dialog id="account-sure" aria-labelledby="account-sure-title"><form method="dialog">
+  <h3 id="account-sure-title"></h3><p id="account-sure-text"></p>
+  <label class="tick" id="account-sure-box"><input type="checkbox" id="account-sure-tick"><span data-t="ac_wipe"></span></label>
+  <p class="form-error" id="account-sure-error" role="alert" hidden></p>
+  <div class="dialog-end"><button type="button" id="account-sure-yes"></button><button type="submit" data-t="close"></button></div>
+</form></dialog>
 <dialog id="update" aria-labelledby="update-title"><form method="dialog">
   <h3 id="update-title"></h3><p id="update-text"></p>
   <div class="news" id="update-news" hidden></div>
@@ -277,6 +293,7 @@
 <script src="/static/js/queue.js"></script>
 <script src="/static/js/window.js"></script>
 <script src="/static/js/settings.js"></script>
+<script src="/static/js/account.js"></script>
 <script src="/static/js/update.js"></script>
 <script src="/static/js/app.js"></script>
 </body>
