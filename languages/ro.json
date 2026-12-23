@@ -530,7 +530,7 @@
   "ac_logout_all": "Deconectează-te peste tot",
   "ac_wipe": "Elimină căutările și favoritele mele și de pe acest calculator",
   "ac_delete": "Șterge contul",
-  "ac_delete_text": "Contul și tot ce este salvat în el se vor șterge. Nu se poate anula. Ce este pe acest calculator rămâne.",
+  "ac_delete_text": "Contul și tot ce este salvat în el se vor șterge. Nu se poate anula.",
   "ac_deleted": "Contul a fost șters.",
   "ac_page_ok": "Gata. Poți închide această pagină și te poți întoarce în Aviora.",
   "ac_page_bad": "Nu a mers. Întoarce-te în Aviora și încearcă din nou.",
