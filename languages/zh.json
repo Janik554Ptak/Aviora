@@ -399,6 +399,13 @@
   "e_update_check": "无法检查新版本。请检查网络后重试。",
   "e_update": "更新失败，请重试。",
 
+  "near": "你附近的机场",
+  "near_hint": "Aviora 根据你的网络连接的大致位置推荐机场，不会获取你的精确位置。位置由 GeoJS 服务估算，只保存在这台电脑上。",
+  "near_note": "距离大约从你所在的位置算起。",
+
+  "back_search": "返回搜索",
+  "show_results": "查看结果",
+
   "tray_open": "打开 Aviora",
   "tray_quit": "停止关注",
   "tray_tip": "Aviora 正在关注你收藏的航班",
