@@ -2,6 +2,9 @@
   {
     "version": "2.1.1",
     "en": {
+      "new": [
+        "Verify price works also when baggage is included. Skyscanner is opened with the same baggage, so both prices can be compared."
+      ],
       "changed": [
         "Searches, favourites and watched routes belong to your account. Whoever signs in on the computer sees only their own, and a new account starts empty. What you made without an account stays under Continue without an account."
       ],
@@ -10,6 +13,9 @@
       ]
     },
     "sk": {
+      "new": [
+        "Overiť cenu ide aj pri cenách s batožinou. Skyscanner sa otvorí s rovnakou batožinou, takže sa obe ceny dajú porovnať."
+      ],
       "changed": [
         "Hľadania, obľúbené a strážené trasy patria k tvojmu účtu. Kto sa na počítači prihlási, vidí iba svoje a nový účet začína prázdny. Čo vzniklo bez účtu, nájdeš cez Pokračovať bez účtu."
       ],
