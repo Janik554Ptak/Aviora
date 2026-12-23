@@ -83,13 +83,24 @@ CITY_EN = {
     "CHQ": "Crete Chania", "USM": "Koh Samui", "HKT": "Phuket", "KBV": "Krabi", "PQC": "Phu Quoc", "MRU": "Mauritius", "SEZ": "Seychelles Mahé",
     "PUJ": "Punta Cana", "MLA": "Malta", "XCR": "Paris Vatry", "IBR": "Ibaraki", "HHN": "Frankfurt Hahn", "NRN": "Weeze",
 }
+for _code, _sk, _en in (  # Wikidata tu uvádza iné mesto alebo oblasť, než ľudia hľadajú
+        ("OAK", "Oakland", ""), ("NLU", "Mexiko Felipe Ángeles", "Mexico City Felipe Ángeles"), ("CEB", "Cebu", ""), ("COV", "Adana", ""), ("CWB", "Curitiba", ""),
+        ("MRV", "Minerálne Vody", "Mineralnye Vody"), ("PBH", "Paro", ""), ("BGW", "Bagdad", "Baghdad"), ("SXM", "Sint Maarten", ""), ("SNN", "Shannon", ""),
+        ("UBP", "Ubon Ratchathani", ""), ("KMQ", "Kanazawa", ""), ("SBW", "Sibu", ""), ("TSR", "Temešvár", "Timisoara"), ("BWN", "Bandar Seri Begawan", ""),
+        ("SLL", "Salalah", ""), ("ANU", "Antigua", ""), ("HLD", "Hailar", ""), ("IXZ", "Port Blair", ""), ("PHF", "Newport News", ""), ("RDM", "Redmond", ""),
+        ("IPC", "Veľkonočný ostrov", "Easter Island"), ("EVE", "Harstad Narvik", ""), ("ROR", "Palau", ""), ("FSC", "Figari", ""), ("CRK", "Manila Clark", ""),
+        ("SPX", "Káhira Sphinx", "Cairo Sphinx"), ("RAK", "Marrákeš", "Marrakesh"), ("LIH", "Kauai", ""), ("ECN", "Severný Cyprus Ercan", "Northern Cyprus Ercan"),
+        ("BDA", "Bermudy", "Bermuda"), ("SFB", "Orlando Sanford", ""), ("DAL", "Dallas Love Field", ""), ("HOU", "Houston Hobby", ""), ("BBU", "Bukurešť Băneasa", "Bucharest Băneasa"),
+        ("PIK", "Glasgow Prestwick", ""), ("BHD", "Belfast City", ""), ("CTU", "Čcheng-tu Shuangliu", "Chengdu Shuangliu"), ("WIL", "Nairobi Wilson", ""), ("HLA", "Johannesburg Lanseria", "")):
+    CITY_SK[_code], CITY_EN[_code] = _sk, _en or _sk
+
 ALIASES = {  # ďalšie zaužívané mená: kód krajiny, anglický názov mesta alebo kód letiska
     "US": "usa, amerika, america, spojene staty americke, united states of america", "GB": "uk, velka britania, great britain, britania",
     "CZ": "ceska republika, czech republic, cechy", "NL": "nizozemsko, holland", "AE": "emiraty, uae, sae, emirates", "KR": "korea, juzna korea",
-    "TR": "turkiye", "MM": "barma, burma", "CV": "kapverdske ostrovy", "FO": "faroe", "London": "lon", "New York": "nyc", "Tokyo": "tyo",
+    "TR": "turkiye", "MM": "barma, burma", "CV": "kapverdske ostrovy", "FO": "faroe", "London": "lon", "New York": "nyc, ny", "Tokyo": "tyo",
     "Paris": "par", "Milan": "mil", "Rome": "rom, roma", "Osaka": "osa", "Seoul": "sel", "Stockholm": "sto", "Washington": "was", "Chicago": "chi",
-    "Beijing": "bjs", "Istanbul": "carihrad, konstantinopol", "BTS": "blava", "VIE": "schwechat", "KSC": "kosice", "PMI": "mallorca, palma",
-    "HRG": "egypt hurgada, hurgada", "SGN": "saigon", "DBV": "dubrovnik", "SPU": "split", "BER": "berlin", "CGN": "koln, cologne",
+    "Beijing": "bjs", "Istanbul": "carihrad, konstantinopol", "BTS": "blava", "VIE": "schwechat", "RAK": "marakes", "PMI": "mallorca, palma",
+    "HRG": "egypt hurgada, hurgada", "SGN": "saigon", "CGN": "koln, cologne",
 }
 HOME = {"SK": 1.0, "AT": .5, "CZ": .5, "HU": .4, "PL": .3}  # pri odlete sa uprednostnia letiská v okolí
 COUNTRY_SIZE = 7.6  # krajina je v poradí ako letisko so 40 miliónmi cestujúcich
