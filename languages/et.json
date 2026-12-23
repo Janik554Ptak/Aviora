@@ -388,6 +388,17 @@
   "e_kiwi_refused": "Kiwi lükkas päringu tagasi.",
   "e_unexpected": "Ootamatu viga: {0}",
 
+  "upd_title": "Uus versioon {0}",
+  "upd_text": "Sul on versioon {0}. Sinu otsingud, lemmikud ja seaded jäävad alles. Rakendus sulgub ja avaneb ise uuesti.",
+  "upd_now": "Uuenda",
+  "upd_later": "Hiljem",
+  "upd_check": "Otsi uuendusi",
+  "upd_latest": "Sul on uusim versioon.",
+  "upd_loading": "Allalaadimine… {0}%",
+  "upd_installing": "Paigaldamine, rakendus avaneb varsti uuesti.",
+  "e_update_check": "Uut versiooni ei õnnestunud kontrollida. Kontrolli internetti ja proovi uuesti.",
+  "e_update": "Uuendamine ei õnnestunud. Proovi uuesti.",
+
   "tray_open": "Ava Aviora",
   "tray_quit": "Lõpeta jälgimine",
   "tray_tip": "Aviora jälgib sinu lemmiklende",
