@@ -14,29 +14,34 @@ for _kind, _ending in (("text/javascript", ".js"), ("text/css", ".css"), ("image
 from flask import Flask, abort, jsonify, make_response, redirect, request
 from werkzeug.exceptions import HTTPException
 
+from currencies import rates
 from database import db
 from flights import dayprices
 from flights import kiwi
+from languages import texts
 from places import places
 from flights import skyscanner
 from app.version import VERSION
 
 MAX_ID = 2147483647
-MAX_JOBS = 800    # požiadaviek na Kiwi v jednom hľadaní, asi pol hodiny
+MAX_JOBS = 1000   # požiadaviek na Kiwi v jednom hľadaní, asi 40 minút
 MAX_DAYS = 400    # tak ďaleko dopredu sa letenky predávajú
 MAX_ORIGINS = 3   # toľko miest odletu sa dá porovnať naraz
 MAX_SPREAD = 30   # najväčší rozdiel medzi najkratším a najdlhším pobytom
 START_RECHECK = 30  # po spustení sa skontrolujú obľúbené staršie než toľko minút
 DEFAULT_GAP, TYPICAL_GAP = 0.08, 0.13  # o koľko je Skyscanner lacnejší: pri 65 rovnakých letoch vždy aspoň o 8 %, zvyčajne o 13 %
 CABINS = ("economy", "premiumeconomy", "business", "first")
-SETTINGS = {  # možnosti nastavení, prvá je predvolená
+SETTINGS = {  # možnosti nastavení, prvá je predvolená (okrem jazyka a meny)
     "theme": ("system", "light", "dark"),
     "window": ("window", "small", "borderless", "fullscreen"),
-    "lang": ("sk", "en"),
+    "lang": texts.CODES,
+    "currency": rates.CODES,
     "sound": ("cabin", "airport", "drop", "bell", "marimba", "harp", "beep", "sonar", "fanfare", "crystal", "none"),
     "volume": (70,) + tuple(range(101)),
     "background": ("off", "on"),
 }
+DEFAULTS = {k: options[0] for k, options in SETTINGS.items()}
+DEFAULTS.update(lang=texts.windows(), currency=rates.windows())  # prvé spustenie sa riadi podľa Windows
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 app = Flask(__name__, static_folder=os.path.join(ROOT, "frontend"), static_url_path="/static")
@@ -59,6 +64,7 @@ def start(desktop=None):
     """desktop: okno appky (desktop.window.Frame), bez neho sa appka pozerá v prehliadači."""
     global verifier, frame
     db.init()
+    places.use(settings()["lang"])
     db.queue_favorites(START_RECHECK)
     worker.start()
     calendar.start()
@@ -96,7 +102,7 @@ def body():
 
 
 def fail(code, *args, status=400):
-    """Chyba ide do rozhrania ako kód, vetu z neho spraví podľa zvoleného jazyka."""
+    """Chyba ide do stránky ako kód, vetu z neho spraví podľa zvoleného jazyka."""
     abort(make_response(jsonify(error=code, args=args), status))
 
 
@@ -110,7 +116,7 @@ def error(e):
 
 def settings():
     saved = db.get_settings()
-    return {k: saved[k] if saved.get(k) in options else options[0] for k, options in SETTINGS.items()}
+    return {k: saved[k] if saved.get(k) in options else DEFAULTS[k] for k, options in SETTINGS.items()}
 
 
 @app.get("/")
@@ -122,9 +128,11 @@ def index():
         page = f.read()
     now = settings()
     page = page.replace('<html lang="sk" data-theme="system">', '<html lang="%s" data-theme="%s" data-window="%s">' % (now["lang"], now["theme"], now["window"] if verifier else "browser"))
-    values = dict(now, key=KEY, desktop=verifier is not None, speed=kiwi.speed(), version=VERSION, max_jobs=MAX_JOBS, max_origins=MAX_ORIGINS,
-                  countries={e[2]: len(places.countries({"kiwi": e[2]}, {"type": "airport", "kiwi": "VIE"})) for e in places.ANYWHERE})
-    return page.replace("/*SETTINGS*/{}", app.json.dumps(values).replace("<", "\\u003c"))
+    values = dict(now, key=KEY, desktop=verifier is not None, speed=kiwi.speed(), version=VERSION, languages=texts.names(), currencies=rates.CODES, rates=rates.saved(), max_jobs=MAX_JOBS, max_origins=MAX_ORIGINS,
+                  countries={kiwi_name: len(places.countries({"kiwi": kiwi_name}, {"type": "airport", "kiwi": "VIE"})) for _, kiwi_name, _ in places.ANYWHERE})
+    for mark, data in (("/*SETTINGS*/{}", values), ("/*TEXT*/{}", texts.load(now["lang"]))):
+        page = page.replace(mark, app.json.dumps(data).replace("<", "\\u003c"))
+    return page
 
 
 @app.post("/api/settings")
@@ -134,9 +142,21 @@ def change_settings():
         if key not in SETTINGS or isinstance(value, bool) or value not in SETTINGS[key]:
             fail("bad_request")
     db.save_settings(data)
+    if "lang" in data:
+        places.use(data["lang"])
     if "background" in data and frame:
         on_background(data["background"] == "on")
     return jsonify(settings())
+
+
+@app.get("/api/texts")
+def page_texts():
+    return jsonify(texts.load(settings()["lang"]))
+
+
+@app.get("/api/rates")
+def page_rates():
+    return jsonify(rates.current())
 
 
 @app.post("/api/window/<action>")
