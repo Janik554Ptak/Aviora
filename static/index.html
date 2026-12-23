@@ -1,128 +1,148 @@
 <!DOCTYPE html>
-<html lang="sk">
+<html lang="sk" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Letenky</title>
-<link rel="icon" href="data:,">
+<title>Aviora</title>
+<link rel="icon" type="image/svg+xml" href="/static/icon.svg">
 <link rel="stylesheet" href="/static/style.css">
 </head>
-<body>
-<nav class="side" aria-label="Uložené hľadania">
-  <h1>Letenky</h1>
-  <button class="primary" id="new-btn" type="button">Nové hľadanie</button>
-  <h2>Uložené hľadania</h2>
-  <ul id="search-list"></ul>
-</nav>
+<body data-page="home">
+<svg hidden>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8"/><circle cx="12" cy="12" r="6.6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9.5 5 7 7-7 7"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="m4 20 1-4.5L16 4.5l3.5 3.5L8.500 19z"/></symbol>
+</svg>
 
-<main>
-  <section id="form-view" hidden>
-    <h2 class="title">Nové hľadanie</h2>
+<div class="top">
+  <header class="bar-top">
+    <button type="button" class="logo" id="logo" data-t-label="home">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 24 17.500 4l3.500 12.500z" fill="#38BDF8"/><path d="m21 16.500 8 7.500-14-2.500z" fill="#2563EB"/></svg>Aviora</button>
+    <div class="top-tools">
+      <div class="lang" role="group" data-t-label="language"><button type="button" data-lang="sk">SK</button><button type="button" data-lang="en">EN</button></div>
+      <button type="button" class="icon-btn" id="open-settings"><svg><use href="#i-gear"/></svg><span data-t="settings"></span></button>
+    </div>
+  </header>
+
+  <section class="hero">
+    <svg class="route" viewBox="0 0 1200 260" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><path d="M430 250C600 40 930-10 1165 92"/><circle cx="1165" cy="92" r="5"/></svg>
+    <div class="hero-text"><h1 data-t="hero"></h1><p data-t="hero_sub"></p></div>
+    <button type="button" class="summary" id="summary"><svg><use href="#i-search"/></svg><span id="summary-text"></span><span class="edit"><svg><use href="#i-pen"/></svg><span data-t="edit"></span></span></button>
     <form id="form" novalidate>
-      <div class="row two">
-        <div class="field place" id="origin-field">
-          <label for="origin">Odkiaľ</label>
-          <input id="origin" autocomplete="off" placeholder="napr. Viedeň" role="combobox" aria-expanded="false" aria-controls="origin-options">
-          <ul class="options" id="origin-options" role="listbox" hidden></ul>
-        </div>
-        <div class="field place" id="dest-field">
-          <label for="dest">Kam</label>
-          <input id="dest" autocomplete="off" placeholder="napr. Japonsko alebo Tokio" role="combobox" aria-expanded="false" aria-controls="dest-options">
-          <ul class="options" id="dest-options" role="listbox" hidden></ul>
-        </div>
+      <div class="searchbar">
+        <div class="seg place"><label for="origin" data-t="from"></label><input id="origin" autocomplete="off" data-t-ph="from_ph" role="combobox" aria-expanded="false" aria-controls="origin-options"><ul class="pop options" id="origin-options" role="listbox" hidden></ul></div>
+        <button type="button" class="swap" id="swap" data-t-label="swap"><svg><use href="#i-swap"/></svg></button>
+        <div class="seg place"><label for="dest" data-t="to"></label><input id="dest" autocomplete="off" data-t-ph="to_ph" role="combobox" aria-expanded="false" aria-controls="dest-options"><ul class="pop options" id="dest-options" role="listbox" hidden></ul></div>
+        <div class="seg when"><button type="button" class="seg-btn" id="when-btn" aria-expanded="false"><small data-t="when"></small><span id="when-text"></span></button>
+          <div class="pop calendar" id="when-pop" hidden>
+            <p class="hint" data-t="cal_hint"></p>
+            <div class="months" id="months"></div>
+            <div class="cal-nav"><button type="button" class="round" id="cal-prev" data-t-label="prev_month"><svg><use href="#i-left"/></svg></button><button type="button" class="round" id="cal-next" data-t-label="next_month"><svg><use href="#i-right"/></svg></button></div>
+            <div class="cal-grid" id="cal"></div>
+            <div class="pop-end"><span class="hint" id="cal-text"></span><button type="button" class="primary" data-close data-t="done"></button></div>
+          </div></div>
+        <div class="seg stay"><label for="nights" data-t="nights"></label><div class="with-unit"><input type="number" id="nights" min="1" max="180" value="20"><span data-t="days_unit"></span></div></div>
+        <div class="seg who"><button type="button" class="seg-btn" id="who-btn" aria-expanded="false"><small data-t="travellers"></small><span id="who-text"></span></button>
+          <div class="pop people" id="who-pop" hidden>
+            <div id="steppers"></div>
+            <div><h3 data-t="cabin"></h3><div class="choices" id="cabins"></div></div>
+            <div class="pop-end"><span></span><button type="button" class="primary" data-close data-t="done"></button></div>
+          </div></div>
+        <button class="primary go-search" type="submit" id="submit"><svg><use href="#i-search"/></svg><span data-t="search"></span></button>
       </div>
-
-      <fieldset>
-        <legend>Kedy</legend>
-        <p class="hint">Klikni na mesiac, druhým kliknutím obdobie predĺžiš. Presné dni si môžeš upraviť nižšie.</p>
-        <div id="months" class="months"></div>
-        <div class="row three">
-          <div class="field"><label for="date-from">Najskorší odlet</label><input type="date" id="date-from"></div>
-          <div class="field"><label for="date-to">Najneskorší návrat</label><input type="date" id="date-to"></div>
-          <div class="field"><label for="nights">Na koľko dní</label><input type="number" id="nights" min="1" max="180" value="20"></div>
-        </div>
-      </fieldset>
-
-      <div class="row four">
-        <div class="field"><label for="adults">Dospelí</label><input type="number" id="adults" min="1" max="9" value="1"></div>
-        <div class="field"><label for="children">Deti 2 – 11 rokov</label><input type="number" id="children" min="0" max="8" value="0"></div>
-        <div class="field"><label for="infants">Deti do 2 rokov</label><input type="number" id="infants" min="0" max="4" value="0"></div>
-        <div class="field"><label for="cabin">Trieda</label>
-          <select id="cabin">
-            <option value="economy">Turistická</option><option value="premiumeconomy">Vylepšená turistická</option>
-            <option value="business">Biznis</option><option value="first">Prvá</option>
-          </select></div>
+      <div class="extras">
+        <div class="extra"><span data-t="stops"></span><div class="choices slim" id="stops"></div></div>
+        <label class="tick"><input type="checkbox" id="self-transfer"><span><span data-t="self_transfer"></span></span></label>
+        <span id="estimate"></span>
       </div>
-      <div class="row two">
-        <div class="field"><label for="max-stops">Prestupy v jednom smere</label>
-          <select id="max-stops">
-            <option value="">Nezáleží</option><option value="0">Iba priame lety</option>
-            <option value="1">Najviac 1 prestup</option><option value="2">Najviac 2 prestupy</option>
-          </select></div>
-        <label class="check"><input type="checkbox" id="self-transfer">
-          <span>Aj lety zložené z viacerých leteniek<small>Bývajú lacnejšie, ale pri zmeškanom prestupe ďalší let prepadne.</small></span></label>
-      </div>
-
       <p class="form-error" id="form-error" role="alert" hidden></p>
-      <div class="submit"><button class="primary" type="submit" id="submit">Hľadať</button><span id="estimate" class="hint"></span></div>
     </form>
   </section>
+</div>
+
+<main>
+  <section id="home-view"><h2 data-t="my_searches"></h2><div id="search-list"></div></section>
 
   <section id="result-view" hidden>
-    <header class="result-head">
-      <div><h2 class="title" id="r-title"></h2><p id="r-sub" class="hint"></p></div>
-      <div class="actions" id="r-actions"></div>
-    </header>
+    <header class="result-head"><div><h2 id="r-title"></h2><p id="r-sub" class="hint"></p></div><div class="actions" id="r-actions"></div></header>
     <div class="progress" id="r-progress" hidden><div class="bar"><i></i></div><span></span></div>
     <p class="notice" id="r-notice" hidden></p>
 
-    <div class="filters">
-      <label>Aerolinka <select id="f-airline"></select></label>
-      <label>Prestupy <select id="f-stops"><option value="">všetky</option><option value="0">iba priame</option><option value="1">najviac 1</option><option value="2">najviac 2</option></select></label>
-      <label>Let v jednom smere <select id="f-hours"><option value="">akokoľvek dlhý</option><option value="16">do 16 hodín</option><option value="20">do 20 hodín</option><option value="26">do 26 hodín</option><option value="32">do 32 hodín</option></select></label>
-      <label class="tick" id="jaw-label"><input type="checkbox" id="f-jaw"> Aj návrat z iného mesta</label>
-      <button type="button" class="quiet" id="f-clear" hidden>Zrušiť filtre</button>
-    </div>
-
-    <figure class="chart viz-root" id="chart-box">
-      <figcaption>Najnižšia cena podľa dňa odletu
-        <span class="legend"><span><i class="line"></i>Kiwi, orientačná</span><span><i class="dot"></i>Skyscanner, overená</span></span>
-      </figcaption>
-      <div id="chart"></div>
-    </figure>
-
-    <div class="table-head">
-      <div class="tabs" role="group" aria-label="Čo zobraziť" id="views">
-        <button type="button" data-view="best">10 najlepších termínov</button>
-        <button type="button" data-view="dates">Všetky termíny</button>
-        <button type="button" data-view="all">Všetky lety</button>
+    <div class="view-bar">
+      <div class="view-tabs" role="tablist" data-t-label="views">
+        <button type="button" role="tab" id="tab-simple" data-view="simple" aria-controls="view-simple" data-t="tab_simple"></button>
+        <button type="button" role="tab" id="tab-advanced" data-view="advanced" aria-controls="view-advanced" data-t="tab_advanced"></button>
+        <button type="button" role="tab" id="tab-charts" data-view="charts" aria-controls="view-charts" data-t="tab_charts"></button>
       </div>
-      <p class="hint" id="price-note"></p>
+      <p class="filter-note" id="filter-note" hidden><span></span><button type="button" class="link" data-clear data-t="clear"></button></p>
     </div>
-    <div class="table-wrap"><table><thead><tr id="thead"></tr></thead><tbody id="tbody"></tbody></table></div>
-    <button type="button" class="more" id="more" hidden></button>
+
+    <div id="view-simple" role="tabpanel" aria-labelledby="tab-simple">
+      <div class="sorts" id="sorts" role="group"></div>
+      <p class="hint" id="price-note"></p>
+      <div class="cards" id="cards"></div>
+      <button type="button" class="more" id="more" hidden></button>
+    </div>
+
+    <div id="view-advanced" role="tabpanel" aria-labelledby="tab-advanced" hidden>
+      <aside class="filters" data-t-label="filters">
+        <div class="filter-head"><h3 data-t="filters"></h3><button type="button" class="link" data-clear id="clear" hidden data-t="clear"></button></div>
+        <div class="filter"><h4 data-t="stops"></h4><div class="choices slim" id="f-stops"></div></div>
+        <div class="filter"><label for="f-price"><span data-t="f_price"></span><b id="f-price-text"></b></label><input type="range" id="f-price"></div>
+        <div class="filter"><label for="f-hours"><span data-t="f_hours"></span><b id="f-hours-text"></b></label><input type="range" id="f-hours"></div>
+        <div class="filter"><h4 data-t="f_time"></h4><div class="choices slim times" id="f-times"></div></div>
+        <div class="filter"><label class="tick"><input type="checkbox" id="f-verified"><span data-t="f_verified"></span></label>
+          <label class="tick" id="jaw-label"><input type="checkbox" id="f-jaw"><span><span data-t="f_jaw"></span><small data-t="f_jaw_hint"></small></span></label></div>
+        <div class="filter"><h4 data-t="f_airlines"></h4><div class="airlines" id="f-airlines"></div></div>
+      </aside>
+      <div class="table-side">
+        <div class="choices scope" id="scope" role="group" data-t-label="table_scope"></div>
+        <div class="table-wrap"><table><thead><tr id="thead"></tr></thead><tbody id="tbody"></tbody></table></div>
+        <button type="button" class="more" id="more-rows" hidden></button>
+      </div>
+    </div>
+
+    <div id="view-charts" role="tabpanel" aria-labelledby="tab-charts" hidden>
+      <div class="kpis" id="kpis"></div>
+      <figure class="card wide"><figcaption><span data-t="g_line"></span><span class="legend"><span><i class="line"></i><span data-t="l_kiwi"></span></span><span><i class="dot sky"></i><span data-t="l_sky"></span></span></span></figcaption><div class="plot" id="g-line"></div></figure>
+      <figure class="card wide"><figcaption><span><span data-t="g_cal"></span><small data-t="g_cal_sub"></small></span><span class="legend scale"><span data-t="g_cheap"></span><i class="h5"></i><i class="h4"></i><i class="h3"></i><i class="h2"></i><i class="h1"></i><span data-t="g_dear"></span></span></figcaption><div class="heat" id="g-cal"></div></figure>
+      <figure class="card"><figcaption><span data-t="g_air"></span></figcaption><div class="hbars" id="g-air"></div></figure>
+      <figure class="card"><figcaption><span data-t="g_week"></span></figcaption><div class="hbars" id="g-week"></div></figure>
+      <figure class="card wide"><figcaption><span><span data-t="g_scatter"></span><small data-t="g_scatter_sub"></small></span><span class="legend"><span><i class="dot"></i><span data-t="l_kiwi"></span></span><span><i class="dot sky"></i><span data-t="l_sky"></span></span></span></figcaption><div class="plot tall" id="g-scatter"></div></figure>
+    </div>
   </section>
 </main>
 
-<dialog id="manual">
-  <form method="dialog">
-    <h3>Overiť na Skyscanneri</h3>
-    <p>V prehliadači appka cenu prečítať nevie. Otvor Skyscanner, pozri celkovú cenu za všetkých cestujúcich a zapíš ju sem.</p>
-    <a id="manual-link" class="button" target="_blank" rel="noopener">Otvoriť Skyscanner</a>
-    <div class="field"><label for="manual-price">Celková cena v €</label><input id="manual-price" type="number" min="1" step="0.01"></div>
-    <p class="form-error" id="manual-error" role="alert" hidden></p>
-    <div class="submit"><button class="primary" type="button" id="manual-save">Uložiť cenu</button><button type="submit">Zavrieť</button></div>
-  </form>
+<dialog id="settings" aria-labelledby="settings-title">
+  <div class="dialog-head"><h3 id="settings-title" data-t="settings"></h3><button type="button" data-dismiss data-t="close"></button></div>
+  <div class="setting"><h4 data-t="theme"></h4><div class="choices" id="s-theme"></div></div>
+  <div class="setting"><h4 data-t="language"></h4><div class="choices"><button type="button" data-lang="sk">Slovenčina</button><button type="button" data-lang="en">English</button></div></div>
+  <div class="setting"><h4 data-t="sound"></h4><p class="hint" data-t="sound_hint"></p><div class="choices sounds" id="s-sound"></div>
+    <label class="volume" for="s-volume"><span data-t="volume"></span><input type="range" id="s-volume" min="0" max="100" step="5"><b id="s-volume-text"></b></label></div>
 </dialog>
-<dialog id="confirm-delete">
-  <form method="dialog">
-    <h3>Vymazať hľadanie?</h3>
-    <p id="delete-text"></p>
-    <div class="submit"><button class="danger" type="button" id="delete-yes">Vymazať</button><button type="submit">Ponechať</button></div>
-  </form>
-</dialog>
+<dialog id="manual"><form method="dialog">
+  <h3 data-t="m_title"></h3><p data-t="m_text"></p>
+  <a id="manual-link" class="button" target="_blank" rel="noopener" data-t="open_sky"></a>
+  <div class="field"><label for="manual-price" data-t="m_price"></label><input id="manual-price" type="number" min="1" step="0.01"></div>
+  <p class="form-error" id="manual-error" role="alert" hidden></p>
+  <div class="dialog-end"><button class="primary" type="button" id="manual-save" data-t="m_save"></button><button type="submit" data-t="close"></button></div>
+</form></dialog>
+<dialog id="confirm-delete"><form method="dialog">
+  <h3 data-t="d_title"></h3><p id="delete-text"></p>
+  <div class="dialog-end"><button class="danger" type="button" id="delete-yes" data-t="delete"></button><button type="submit" data-t="d_keep"></button></div>
+</form></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="/static/chart.js"></script>
+
+<script>const SETTINGS = /*SETTINGS*/{};</script>
+<script src="/static/i18n.js"></script>
+<script src="/static/core.js"></script>
+<script src="/static/sounds.js"></script>
+<script src="/static/charts.js"></script>
+<script src="/static/form.js"></script>
+<script src="/static/results.js"></script>
 <script src="/static/app.js"></script>
 </body>
 </html>
