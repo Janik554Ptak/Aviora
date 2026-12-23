@@ -2,7 +2,7 @@
 /* Každé miesto odletu má vlastnú farbu a vlastné ceny, nič sa nepriemeruje dokopy. Farba patrí miestu, filter ju nezmení. */
 function chartSeries(flights) {
   const p = state.data.params, all = [p.origin, ...p.nearby];
-  return all.map((place, i) => ({ key: place.kiwi, name: placeName(place), color: all.length > 1 ? `--o${i + 1}` : '--kiwi', skyColor: all.length > 1 ? `--o${i + 1}` : '--sky' }))
+  return all.map((place, i) => ({ key: place.kiwi, name: place.label, color: all.length > 1 ? `--o${i + 1}` : '--kiwi', skyColor: all.length > 1 ? `--o${i + 1}` : '--sky' }))
     .filter(s => filter.origin == null || s.key === filter.origin).map(s => {
       const own = all.length > 1 ? flights.filter(f => f.origin === s.key) : flights;
       const lowest = source => { const m = new Map(); for (const f of own) if (f.source === source && !(m.get(f.dep) <= f.price)) m.set(f.dep, f.price); return m; };
@@ -18,15 +18,15 @@ function renderCharts() {
   $('kpis').classList.toggle('origins-bar', many);
   if (many) {
     $('kpis').replaceChildren(...series.map(s => el('button', { type: 'button', class: 'card kpi' + (dimmed(s, focus) ? ' off' : ''), 'aria-pressed': String(s.key === focus), onclick: () => { state.focus = s.key === focus ? null : s.key; renderCharts(); $('kpis').children[series.indexOf(s)].focus(); } },
-      el('span', {}, el('i', { style: `background: var(${s.color})` }), s.name), el('b', {}, s.best.length ? euro(s.best[0].price) : '–'), el('small', {}, s.best.length ? datesText(s.best[0]) : t('no_flight')))), el('p', { class: 'hint' }, focus == null ? t('focus_hint') : t('focus_off')));
+      el('span', {}, el('i', { style: `background: var(${s.color})` }), s.name), el('b', {}, s.best.length ? money(s.best[0].price) : '–'), el('small', {}, s.best.length ? datesText(s.best[0]) : t('no_flight')))), el('p', { class: 'hint' }, focus == null ? t('focus_hint') : t('focus_off')));
   } else {
     const tile = (label, value, sub) => el('div', { class: 'card kpi' }, el('span', {}, label), el('b', {}, value), el('small', {}, sub || ' '));
     const average = series[0].kiwi.size ? mean([...series[0].kiwi.values()]) : null;
     const stays = [...groupBy(flights.filter(f => !f.open_jaw), stayKey).values()], pairs = [...groupBy(flights.filter(f => !f.open_jaw && maxStops(f) != null), f => stayKey(f) + (maxStops(f) > 0)).values()].map(list => ['skyscanner', 'kiwi'].map(src => Math.min(...list.filter(f => f.source === src).map(f => f.price)))).filter(p => p.every(isFinite));
     const checked = stays.filter(list => list.some(f => f.source === 'skyscanner')).length, diff = pairs.length ? Math.round(100 * mean(pairs.map(([a, b]) => 1 - a / b))) : null;
     $('kpis').replaceChildren(
-      tile(t('k_low'), best.length ? euro(best[0].price) : '–', best.length ? datesText(best[0]) : ''),
-      tile(t('k_avg'), average == null ? '–' : euro(average), t('k_avg_sub')),
+      tile(t('k_low'), best.length ? money(best[0].price) : '–', best.length ? datesText(best[0]) : ''),
+      tile(t('k_avg'), average == null ? '–' : money(average), t('k_avg_sub')),
       isPlaces() ? tile(t('k_places'), best.length.toLocaleString(LOCALE()), t('k_places_sub')) : tile(t('k_checked'), checked.toLocaleString(LOCALE()), diff == null ? t('k_nodiff') : diff >= 0 ? t('k_diff', diff) : t('k_diff_up', -diff)));
   }
 
