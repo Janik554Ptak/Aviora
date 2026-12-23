@@ -64,7 +64,7 @@ def window(favorites):
             desktop.start_with_windows(True)  # po presune alebo aktualizácii appky sa zmení cesta
         url = "http://127.0.0.1:%d/?k=%s%s" % (http.server_port, server.KEY, "#oblubene" if favorites else "")
         dark = now["theme"] == "dark" or now["theme"] == "system" and dark_windows()
-        view = webview.create_window("Aviora", url, width=SIZE[0], height=SIZE[1], min_size=SMALLEST, hidden=True, background_color="#0B1220" if dark else "#F1F5FA")
+        view = webview.create_window("Aviora", url, width=SIZE[0], height=SIZE[1], min_size=SMALLEST, hidden=True, text_select=True, background_color="#0B1220" if dark else "#F1F5FA")
         frame._attach(view, now["window"], now["theme"])
         ready, leaving = threading.Event(), threading.Event()
 
