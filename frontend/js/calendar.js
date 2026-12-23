@@ -67,12 +67,20 @@ function priceLimits(prices) {
   const list = [...prices].sort((a, b) => a - b), at = share => list[Math.floor(share * (list.length - 1))];
   return [Math.max(at(1 / 3), list[0] * 1.08), Math.max(at(2 / 3), list[0] * 1.25)];
 }
+/* Deň, na ktorý sa ešte čaká, dostane bledšiu farbu podľa najbližších známych dní. */
+function guessPrice(day) {
+  const near = n => { for (let i = 1; i <= 4; i++) { const found = dayPrices.days[addDays(day, n * i)]; if (found && found.price != null) return found.price; } return null; };
+  const sides = [near(-1), near(1)].filter(p => p != null);
+  return sides.length ? sides.reduce((a, b) => a + b) / sides.length : null;
+}
 function paintPrices() {
   const known = Object.values(dayPrices.days).map(d => d.price).filter(p => p != null), limits = known.length >= 4 ? priceLimits(known) : null;
   for (const button of $('cal').querySelectorAll('[data-day]')) {
     const day = dayPrices.days[button.dataset.day], price = day && !button.disabled ? day.price : undefined, note = button.lastElementChild;
-    const level = price != null && limits && flyDay(button.dataset.day) ? (price <= limits[0] ? 'c1' : price <= limits[1] ? 'c2' : 'c3') : null;
-    button.classList.remove('c1', 'c2', 'c3', 'rough');
+    const guess = !day && !button.disabled && dayPrices.left && limits ? guessPrice(button.dataset.day) : null, value = price ?? guess;
+    const level = value != null && limits && flyDay(button.dataset.day) ? (value <= limits[0] ? 'c1' : value <= limits[1] ? 'c2' : 'c3') : null;
+    button.classList.remove('c1', 'c2', 'c3', 'rough', 'guess');
+    if (guess != null) button.classList.add('guess');
     if (level) button.classList.add(level);
     if (price != null && !day.exact) button.classList.add('rough');
     note.textContent = price != null ? moneyShort(price) : day && day.exact && !button.disabled ? '–' : '';
