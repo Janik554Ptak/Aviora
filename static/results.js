@@ -382,7 +382,7 @@ function renderCharts() {
 
   const chosen = new Map(best.map(f => [f.dep, f])), onlyDeparture = isPlaces() || isOneway() || many && isRange();
   const lastDay = daysBetween(d.params.date_from, d.params.date_to) - d.params.nights;
-  const days = isPlaces() ? [...Array(Math.max(0, lastDay + 1))].map((_, i) => ({ dep: addDays(d.params.date_from, i) })) : d.days;
+  const days = isPlaces() ? [...Array(Math.max(0, lastDay + 1))].map((_, i) => ({ dep: addDays(d.params.date_from, i) })).filter(x => !d.params.days.length || d.params.days.includes((parseDay(x.dep).getDay() + 6) % 7)) : d.days;
   const points = days.map(x => ({ dep: x.dep, label: onlyDeparture ? dayText(x.dep) : `${dayText(x.dep)} – ${dayText((chosen.get(x.dep) || x).ret)}`, short: dayShort(x.dep) }));
   const open = dep => openDate(dep, focus);
   drawLine($('g-line'), points, series, focus, open);
