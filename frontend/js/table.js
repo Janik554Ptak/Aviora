@@ -1,11 +1,10 @@
 /* Podrobná tabuľka výsledkov. */
 const COLUMNS = [
-  ['price', 'c_price', f => f.price], ['place', 'c_place', f => placeOf(f).label], ['source', 'c_state', f => f.source === 'skyscanner' ? 0 : 1], [null], ['dep', 'c_dep', f => f.out_dep || f.dep],
-  ['ret', 'c_ret', f => f.in_dep || f.ret], ['airlines', 'c_airline', f => f.airlines || 'žž'], ['out', 'c_out', f => f.out_min ?? 1e9],
-  ['in', 'c_in', f => f.in_min ?? 1e9], ['total', 'c_total', f => total(f) ?? 1e9],
+  ['price', 'c_price', f => f.price], ['place', 'c_place', f => placeOf(f).label], ['source', 'c_state', f => f.source === 'skyscanner' ? 0 : 1], ['dep', 'c_dep', f => f.out_dep || f.dep],
+  ['ret', 'c_ret', f => f.in_dep || f.ret], ['total', 'c_total', f => total(f) ?? 1e9], ['airlines', 'c_airline', f => f.airlines || 'žž'],
 ];
 /* Miesto má zmysel iba pri „Kamkoľvek“, návrat iba pri ceste tam a späť. */
-const columns = () => COLUMNS.filter(([key]) => key === 'place' ? isPlaces() : !isOneway() || !['ret', 'in', 'total'].includes(key));
+const columns = () => COLUMNS.filter(([key]) => key === 'place' ? isPlaces() : key !== 'ret' || !isOneway());
 function sorted(rows) {
   const value = COLUMNS.find(c => c[0] === state.sort)[2];
   return [...rows].sort((a, b) => {
@@ -17,11 +16,10 @@ function renderTable() {
   const flights = filtered(), best = flights.length ? pickPerDate(flights, 'cheapest') : [];
   choices($('scope'), [['dates', t(isPlaces() ? 'scope_places' : 'scope_dates', best.length)], ['all', t('scope_all', flights.length)]], state.scope, s => { state.scope = s; state.rows = ROWS; renderTable(); });
   const rows = sorted(state.scope === 'all' ? flights : best), shown = rows.slice(0, state.rows);
-  $('thead').replaceChildren(...columns().map(([key, text]) => key
-    ? el('th', { 'aria-sort': key === state.sort ? (state.dir > 0 ? 'ascending' : 'descending') : null },
-        el('button', { type: 'button', onclick: () => { state.dir = state.sort === key ? -state.dir : 1; state.sort = key; renderTable(); } }, t(text) + (key === state.sort ? (state.dir > 0 ? ' ↑' : ' ↓') : '')))
-    : el('th')));
-  const body = shown.flatMap(f => state.open === f.id ? [flightRow(f), el('tr', { class: 'detail' }, el('td', { colspan: columns().length }, details(f)))] : [flightRow(f)]);
+  $('thead').replaceChildren(...columns().map(([key, text]) => el('th', { 'aria-sort': key === state.sort ? (state.dir > 0 ? 'ascending' : 'descending') : null },
+        el('button', { type: 'button', onclick: () => { state.dir = state.sort === key ? -state.dir : 1; state.sort = key; renderTable(); } }, t(text) + (key === state.sort ? (state.dir > 0 ? ' ↑' : ' ↓') : '')))));
+  const prices = best.map(f => f.price), scale = prices.length ? { low: Math.min(...rows.map(f => f.price)), limits: priceLimits(prices) } : null;
+  const body = shown.flatMap(f => state.open === f.id ? [flightRow(f, scale), el('tr', { class: 'detail' }, el('td', { colspan: columns().length }, details(f)))] : [flightRow(f, scale)]);
   $('tbody').replaceChildren(...(body.length ? body : [el('tr', {}, el('td', { colspan: columns().length, class: 'none' }, emptyText()))]));
   const rest = rows.length - shown.length;
   $('more-rows').hidden = rest <= 0;
@@ -30,16 +28,21 @@ function renderTable() {
   $('no-flight-days').hidden = !without.length;
   $('no-flight-days').textContent = t('no_flight_days', without.length) + ' ' + without.slice(0, 20).join('; ') + (without.length > 20 ? '…' : '');
 }
-function flightRow(f) {
-  const leg = (min, n, via) => el('td', {}, hours(min), el('small', {}, stopsText(n) + (via ? ` (${via})` : '')));
+new ResizeObserver(([{ target }]) => target.parentElement.classList.toggle('narrow', target.offsetWidth > target.parentElement.offsetWidth)).observe(document.querySelector('.table-wrap table'));
+/* scale: najnižšia cena a hranice farieb, rovnaké ako v kalendári. */
+function flightRow(f, scale) {
+  const flight = (prefix, day, nights) => el('td', {}, el('b', {}, dayText(day)), nights ? ` · ${nights}` : null,
+    f[prefix + 'dep'] ? [el('small', { class: 'times' }, `${clock(f[prefix + 'dep'])} ${f[prefix + 'from'] || ''} → ${clock(f[prefix + 'arr'])} ${f[prefix + 'to'] || ''}`),
+      el('small', {}, `${hours(f[prefix + 'min'])}, ${lower(stopsText(f[prefix + 'stops']))}${f[prefix + 'via'] ? ` (${f[prefix + 'via']})` : ''}`)] : null);
   const toggle = () => { state.open = state.open === f.id ? null : f.id; renderTable(); };
+  const more = Math.round(f.price) - Math.round(scale.low), level = f.price <= scale.limits[0] ? 'c1' : f.price <= scale.limits[1] ? 'c2' : 'c3';
   return el('tr', { class: 'flight' + (state.open === f.id ? ' open' : ''), 'data-dep': f.dep, tabindex: 0, 'aria-expanded': String(state.open === f.id), onclick: toggle,
     onkeydown: e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(); } } },
-    ...[el('td', { class: 'price' }, money(f.price)), isPlaces() ? el('td', { class: 'wrap' }, placeOf(f).label, el('small', {}, country(placeOf(f)))) : null, el('td', {}, badge(f)),
-    el('td', { class: 'go' }, isPlaces() ? thereButton(f) : el('button', { type: 'button', disabled: working(f), title: t('verify_tip'), onclick: e => { e.stopPropagation(); verify(f); } }, t(f.source === 'skyscanner' ? 'again' : 'verify_short')), heart(f)),
-    el('td', {}, dayText(f.dep), el('small', {}, f.out_dep ? `${clock(f.out_dep)} ${f.out_from || ''}${f.out_to ? ' → ' + f.out_to : ''}` : '')),
-    isOneway() ? null : el('td', {}, dayText(f.ret), el('small', {}, [f.in_dep ? `${clock(f.in_dep)} ${f.in_from || ''}${f.in_to ? ' → ' + f.in_to : ''}` : '', isRange() ? t('days', stayOf(f)) : ''].filter(Boolean).join(' · '))),
-    el('td', { class: 'wrap' }, el('span', { class: 'with-logo' }, airlineLogo(f.airlines), f.airlines || '–')), leg(f.out_min, f.out_stops, f.out_via), ...(isOneway() ? [] : [leg(f.in_min, f.in_stops, f.in_via), el('td', {}, hours(total(f)))])].filter(Boolean));
+    ...[el('td', { class: 'price' }, el('span', { class: level }, money(f.price)), el('small', {}, more > 0 ? `+${money(more)}` : t('cheapest'))),
+    isPlaces() ? el('td', { class: 'wrap' }, placeOf(f).label, el('small', {}, country(placeOf(f)))) : null,
+    el('td', { class: 'go' }, el('div', {}, badge(f)), el('div', {}, isPlaces() ? thereButton(f) : el('button', { type: 'button', disabled: working(f), title: t('verify_tip'), onclick: e => { e.stopPropagation(); verify(f); } }, t(f.source === 'skyscanner' ? 'again' : 'verify_short')), heart(f))),
+    flight('out_', f.dep), isOneway() ? null : flight('in_', f.ret, isRange() ? t('days', stayOf(f)) : ''), el('td', {}, hours(total(f))),
+    el('td', { class: 'wrap' }, el('span', { class: 'with-logo' }, airlineLogo(f.airlines), f.airlines || '–'))].filter(Boolean));
 }
 
 /* Kliknutie v grafe otvorí termín v podrobnej tabuľke. */
@@ -47,10 +50,12 @@ function openDate(dep, origin) {
   const own = filtered().filter(f => f.dep === dep && (origin == null || f.origin === origin));  // lety sú zoradené od najlacnejšieho
   const flight = isPlaces() ? own[0] : origin != null && own.length ? pickPerDate(own, 'cheapest')[0] : null;
   const f = flight || pickPerDate(filtered(), 'cheapest').find(x => x.dep === dep);
-  if (!f) return;
-  Object.assign(state, { view: 'advanced', scope: flight ? 'all' : 'dates', open: f.id });
-  const pool = flight ? filtered() : pickPerDate(filtered(), 'cheapest');
-  state.rows = Math.max(ROWS, sorted(pool).findIndex(x => x.id === f.id) + 1);
+  if (f) openFlight(f);
+}
+function openFlight(f) {
+  const best = pickPerDate(filtered(), 'cheapest'), scope = best.some(x => x.id === f.id) ? 'dates' : 'all';
+  Object.assign(state, { view: 'advanced', scope, open: f.id });
+  state.rows = Math.max(ROWS, sorted(scope === 'all' ? filtered() : best).findIndex(x => x.id === f.id) + 1);
   renderView();
   const row = document.querySelector('#tbody tr.open');
   if (row) row.scrollIntoView({ block: 'center' });
