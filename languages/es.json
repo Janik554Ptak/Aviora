@@ -530,7 +530,7 @@
   "ac_logout_all": "Cerrar sesión en todas partes",
   "ac_wipe": "Quitar también mis búsquedas y favoritos de este ordenador",
   "ac_delete": "Eliminar cuenta",
-  "ac_delete_text": "Se eliminarán la cuenta y todo lo guardado en ella. No se puede deshacer. Lo que hay en este ordenador se queda.",
+  "ac_delete_text": "Se eliminarán la cuenta y todo lo guardado en ella. No se puede deshacer.",
   "ac_deleted": "La cuenta se ha eliminado.",
   "ac_page_ok": "Listo. Puedes cerrar esta página y volver a Aviora.",
   "ac_page_bad": "No ha funcionado. Vuelve a Aviora e inténtalo de nuevo.",
