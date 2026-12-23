@@ -69,7 +69,7 @@ function routeCard(r) {
     el('small', { class: r.status === 'error' ? 'bad' : null }, r.past ? t('e_all_past') : r.status === 'error' ? errorText(r.error) : r.checked_at ? t('last_check', ago(r.checked_at)) : ''),
     r.past ? null : el('div', { class: 'links' },
       el('button', { type: 'button', class: 'primary', disabled: busy, onclick: again }, t(busy ? 'checking' : 'check_now')),
-      SETTINGS.desktop && f && !r.params.bags.length ? el('button', { type: 'button', disabled: checkingSky(r), title: t('verify_tip'), onclick: verifySky }, t('verify_sky')) : null,
+      SETTINGS.desktop && f ? el('button', { type: 'button', disabled: checkingSky(r), title: t('verify_tip'), onclick: verifySky }, t('verify_sky')) : null,
       el('button', { type: 'button', onclick: find }, t('search')),
       f && f.url ? el('a', { class: 'button', href: f.url, target: '_blank', rel: 'noopener' }, t('open_kiwi')) : null));
 }
