@@ -101,6 +101,14 @@ def forget():
         _state.update(recovery=False, error=None, out=False)
 
 
+def drop_unfinished():
+    """Kto po registrácii nevyplnil ani nepreskočil profil a appku zavrel, začne nabudúce prihlásením. Účet mu ostáva. Vráti, či niekoho odhlásil."""
+    if not user() or profile():
+        return False
+    forget()
+    return True
+
+
 # ---------- cesta cez prehliadač ----------
 def _flow(kind, port, email=""):
     """Pripraví návrat z prehliadača: vráti adresu, kam sa má vrátiť, a verejnú polovicu jednorazového kľúča."""
