@@ -406,6 +406,12 @@
   "back_search": "Înapoi la căutare",
   "show_results": "Arată rezultatele",
 
+  "tray_keep": "Lasă aplicația să ruleze lângă ceas",
+  "tray_keep_hint": "Butonul de închidere doar ascunde fereastra, iar căutarea continuă. Un clic pe pictograma de lângă ceas te aduce unde ai rămas. Pentru a ieși complet, fă clic dreapta pe ea.",
+  "tray_still": "Aviora rulează în continuare",
+  "tray_still_text": "Apasă pe această pictogramă pentru a reveni. Clic dreapta pentru a ieși.",
+  "tray_exit": "Închide Aviora",
+  "news": "Ce este nou",
   "tray_open": "Deschide Aviora",
   "tray_quit": "Oprește urmărirea",
   "tray_tip": "Aviora îți urmărește zborurile favorite",
