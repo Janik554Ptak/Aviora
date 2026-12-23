@@ -6,8 +6,9 @@ import time
 from datetime import datetime
 from unittest import mock
 
+from server import server
 from tests.common import AppTest
-from updates import updates
+from updates import news, updates
 
 FILE = b"instalacka" * 9000
 
@@ -24,6 +25,9 @@ class Updates(AppTest):
         installed = mock.patch.object(updates, "able", return_value=True)
         installed.start()
         self.addCleanup(installed.stop)
+        online = mock.patch.object(updates, "_ask_news", side_effect=lambda version: [{"version": version, "en": {"new": ["Faster"]}, "sk": {"new": ["Rýchlejšie"]}}] + news.saved())
+        online.start()
+        self.addCleanup(online.stop)
 
     def ask(self, answer, path="/api/update"):
         with mock.patch.object(updates, "_ask", **({"side_effect": answer} if isinstance(answer, Exception) else {"return_value": answer})) as asked:
@@ -34,6 +38,30 @@ class Updates(AppTest):
             self.assertEqual(self.ask(release(version), "/api/update?now=1")[0].get_json()["version"], offered)
         self.assertGreater(updates.number("v1.10.0"), updates.number("1.9.9"))
         self.assertFalse(self.ask(release())[1].called)  # odpoveď platí šesť hodín
+
+    def test_news(self):
+        versions = news.saved()
+        self.assertEqual(versions[0]["version"], updates.VERSION)  # každá verzia povie, čo je v nej nové
+        for v in versions:
+            self.assertEqual({k: len(x) for k, x in v["sk"].items()}, {k: len(x) for k, x in v["en"].items()}, v["version"])
+        self.assertEqual(self.ask(release(), "/api/update?now=1")[0].get_json()["news"], [{"version": "99.0.0", "parts": [{"label": "Nové", "items": ["Rýchlejšie"]}]}])
+        self.assertEqual(self.http.get("/api/news").get_json()[0]["parts"][0]["items"], versions[0]["sk"]["new"])
+        self.assertEqual(news.view(versions, "de"), news.view(versions, "en"))
+        self.assertEqual([v["version"] for v in news.since(versions, "1.2.0")][-1], "1.3.0")
+        self.assertIn("### New\n- ", news.release(updates.VERSION))
+        for bad in ("{}x", '[{"version": 1, "en": {}, "sk": {}}]', '[{"version": "1.0.0", "en": {"new": [5]}, "sk": {}}]', '[{"en": {}}]', "[5]"):
+            with self.assertRaises(ValueError):
+                news.read(bad)
+
+    def test_news_are_shown_once_after_update(self):
+        with mock.patch.object(server.worker, "start"), mock.patch.object(server.calendar, "start"):
+            for before, shown in ((None, []), (updates.VERSION, []), ("1.3.0", [v["version"] for v in news.since(news.saved(), "1.3.0")])):
+                server.fresh = []
+                updates.db.save_settings({"version": before})
+                server.start()
+                self.assertEqual(server.fresh, shown)
+                self.assertEqual(updates.db.get_settings()["version"], updates.VERSION)
+        server.fresh = []
 
     def test_damaged_release_is_refused(self):
         for answer in ({}, {"tag_name": "v99.0.0", "assets": []}, release("latest"), release(browser_download_url="https://example.com/Aviora-Setup.exe"), release(digest=None), release(size=0)):
