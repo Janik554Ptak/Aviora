@@ -533,7 +533,7 @@
   "ac_logout_all": "Odhlásiť všade",
   "ac_wipe": "Odstrániť moje hľadania a obľúbené aj z tohto počítača",
   "ac_delete": "Zmazať účet",
-  "ac_delete_text": "Účet aj všetko, čo je v ňom uložené, sa zmaže. Nedá sa to vrátiť. Čo je v tomto počítači, ostane.",
+  "ac_delete_text": "Účet aj všetko, čo je v ňom uložené, sa zmaže. Nedá sa to vrátiť.",
   "ac_deleted": "Účet je zmazaný.",
   "ac_page_ok": "Hotovo. Túto stránku môžeš zavrieť a vrátiť sa do Aviory.",
   "ac_page_bad": "Nepodarilo sa to. Vráť sa do Aviory a skús to znova.",
