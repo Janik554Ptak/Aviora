@@ -6,9 +6,17 @@ dialog h3 { font-size: 20px; }
 dialog .button { justify-self: start; }
 #settings { width: min(560px, calc(100vw - 24px)); }
 .dialog-head { display: flex; justify-content: space-between; align-items: center; }
-.dialog-end { display: flex; gap: 10px; }
+.dialog-end { display: flex; flex-wrap: wrap; gap: 10px; }
 .setting { display: grid; gap: 9px; padding-top: 20px; }
-.sounds { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.settings-tabs { margin-top: 12px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.settings-tabs button { padding: 8px 12px; font-size: 15px; }
+@media (max-width: 480px) { .settings-tabs.view-tabs button { padding: 8px 7px; font-size: 14px; } }
+.settings-part { min-height: min(440px, 60vh); }
+.sound-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; }
+.sound-line > button { padding: 9px 12px; line-height: 0; }
+#watch-name { margin-top: 4px; }
+#watch small { font-weight: 400; }
+.field input { font-weight: 600; }
 .volume { display: grid; grid-template-columns: auto 1fr 52px; gap: 12px; align-items: center; margin-top: 6px; }
 .volume b { text-align: right; font-weight: 400; font-variant-numeric: tabular-nums; }
 .field { display: grid; gap: 5px; font-weight: 600; font-size: 14px; }
