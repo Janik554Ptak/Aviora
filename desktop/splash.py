@@ -17,7 +17,7 @@ FLIGHT, FADE = 1.25, .22    # sekundy: prílet lietadla a zmiznutie loga
 PATH = ((20, 120), (120, 335), (560, 335), (604, 112))  # oblúk popod názov, končí stúpaním
 WORD, WORD_SIZE = "Aviora", 128
 NAVY, WHITE, CYAN, BLUE = 0x0B1220, 0xF8FAFC, 0x38BDF8, 0x2563EB
-PLANE = (((3, 24), (17.5, 4), (21, 16.5), CYAN), ((21, 16.5), (29, 24), (15, 21.5), BLUE))  # rovnaké tvary ako static/icon.svg
+PLANE = (((3, 24), (17.5, 4), (21, 16.5), CYAN), ((21, 16.5), (29, 24), (15, 21.5), BLUE))  # rovnaké tvary ako frontend/icon.svg
 PLANE_SIZE, NOSE = 3.1, math.atan2(4 - 23, 17.5 - 13)  # mierka a smer, ktorým lietadlo na logu letí
 
 user, gdi, kernel, plus = (ctypes.WinDLL(n) for n in ("user32", "gdi32", "kernel32", "gdiplus"))

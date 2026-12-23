@@ -12,7 +12,7 @@ from database import db
 
 FROZEN = getattr(sys, "frozen", False)  # nainštalovaná appka, nie spustenie z Pythonu
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ICON = os.path.join(ROOT, "static", "aviora.ico")
+ICON = os.path.join(ROOT, "frontend", "aviora.ico")
 APP_ID = "Aviora.Letenky"  # rovnaké má odkaz v ponuke Štart, preto Windows vie, že okno a upozornenia patria k nemu
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 NAME = "Aviora-" + hashlib.md5(os.path.normcase(os.path.abspath(db.DATA_DIR)).encode()).hexdigest()[:10]  # appka s inými údajmi je iná appka
