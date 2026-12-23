@@ -1,7 +1,6 @@
 /* Prehľad hľadaní v hlavičke: čo beží, čo čaká a čo je hotové. Dostupný je z každej stránky, takže sa žiadne hľadanie nestratí. */
 const QUEUE_ROWS = 8;
 const searchDates = p => `${tripText(p)}, ${p.date_from === p.date_to ? '' : dayShort(p.date_from) + ' – '}${dayFull(p.date_to)}`;
-const fullName = p => `${originText(p)} – ${p.dest.label}`;
 const doneShare = s => s.total ? s.done / s.total : 0;
 const stateText = s => s.status === 'running' ? t('s_running', Math.round(100 * doneShare(s))) : s.status === 'queued' ? t('s_queued')
   : [s.status === 'stopped' ? t('s_stopped') : null, s.best != null ? `${t('from_price')} ${money(s.best)}` : s.status === 'stopped' ? null : t('s_none')].filter(Boolean).join(' · ');
@@ -24,7 +23,7 @@ function queueRow(s) {
   const act = (path, text, main) => el('button', { type: 'button', class: main ? 'primary' : null, onclick: () => searchAction(s.id, path) }, text);
   return el('div', { class: 'queue-row' },
     el('button', { type: 'button', class: 'queue-open', 'aria-current': s.id === state.id ? 'true' : null, onclick: () => { closeQueue(); location.hash = s.id; } },
-      el('strong', {}, fullName(s.params)), el('span', {}, searchDates(s.params)), el('em', {}, stateText(s)), isBusy(s) ? el('i', { class: 'queue-bar' }, el('i')) : null),
+      el('strong', {}, searchName(s.params)), el('span', {}, searchDates(s.params)), el('em', {}, stateText(s)), isBusy(s) ? el('i', { class: 'queue-bar' }, el('i')) : null),
     isBusy(s) || (missing && !over) ? el('div', { class: 'queue-tools' },
       s.status === 'queued' ? act('first', t('q_first'), true) : null,
       isBusy(s) ? act('stop', t('stop_btn')) : act('continue', t('resume', missing))) : null);
