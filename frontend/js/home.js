@@ -72,6 +72,7 @@ async function changeHome(on, town) {
     await api(`/searches/${state.id}/home`, { method: 'POST', body: { home: on ? town : null } });
     form.homeOn = on;
     showHome('home-', on, town);
+    filter.price = null;  // hranica bola nastavená pre iné sumy
     await refresh();
     watchSearches();
   } catch (e) { toast(e.message); }
@@ -95,7 +96,7 @@ function rideDetails(f) {
     el('span', {}, `${dayText(o.dep)} ${clock(o.dep)} ${o.from} → ${daysBetween(o.dep, o.arr) ? dayText(o.arr) + ' ' : ''}${clock(o.arr)} ${o.to}${o.changes ? ` · ${t('n_stops', o.changes)}` : ''}`),
     o.air ? null : el('small', {}, t('ride_city')), o.of ? el('small', {}, t('ride_other', dayFull(o.of))) : null);
   const way = (key, side, left) => !side ? null : el('div', {}, el('h4', {}, t(key)), side.offers.length ? el('ul', {}, side.offers.map(offer)) : el('p', { class: 'hint' }, t(left ? 'home_loading' : 'home_none')),
-    el('p', { class: 'hint' }, t('ride_car', side.km.toLocaleString(LOCALE()), money(side.fuel))));
+    side.km == null ? null : el('p', { class: 'hint' }, t('ride_car', side.km.toLocaleString(LOCALE()), money(side.fuel))));
   const load = async () => {
     const d = await api(`/flights/${f.id}/rides`).catch(e => ({ error: e.message }));
     if (!box.isConnected) return;  // podrobnosti sa medzitým zavreli
