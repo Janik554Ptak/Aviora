@@ -8,7 +8,7 @@ function setupPlace(key) {
   const close = () => { list.hidden = true; input.setAttribute('aria-expanded', 'false'); active = -1; };
   const pick = place => {
     if (key === 'extra') { items = []; typed = input.value = ''; close(); addOrigin(place); return; }
-    form[key] = place; items = []; input.value = placeName(place); close(); if (key === 'origin') originChanged(); else renderEstimate(); };
+    form[key] = place; items = []; input.value = place.label; close(); if (key === 'origin') originChanged(); else renderEstimate(); };
   const mark = () => [...list.children].forEach((li, i) => {
     li.setAttribute('aria-selected', i === active);
     if (i === active) li.scrollIntoView({ block: 'nearest' });
@@ -22,13 +22,13 @@ function setupPlace(key) {
     items = key === 'extra' ? found.filter(p => p.type === 'airport' || p.type === 'city') : found;
     if (document.activeElement !== input) return;
     // Zvyšok názvu sa doplní rovno do poľa a ostane označený, takže ďalšie písmeno ho prepíše.
-    const best = !empty && items[0] && placeName(items[0]);
+    const best = !empty && items[0] && items[0].label;
     if (complete && best && !items[0].weak && input.selectionEnd === typed.length && plainText(best).startsWith(plainText(typed)) && best.length > typed.length) {
       input.value = typed + best.slice(typed.length);
       input.setSelectionRange(typed.length, best.length);
     }
     list.replaceChildren(...items.map(p => el('li', { role: 'option', class: p.child ? 'child' : null, onmousedown: e => { e.preventDefault(); pick(p); } },
-      el('span', {}, placeName(p)), el('small', {}, placeDetail(p)))));
+      el('span', {}, p.label), el('small', {}, p.detail))));
     if (!items.length && typed.trim()) list.replaceChildren(el('li', { class: 'nothing', 'aria-disabled': 'true' }, t('place_none')));
     active = items.length && !empty ? 0 : -1;
     mark();
@@ -71,7 +71,7 @@ function renderNearby() {
   $('nearby').hidden = !form.origin;
   $('add-place').hidden = full;
   $('origins-note').textContent = full ? t('origins_max', SETTINGS.max_origins) : '';
-  choices($('nearby-list'), form.around.map(p => [p.kiwi, [placeName(p), p.km ? el('small', {}, `${p.km} km`) : null].filter(Boolean)]), on, code => {
+  choices($('nearby-list'), form.around.map(p => [p.kiwi, [p.label, p.km ? el('small', {}, `${p.km} km`) : null].filter(Boolean)]), on, code => {
     form.nearby = on.has(code) ? form.nearby.filter(p => p.kiwi !== code) : [...form.nearby, form.around.find(p => p.kiwi === code)];
     renderNearby(); renderEstimate();
   });
