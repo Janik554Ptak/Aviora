@@ -530,7 +530,7 @@
   "ac_logout_all": "Keluar di semua tempat",
   "ac_wipe": "Hapus juga pencarian dan favorit saya dari komputer ini",
   "ac_delete": "Hapus akun",
-  "ac_delete_text": "Akun dan semua yang tersimpan di dalamnya akan dihapus. Ini tidak dapat dibatalkan. Yang ada di komputer ini tetap ada.",
+  "ac_delete_text": "Akun dan semua yang tersimpan di dalamnya akan dihapus. Ini tidak dapat dibatalkan.",
   "ac_deleted": "Akun dihapus.",
   "ac_page_ok": "Selesai. Kamu bisa menutup halaman ini dan kembali ke Aviora.",
   "ac_page_bad": "Tidak berhasil. Kembali ke Aviora dan coba lagi.",
