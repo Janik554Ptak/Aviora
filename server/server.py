@@ -651,6 +651,12 @@ def _sky_url(params, flight):
     return skyscanner.build_url(dict(params, origin=origin), flight["dep"], flight["ret"], flight.get("out_from"), flight.get("out_to"))
 
 
+def _bags(params):
+    """Koľko batožiny je v cene zo Skyscannera, keď sa overuje s jeho filtrom batožiny."""
+    people = params["adults"] + params["children"]
+    return {bag + "_bags": people for bag in params["bags"]}
+
+
 @app.get("/api/flights/<int(max=2147483647):flight_id>/history")
 def history(flight_id):
     f, _ = _flight_or_404(flight_id)
@@ -666,7 +672,7 @@ def open_skyscanner(flight_id):
 @app.post("/api/flights/<int(max=2147483647):flight_id>/verify")
 def verify(flight_id):
     flight, row = _flight_or_404(flight_id)
-    if kiwi.places_search(row["params"]) or row["params"]["bags"]:  # Skyscanner ukazuje ceny bez batožiny
+    if kiwi.places_search(row["params"]):
         fail("bad_request")
     direct = bool(body().get("direct"))  # overuje sa len najlacnejší priamy let
     url = _sky_url(dict(row["params"], kinds="direct") if direct else row["params"], flight)
@@ -679,6 +685,7 @@ def verify(flight_id):
     def save(flights, partial):
         # Ak v prehľade priamy let nie je, skôr overený priamy ostane.
         only = "direct" if direct else None if any(kiwi.is_direct(f) for f in flights) else "via"
+        flights = [dict(f, **_bags(row["params"])) for f in flights]
         db.save_flights(*where, "skyscanner", flights, partial=partial, only=only,
                         lowest=None if direct else min((f["price"] for f in flights if kiwi.usual(f)), default=None))
     verifier.add(("search",) + tuple(where), flight["dep"], _back(row["params"], flight["ret"]), url, save)
@@ -801,8 +808,6 @@ def open_favorite(favorite_id):
 @app.post("/api/favorites/<int(max=2147483647):favorite_id>/verify")
 def verify_favorite(favorite_id):
     f = _favorite_or_404(favorite_id)
-    if f["params"]["bags"]:
-        fail("bad_request")
     url = _sky_url(f["params"], dict(f["flight"], search_id=None))
     if not url:
         fail("no_airport")
@@ -853,9 +858,9 @@ def _route_sky(r, now):
 
 
 def _new_hit(r, points):
-    """Či trasa klesla na nastavenú cenu a na Skyscanneri sa odvtedy neoverovala. Skyscanner ukazuje ceny bez batožiny."""
+    """Či trasa klesla na nastavenú cenu a na Skyscanneri sa odvtedy neoverovala."""
     tried = (r["sky"] or {}).get("tried", 0)
-    return bool(points and points[-1]["value"] <= r["target"] and points[-1]["flight"]["out_dep"][:10] > db.today() and not r["params"]["bags"] and not _all_past(r)
+    return bool(points and points[-1]["value"] <= r["target"] and points[-1]["flight"]["out_dep"][:10] > db.today() and not _all_past(r)
                 and any(p["id"] > tried and p["value"] <= r["target"] and p["value"] < before["value"] for before, p in zip(points, points[1:])))
 
 
@@ -959,7 +964,7 @@ def check_route(route_id):
 @app.post("/api/routes/<int(max=2147483647):route_id>/verify")
 def verify_route(route_id):
     r = route_view(_route_or_404(route_id))
-    if verifier is None or not r["current"] or r["params"]["bags"] or r["current"]["flight"]["out_dep"][:10] <= db.today():
+    if verifier is None or not r["current"] or r["current"]["flight"]["out_dep"][:10] <= db.today():
         fail("bad_request")
     if not _verify_route(r):
         fail("no_airport")
