@@ -17,7 +17,7 @@ function renderSimple() {
 
   // Najbližšie na overenie: najlacnejšie ešte neoverené termíny.
   const open = picks.cheapest.filter(f => f.source === 'kiwi' && !f.open_jaw), next = open.slice(0, 3), checked = picks.cheapest.find(f => f.source === 'skyscanner');
-  const better = checked ? open.filter(f => f.price * (1 - state.data.gap.typical) < checked.price).length : 0;
+  const better = checked ? open.filter(f => f.price * (1 - gapOf(f).typical) < checked.price).length : 0;
   $('price-note').textContent = (n > 1 ? t('note_all') + ' ' : '') + (isPlaces() ? t('note_places') : better ? t('note_better', better) : t('note_kiwi'));
   $('verify-top').hidden = !SETTINGS.desktop || isPlaces() || !next.length || isBusy(state.data);
   $('verify-top').textContent = t((checked ? 'verify_next' : 'verify_top') + (next.length === 1 ? '_one' : ''), next.length);
