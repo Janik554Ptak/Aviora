@@ -530,7 +530,7 @@
   "ac_logout_all": "Se déconnecter partout",
   "ac_wipe": "Retirer aussi mes recherches et favoris de cet ordinateur",
   "ac_delete": "Supprimer le compte",
-  "ac_delete_text": "Le compte et tout ce qu’il contient seront supprimés. C’est irréversible. Ce qui est sur cet ordinateur reste.",
+  "ac_delete_text": "Le compte et tout ce qu’il contient seront supprimés. C’est irréversible.",
   "ac_deleted": "Le compte est supprimé.",
   "ac_page_ok": "C’est fait. Tu peux fermer cette page et revenir à Aviora.",
   "ac_page_bad": "Cela n’a pas marché. Reviens à Aviora et réessaie.",
