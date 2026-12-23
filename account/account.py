@@ -15,6 +15,7 @@ from urllib.parse import urlencode
 from account import cloud, secret
 from account.cloud import CloudError
 from database import db
+from places.country_names import COUNTRIES
 
 SHORTEST = 10  # znakov hesla
 FLOW_HOURS = 24  # tak dlho sa čaká na klik v e-maile
@@ -208,8 +209,11 @@ def delete():
 
 
 # ---------- profil ----------
+FIELDS = ("first_name", "last_name", "birth_year", "gender", "origin", "town", "postal_code", "country")  # stĺpce tabuľky profiles
+
+
 def profile():
-    """Meno a mesto prihláseného človeka tak, ako sa naposledy načítali."""
+    """Profil prihláseného človeka tak, ako sa naposledy načítal."""
     return db.get_settings().get("profile") or None
 
 
@@ -220,12 +224,17 @@ def clean(row):
         town = json.loads(town)
     if not isinstance(town, dict) or not isinstance(town.get("label"), str) or any(isinstance(town.get(k), bool) or not isinstance(town.get(k), (int, float)) for k in ("lat", "lon")) or not (abs(town["lat"]) <= 90 and abs(town["lon"]) <= 180):
         town = None
-    name = lambda key: " ".join(row[key].split())[:60] if isinstance(row.get(key), str) else ""
-    return {"first_name": name("first_name"), "last_name": name("last_name"), "town": town and {"label": town["label"].strip()[:80], "lat": round(town["lat"], 2), "lon": round(town["lon"], 2)}}
+    text = lambda key, longest: " ".join(row[key].split())[:longest] if isinstance(row.get(key), str) else ""
+    one_of = lambda key, allowed: row[key] if isinstance(row.get(key), str) and row[key] in allowed else ""
+    year = row.get("birth_year")
+    return {"first_name": text("first_name", 60), "last_name": text("last_name", 60), "birth_year": year if type(year) is int and 1900 <= year <= datetime.now().year else None,
+            "gender": one_of("gender", ("woman", "man", "other")), "origin": one_of("origin", COUNTRIES),
+            "town": town and {"label": town["label"].strip()[:80], "lat": round(town["lat"], 2), "lon": round(town["lon"], 2)},
+            "postal_code": text("postal_code", 12), "country": one_of("country", COUNTRIES)}
 
 
 def load_profile():
-    found = ask("GET", "/rest/v1/profiles?select=first_name,last_name,town")
+    found = ask("GET", "/rest/v1/profiles?select=" + ",".join(FIELDS))
     db.save_settings({"profile": clean(found[0]) if found else None})
     return profile()
 
