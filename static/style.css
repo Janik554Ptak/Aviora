@@ -67,7 +67,7 @@ input:not([type=checkbox]), select { width: 100%; padding: 8px 10px; border: 1px
 .form-error { color: var(--bad); background: var(--bad-wash); padding: 9px 12px; border-radius: 6px; }
 .submit { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 
-#result-view { display: grid; gap: 18px; }
+#result-view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 .result-head { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
 .actions { display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap; }
 .progress { display: grid; gap: 6px; font-size: 14px; color: var(--ink-2); }
