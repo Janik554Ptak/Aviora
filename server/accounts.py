@@ -32,13 +32,13 @@ def add(app, body, fail, settings, worker, window):
         with worker.busy:  # nech sa práve neposiela to, čo sa má zmazať
             account.logout(bool(data.get("everywhere")))
             if me and data.get("wipe"):
-                db.cloud_forget(me["id"], wipe=True)
+                db.wipe_owner(me["id"])
 
     def delete(data):
         me = account.user()
         with worker.busy:
             account.delete()
-            db.cloud_forget(me["id"])
+            db.wipe_owner(me["id"])
 
     def entered():
         """Profil sa načíta hneď, aby sa naň appka nepýtala toho, kto ho už má."""
