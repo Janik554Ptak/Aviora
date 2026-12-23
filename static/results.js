@@ -48,6 +48,7 @@ async function refresh() {
   try {
     const data = await api('/searches/' + id);
     if (id !== state.id) return;
+    for (const f of data.flights) for (const k of ['airlines', 'out_airlines', 'in_airlines']) f[k] = oneName(f[k]);
     const isNew = !state.data;
     state.data = data;
     if (isNew) fillForm(data.params);

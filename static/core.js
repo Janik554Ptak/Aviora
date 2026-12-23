@@ -82,6 +82,10 @@ const AIRLINE_CODES = {
   'Qantas': 'QF', 'Qatar Airways': 'QR', 'Ryanair': 'FR', 'SAS': 'SK', 'Scandinavian Airlines': 'SK', 'Saudia': 'SV', 'Scoot': 'TR', 'Shenzhen Airlines': 'ZH', 'Sichuan Airlines': '3U', 'Singapore Airlines': 'SQ', 'STARLUX Airlines': 'JX', 'Starlux Airlines': 'JX',
   'Swiss International Air Lines': 'LX', 'SWISS': 'LX', 'TAP Air Portugal': 'TP', 'TAP Portugal': 'TP', 'Thai Airways': 'TG', 'THAI': 'TG', 'Turkish Airlines': 'TK', 'United Airlines': 'UA', 'United': 'UA', 'Vietnam Airlines': 'VN', 'Virgin Atlantic': 'VS', 'Volotea': 'V7', 'Vueling': 'VY', 'Vueling Airlines': 'VY', 'Wizz Air': 'W6', 'Wizz Air Malta': 'W4', 'XiamenAir': 'MF', 'ZIPAIR': 'ZG',
 };
+/* Kiwi a Skyscanner píšu tú istú aerolinku rôzne, v appke má jeden názov (prvý v zozname vyššie). */
+const AIRLINE_NAMES = {};
+for (const [name, code] of Object.entries(AIRLINE_CODES)) AIRLINE_NAMES[code] = AIRLINE_NAMES[code] || name;
+const oneName = list => list && [...new Set(list.split(', ').map(n => AIRLINE_NAMES[AIRLINE_CODES[n]] || n))].join(', ');
 function airlineLogo(names) {
   const name = (names || '').split(', ')[0];
   const initials = () => el('span', { class: 'mono', 'aria-hidden': 'true' }, name.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase() || '–');
