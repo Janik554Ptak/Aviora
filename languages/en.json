@@ -116,7 +116,7 @@
   "when_exact": "Exact dates",
   "exact_hint": "Click the departure day and then the return day.",
   "cal_back": "Estimated price of the whole trip when you return on that day, departure {0}.",
-  "note_bags": "Prices include baggage. Skyscanner shows them without it, so they cannot be verified here.",
+  "note_bags": "Prices include baggage. Skyscanner is checked with the same baggage.",
   "near_dates": "Prices of nearby days",
   "near_dates_sub": "Columns are departure days, rows are return days. Click a price to find all flights on those days.",
   "load_more": "Load more flights",
