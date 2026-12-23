@@ -406,6 +406,12 @@
   "back_search": "Tilbage til søgning",
   "show_results": "Vis resultater",
 
+  "tray_keep": "Lad den køre ved uret",
+  "tray_keep_hint": "Lukkeknappen skjuler kun vinduet, og søgningen fortsætter. Klik på ikonet ved uret for at vende tilbage, hvor du slap. Højreklik på det for at afslutte helt.",
+  "tray_still": "Aviora kører stadig",
+  "tray_still_text": "Klik på dette ikon for at vende tilbage. Højreklik for at afslutte.",
+  "tray_exit": "Afslut Aviora",
+  "news": "Nyheder",
   "tray_open": "Åbn Aviora",
   "tray_quit": "Stop overvågning",
   "tray_tip": "Aviora holder øje med dine favoritfly",
