@@ -113,7 +113,7 @@ def find(query, limit=8):
     hits = []
     for place, names, weight in ENTRIES:
         if len(q) == 3 and place["type"] == "airport" and names[-1] == q:
-            score = -1
+            score = -1 if weight == 1 else 1.6  # presný kód, malé letiská až za známymi mestami
         elif q in names:
             score = weight
         elif any(n.startswith(q) for n in names):
