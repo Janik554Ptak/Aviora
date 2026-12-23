@@ -1,0 +1,184 @@
+"""Overenie ceny: v okne appky sa otvorí stránka Skyscannera a prečíta sa, čo na nej je.
+
+Otvára sa vždy len termín, na ktorý používateľ klikol. Ak Skyscanner ukáže kontrolu
+„nie som robot“, vyplní ju používateľ sám, appka iba čaká.
+"""
+import json
+import re
+import threading
+import time
+from collections import deque
+from datetime import date, datetime, timedelta
+
+import db
+import places
+
+READ_PAGE = r"""
+(function () {
+  var main = document.querySelector('main');
+  var text = main ? main.innerText : '';
+  var cards = [];
+  document.querySelectorAll('h3').forEach(function (h) {
+    if (!/^Možnosť letu č\./.test(h.textContent)) return;
+    var box = h.parentElement;
+    for (var i = 0; i < 5 && box.parentElement; i++) {
+      box = box.parentElement;
+      if (/\n[A-Z]{3}\n/.test(box.innerText)) break;
+    }
+    cards.push({a11y: h.parentElement.innerText, card: box.innerText});
+  });
+  return JSON.stringify({
+    ready: /Výsledky \([\d\s\u00a0]+\)/.test(text),
+    loading: /Načítavajú sa výsledky/.test(text),
+    empty: /nenašli sme|Žiadne lety|0 výsledkov/i.test(text),
+    cards: cards
+  });
+})()
+"""
+LOADING_LIMIT = 75   # po toľkých sekundách sa zoberú aj neúplné výsledky (označia sa)
+TOTAL_LIMIT = 240    # čas aj na prípadnú kontrolu „nie som robot“
+
+
+def build_url(params, dep, ret, origin_airport=None, dest_airport=None):
+    origin = places.sky_code(params["origin"], origin_airport)
+    dest = places.sky_code(params["dest"], dest_airport)
+    if not origin or not dest:
+        return None
+    short = lambda iso: iso[2:].replace("-", "")
+    ages = ["8"] * params["children"] + ["1"] * params["infants"]
+    url = "https://www.skyscanner.sk/transport/flights/%s/%s/%s/%s/?adultsv2=%d&cabinclass=%s&currency=EUR&sortby=cheapest" % (
+        origin, dest, short(dep), short(ret), params["adults"], params["cabin"])
+    if ages:
+        url += "&childrenv2=" + "%7C".join(ages)
+    if params.get("max_stops") == 0:
+        url += "&stops=!oneStop,!twoPlusStops"
+    elif params.get("max_stops") == 1:
+        url += "&stops=!twoPlusStops"
+    return url
+
+
+def _minutes(text):
+    h, m = re.search(r"(\d+) hod", text), re.search(r"(\d+) min", text)
+    return (int(h.group(1)) * 60 if h else 0) + (int(m.group(1)) if m else 0) or None
+
+
+def _leg(lines, day):
+    """Tri riadky popisu: spoločnosť, časy, trvanie s prestupmi."""
+    airline = re.search(r"so spoločnosť\w+ (.+?)\.?$", lines[0]).group(1)
+    times = re.search(r" o (\d{1,2}):(\d\d), prílet do mesta .+? o (\d{1,2}):(\d\d)(.*)$", lines[1])
+    h1, m1, h2, m2 = (int(times.group(i)) for i in range(1, 5))
+    later = re.search(r"o (?:(\d+) )?d(?:eň|ni|ní) neskôr", times.group(5))
+    plus = int(later.group(1) or 1) if later else 0
+    start = datetime.combine(date.fromisoformat(day), datetime.min.time())
+    stops = 0
+    if lines[2].startswith("Nepriamy"):
+        number = re.search(r"s/so (\d+) prestup", lines[2])
+        stops = int(number.group(1)) if number else 1
+    return {"airlines": airline, "dep": (start + timedelta(hours=h1, minutes=m1)).isoformat()[:16],
+            "arr": (start + timedelta(days=plus, hours=h2, minutes=m2)).isoformat()[:16],
+            "min": _minutes(lines[2].split("prestup")[0]), "stops": stops}
+
+
+def parse_card(item, dep, ret, url):
+    lines = [l.strip() for l in item["a11y"].replace("\u00a0", " ").splitlines() if l.strip()]
+    price = float(re.search(r"Celková cena ([\d ]+(?:,\d+)?) €", lines[0]).group(1).replace(" ", "").replace(",", "."))
+    out_at = next(i for i, l in enumerate(lines) if l.startswith("Odlet so spol"))
+    in_at = next(i for i, l in enumerate(lines) if l.startswith("Prílet so spol"))
+    out, back = _leg(lines[out_at:out_at + 3], dep), _leg(lines[in_at:in_at + 3], ret)
+    flight = {"price": price, "url": url, "airlines": ", ".join(dict.fromkeys(
+        (out["airlines"] + ", " + back["airlines"]).split(", ")))}
+    for prefix, leg in (("out_", out), ("in_", back)):
+        flight.update({prefix + k: v for k, v in leg.items()})
+    codes = re.findall(r"^[ ,]*([A-Z]{3})[ ,]*$", item["card"], re.M)
+    if len(codes) == out["stops"] + back["stops"] + 4:
+        a, b = codes[:out["stops"] + 2], codes[out["stops"] + 2:]
+        flight.update(out_from=a[0], out_to=a[-1], out_via=", ".join(a[1:-1]),
+                      in_from=b[0], in_to=b[-1], in_via=", ".join(b[1:-1]))
+    return flight
+
+
+def parse_page(page, dep, ret, url):
+    flights = []
+    for item in page["cards"]:
+        try:
+            flights.append(parse_card(item, dep, ret, url))
+        except (AttributeError, StopIteration, IndexError, ValueError):
+            continue  # reklama alebo karta v inom tvare
+    return flights
+
+
+class Verifier(threading.Thread):
+    """Overuje kliknuté termíny po jednom vo viditeľnom okne."""
+
+    def __init__(self):
+        super().__init__(daemon=True, name="skyscanner")
+        self.queue = deque()
+        self.jobs = {}  # (search_id, dep) -> {"state", "message"}
+        self.wake = threading.Event()
+        self.lock = threading.Lock()
+
+    def add(self, search_id, dep, ret, url):
+        with self.lock:
+            if self.jobs.get((search_id, dep), {}).get("state") in ("queued", "running"):
+                return
+            self.jobs[(search_id, dep)] = {"state": "queued", "message": "Čaká v poradí"}
+            self.queue.append((search_id, dep, ret, url))
+        self.wake.set()
+
+    def states(self, search_id):
+        with self.lock:
+            return {dep: dict(job) for (sid, dep), job in self.jobs.items() if sid == search_id}
+
+    def _set(self, key, state, message):
+        with self.lock:
+            self.jobs[key] = {"state": state, "message": message}
+
+    def run(self):
+        while True:
+            self.wake.wait()
+            self.wake.clear()
+            while self.queue:
+                search_id, dep, ret, url = self.queue.popleft()
+                key = (search_id, dep)
+                self._set(key, "running", "Načítava sa Skyscanner")
+                try:
+                    flights, partial = self.read(url, dep, ret)
+                    db.save_flights(search_id, dep, ret, "skyscanner", flights, partial=partial)
+                    self._set(key, "done", "Overené")
+                except VerifyError as e:
+                    self._set(key, "failed", str(e))
+                except Exception as e:  # chyba okna nesmie zastaviť ďalšie overenia
+                    self._set(key, "failed", "Cena sa nedala prečítať (%s)" % type(e).__name__)
+
+    @staticmethod
+    def read(url, dep, ret):
+        import webview
+        window = webview.create_window("Skyscanner: overenie ceny", url, width=1100, height=820)
+        closed = threading.Event()
+        window.events.closed += closed.set
+        started = time.time()
+        try:
+            while time.time() - started < TOTAL_LIMIT:
+                if closed.wait(1.5):
+                    raise VerifyError("Okno bolo zatvorené skôr, než sa cena načítala")
+                try:
+                    page = json.loads(window.evaluate_js(READ_PAGE) or "{}")
+                except Exception:
+                    continue  # stránka sa práve načítava alebo presmerováva
+                if not page:
+                    continue
+                late = time.time() - started > LOADING_LIMIT
+                if page["ready"] or (late and page["loading"]):
+                    flights = parse_page(page, dep, ret, url)
+                    if flights:
+                        return flights, not page["ready"]
+                    if page["empty"]:
+                        raise VerifyError("Skyscanner pre tento termín nič nenašiel")
+            raise VerifyError("Skyscanner sa nenačítal, skús to znova alebo cenu zapíš ručne")
+        finally:
+            if not closed.is_set():
+                window.destroy()
+
+
+class VerifyError(Exception):
+    pass
