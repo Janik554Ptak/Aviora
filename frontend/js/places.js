@@ -30,7 +30,7 @@ function setupPlace(key) {
       input.setSelectionRange(typed.length, best.length);
     }
     list.replaceChildren(...items.map(p => el('li', { role: 'option', class: p.child ? 'child' : null, onmousedown: e => { e.preventDefault(); pick(p); } },
-      el('span', {}, p.label), el('small', {}, p.km ? `${p.detail} · ${p.km} km` : p.detail))));
+      el('span', {}, p.label), el('small', {}, p.km ? [p.detail, p.reach ? t('reach', p.reach) : null, `${p.km} km`].filter(Boolean).join(' · ') : p.detail))));
     if (!items.length && typed.trim()) list.replaceChildren(el('li', { class: 'nothing', 'aria-disabled': 'true' }, t('place_none')));
     active = items.length && !empty ? 0 : -1;
     mark();
@@ -73,7 +73,7 @@ function renderNearby() {
   $('nearby').hidden = !form.origin;
   $('add-place').hidden = full;
   $('origins-note').textContent = full ? t('origins_max', SETTINGS.max_origins) : form.around.some(p => p.you) ? t('near_note') : '';
-  choices($('nearby-list'), form.around.map(p => [p.kiwi, [p.label, p.km ? el('small', {}, `${p.km} km`) : null].filter(Boolean)]), on, code => {
+  choices($('nearby-list'), form.around.map(p => [p.kiwi, [p.label, p.km ? el('small', {}, [p.reach ? t('reach', p.reach) : null, `${p.km} km`].filter(Boolean).join(' · ')) : null].filter(Boolean)]), on, code => {
     form.nearby = on.has(code) ? form.nearby.filter(p => p.kiwi !== code) : [...form.nearby, form.around.find(p => p.kiwi === code)];
     renderNearby(); renderEstimate();
   });
