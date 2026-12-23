@@ -76,12 +76,13 @@ async function refresh() {
     if (id !== state.id || mine !== refresh.seq) return;  // medzitým sa otvorilo iné alebo sa pýtalo znova
     for (const f of data.flights) for (const k of ['airlines', 'out_airlines', 'in_airlines']) f[k] = oneName(f[k]);
     data.gap.airlines = data.gap.airlines.map(([name, gap]) => [oneName(name), gap]);
+    addRides(data);
     const isNew = !state.data;
     state.data = data;
     if (isNew) fillForm(data.params);
-    const signature = JSON.stringify([data.status, data.status === 'queued' && (runningNow() || {}).id, data.done, data.verify, data.more, data.watch, data.flights.map(f => f.id).join()]);
+    const signature = JSON.stringify([data.status, data.status === 'queued' && (runningNow() || {}).id, data.done, data.verify, data.more, data.watch, data.params.home, data.rides, data.flights.map(f => f.id).join()]);
     if (signature !== state.signature) { state.signature = signature; render(); }
-    const busy = ['queued', 'running'].includes(data.status) || Object.values(data.verify).some(v => v.state === 'queued' || v.state === 'running');
+    const busy = ['queued', 'running'].includes(data.status) || data.rides && data.rides.left > 0 || Object.values(data.verify).some(v => v.state === 'queued' || v.state === 'running');
     again = busy ? 1200 : 0;
   } catch (err) {
     if (id !== state.id || mine !== refresh.seq) return;
@@ -93,11 +94,10 @@ async function refresh() {
 
 const isBusy = d => d.status === 'running' || d.status === 'queued';
 const peopleText = p => [t('n_adults', p.adults), p.children ? t('n_children', p.children) : null, p.infants ? t('n_infants', p.infants) : null].filter(Boolean).join(', ');
-const originText = p => [p.origin, ...p.nearby].map(o => o.label).join(', ');
 
 function render() {
   const d = state.data, p = d.params, busy = isBusy(d), missing = d.total - d.done + d.failed;
-  $('r-title').textContent = `${originText(p)} – ${p.dest.label}`;
+  $('r-title').textContent = searchName(p);
   $('r-sub').textContent = [tripText(p), periodText(p), p.days.length ? t('only_days', daysList(p.days)) : null, peopleText(p), t(p.cabin), t('kinds_' + p.kinds), p.max_stops ? t('max_stops', p.max_stops) : null, p.bags.length ? `${t('bags')}: ${lower(BAGS().filter(([k]) => p.bags.includes(k)).map(b => b[1]).join(', '))}` : null].filter(Boolean).join(' · ');
 
   const act = (path, text) => el('button', { type: 'button', onclick: () => searchAction(d.id, path) }, text);
@@ -107,7 +107,7 @@ function render() {
     !busy && !d.past && missing ? act('continue', t('resume', missing)) : null,
     !busy && !d.past && !missing ? act('refresh', t('refresh')) : null,
     watchButton(),
-    el('button', { type: 'button', onclick: () => askDelete(d) }, t('delete'))].filter(Boolean));
+    el('button', { type: 'button', onclick: () => deleteSearch(d) }, t('delete'))].filter(Boolean));
 
   $('r-progress').hidden = !busy;
   if (busy) {
@@ -116,13 +116,14 @@ function render() {
     $('r-fly').querySelector('i').style.width = $('r-fly').querySelector('.plane').style.left = 100 * share + '%';
     const other = d.status === 'queued' && runningNow();
     $('go-first').hidden = d.status !== 'queued';
-    if (other) $('r-progress').querySelector('p').replaceChildren(t('s_queued') + ' · ', el('button', { type: 'button', class: 'link', onclick: () => { location.hash = other.id; } }, t('q_now', `${fullName(other.params)} (${searchDates(other.params)})`)));
+    if (other) $('r-progress').querySelector('p').replaceChildren(t('s_queued') + ' · ', el('button', { type: 'button', class: 'link', onclick: () => { location.hash = other.id; } }, t('q_now', `${searchName(other.params)} (${searchDates(other.params)})`)));
     else $('r-progress').querySelector('p').textContent = d.status === 'queued' ? t('waiting_other') : isPlaces() ? t('progress_places', d.done, d.total, duration(d.left)) : d.rough_left ? t('progress_rough', duration(d.rough_left_s), duration(d.left))
       : p.jobs > d.days.length && !p.exact ? t('progress_exact', d.done, d.total, duration(d.left)) : t('progress', d.done, d.total, duration(d.left));
   } else $('r-fly').replaceChildren();
   const notice = d.past ? t('past_trip') : d.status === 'error' ? `${errorText(d.error)} ${t('try_later')}` : !busy && d.failed ? t('failed_dates', d.failed) : '';
   $('r-notice').hidden = !notice;
   $('r-notice').textContent = notice;
+  renderHomeLine();
   renderFilters();
   renderView();
 }
@@ -152,11 +153,20 @@ function emptyText() {
   return state.data.flights.length ? t('none_filter') : isBusy(state.data) ? t('none_yet') : t('none_found');
 }
 
-function askDelete(s) {
-  askDelete.id = s.id;
-  $('delete-text').textContent = t('d_text', searchName(s.params));
+/* Otázka pred vymazaním. run sa vykoná až po potvrdení. */
+function askDelete(title, text, yes, run) {
+  askDelete.run = run;
+  $('delete-title').textContent = title;
+  $('delete-text').textContent = text;
+  $('delete-yes').textContent = yes;
   $('confirm-delete').showModal();
 }
+const deleteSearch = ({ id, params }) => askDelete(t('d_title'), t('d_text', searchName(params)), t('delete'), async () => {
+  await api('/searches/' + id, { method: 'DELETE' }).catch(e => toast(e.message));
+  searches = searches.filter(s => s.id !== id);
+  if (state.id === id) location.hash = '';
+  else watchSearches();
+});
 
 function setupResults() {
   for (const v of ['simple', 'advanced', 'charts']) $('tab-' + v).addEventListener('click', () => setView(v));
@@ -183,12 +193,6 @@ function setupResults() {
   $('filter-toggle').addEventListener('click', () => { const on = $('view-advanced').classList.toggle('show-filters'); $('filter-toggle').setAttribute('aria-expanded', String(on)); });
   $('manual-save').addEventListener('click', saveManual);
   $('manual-price').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveManual(); } });
-  $('delete-yes').addEventListener('click', async () => {
-    const { id } = askDelete;
-    await api('/searches/' + id, { method: 'DELETE' }).catch(e => toast(e.message));
-    $('confirm-delete').close();
-    searches = searches.filter(s => s.id !== id);
-    if (state.id === id) location.hash = '';
-    else watchSearches();
-  });
+  $('delete-yes').addEventListener('click', () => { $('confirm-delete').close(); askDelete.run(); });
+  setupHome('r-home-', changeHome);
 }
