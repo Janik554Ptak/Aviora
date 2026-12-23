@@ -1,10 +1,13 @@
 """Logo pri štarte: bez okna a rámu, iba lietadlo a názov priamo na ploche.
 
 Kreslí sa cez GDI+, ktoré je v každom Windows. Netreba nič načítavať, preto sa logo ukáže skôr,
-než sa pripraví zvyšok appky. Beží vo vlastnom vlákne a zmizne, len čo je okno hotové.
+než sa pripraví zvyšok appky. Beží vo vlastnom procese, inak by sa pri načítavaní appky sekalo,
+a zmizne, len čo je okno hotové.
 """
 import ctypes
 import math
+import os
+import subprocess
 import threading
 import time
 from ctypes import POINTER, Structure, byref, c_float, c_int, c_ubyte, c_uint, c_void_p, c_wchar_p, wintypes
@@ -53,6 +56,9 @@ gdi.SelectObject.restype, gdi.SelectObject.argtypes = c_void_p, [c_void_p, c_voi
 gdi.DeleteObject.argtypes = gdi.DeleteDC.argtypes = [c_void_p]
 gdi.GetDeviceCaps.argtypes = [c_void_p, c_int]
 kernel.GetModuleHandleW.restype, kernel.GetModuleHandleW.argtypes = c_void_p, [c_wchar_p]
+
+kernel.CreateEventW.restype = kernel.OpenEventW.restype = kernel.OpenProcess.restype = c_void_p
+kernel.SetEvent.argtypes = [c_void_p]
 
 
 def P(function, *args):
@@ -209,21 +215,15 @@ class Logo:
             c.fill(path, color)
 
 
-class Splash(threading.Thread):
+class Splash:
     def __init__(self):
-        super().__init__(daemon=True, name="splash")
-        self.over, self.gaps = threading.Event(), []
-
-    def finish(self):
-        """Okno je hotové, logo zmizne."""
-        self.over.set()
+        self.over, self.gaps = threading.Event(), []  # gaps: časy medzi snímkami, na meranie plynulosti
 
     def run(self):
         try:
             self._run()
         except Exception:  # logo je iba ozdoba, bez neho sa appka spustí tiež
-            import logging
-            logging.exception("Logo pri štarte")
+            pass
 
     def _run(self):
         token = c_void_p()
@@ -259,3 +259,35 @@ class Splash(threading.Thread):
         user.DestroyWindow(c_void_p(window))
         logo.word.close()
         logo.canvas.close()
+
+
+class LogoProcess:
+    """Appka drží logo cez udalosť Windows: keď ju nastaví alebo sama skončí, logo zmizne."""
+    def __init__(self, command):
+        self.name = "Local\\Aviora-logo-%d" % os.getpid()
+        self.event, self.process = kernel.CreateEventW(None, True, False, self.name), None
+        try:
+            self.process = subprocess.Popen(command + [self.name, str(os.getpid())], close_fds=True, creationflags=0x8)
+        except OSError:  # logo je iba ozdoba
+            pass
+
+    def finish(self):
+        """Okno je hotové, logo zmizne."""
+        kernel.SetEvent(self.event)
+
+    def join(self, seconds):
+        try:
+            self.process and self.process.wait(seconds)
+        except subprocess.TimeoutExpired:
+            pass
+
+
+def alone(name, parent):
+    """Proces s logom."""
+    user.SetProcessDPIAware()
+    logo = Splash()
+    handles = (c_void_p * 2)(kernel.OpenEventW(0x100000, False, name), kernel.OpenProcess(0x100000, False, int(parent)))
+    if all(handles):
+        threading.Thread(target=lambda: (kernel.WaitForMultipleObjects(2, handles, False, 0xFFFFFFFF), logo.over.set()), daemon=True).start()
+        logo.run()
+    return logo

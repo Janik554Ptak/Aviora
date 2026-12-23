@@ -448,6 +448,8 @@ dialog .button { justify-self: start; }
   #estimate { margin-left: 0; }
   .sorts button { padding: 10px 12px; }
   .sorts b { font-size: 18px; }
+  .sorts button { overflow: hidden; }
+  .sorts button > :first-child { font-size: clamp(12.5px, 3.7vw, 15px); }
   .flight-card { grid-template-columns: minmax(0, 1fr); }
   .card-main { padding: 14px; }
   .leg { grid-template-columns: 36px 50px minmax(0, 1fr) 64px; gap: 10px; }

@@ -6,11 +6,16 @@ python main.py --background   bez okna, stráži ceny obľúbených a sedí pri 
 python main.py --quit         zavrie všetko, čo beží
 python main.py --dev          iba server, appka sa otvorí v prehliadači
 """
-import logging
 import os
 import sys
+
+if sys.argv[1:2] == ["--logo"]:  # samostatný proces s logom, nič ďalšie nepotrebuje
+    import splash
+    splash.alone(*sys.argv[2:4])
+    os._exit(0)
+
+import logging
 import threading
-import time
 from logging.handlers import RotatingFileHandler
 
 import db
@@ -43,8 +48,7 @@ def window(favorites):
         return
     desktop.fire("tray-quit")  # ceny ďalej stráži okno
     import splash
-    logo = splash.Splash()
-    logo.start()
+    logo = splash.LogoProcess(desktop.command("--logo"))
     try:
         import webview
         import webview.platforms.winforms as winforms
