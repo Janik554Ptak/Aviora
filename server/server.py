@@ -3,7 +3,7 @@ import logging
 import mimetypes
 import os
 import secrets
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 # Python si druhy súborov číta z registra Windows, čo štart appky zdržalo o tri sekundy a cudzí program ich vie pokaziť.
 mimetypes.MimeTypes.read_windows_registry = lambda *a, **k: None
@@ -27,7 +27,8 @@ from updates import updates
 from app.version import VERSION
 
 MAX_ID = 2147483647
-MAX_JOBS = 1000   # požiadaviek na Kiwi v jednom hľadaní, asi 40 minút
+MAX_JOBS = 1500   # požiadaviek na Kiwi v jednom hľadaní, vyše hodiny
+REUSE_HOURS = 24  # také čerstvé ceny z predošlého hľadania sa prevezmú
 MAX_DAYS = 400    # tak ďaleko dopredu sa letenky predávajú
 MAX_ORIGINS = 3   # toľko miest odletu sa dá porovnať naraz
 MAX_SPREAD = 30   # najväčší rozdiel medzi najkratším a najdlhším pobytom
@@ -140,7 +141,7 @@ def index():
         page = f.read()
     now = settings()
     page = page.replace('<html lang="sk" data-theme="system">', '<html lang="%s" data-theme="%s" data-window="%s">' % (now["lang"], now["theme"], now["window"] if verifier else "browser"))
-    values = dict(now, key=KEY, desktop=verifier is not None, speed=kiwi.speed(), version=VERSION, fresh=fresh, updates=updates.able(), languages=texts.names(), currencies=rates.CODES, rates=rates.saved(), max_jobs=MAX_JOBS, max_origins=MAX_ORIGINS,
+    values = dict(now, key=KEY, desktop=verifier is not None, speed=dict(kiwi.speed(), burst=kiwi.BURST, fast=kiwi.FAST), version=VERSION, fresh=fresh, updates=updates.able(), languages=texts.names(), currencies=rates.CODES, rates=rates.saved(), max_jobs=MAX_JOBS, max_origins=MAX_ORIGINS,
                   countries={kiwi_name: len(places.countries({"kiwi": kiwi_name}, {"type": "airport", "kiwi": "VIE"})) for _, kiwi_name, _ in places.ANYWHERE})
     for mark, data in (("/*SETTINGS*/{}", values), ("/*TEXT*/{}", texts.load(now["lang"]))):
         page = page.replace(mark, app.json.dumps(data).replace("<", "\\u003c"))
@@ -285,11 +286,12 @@ def _with_places(row):
 
 
 def price_gap():
-    """O koľko býva Skyscanner lacnejší: opatrný odhad (na strop ceny) a zvyčajný rozdiel."""
-    gaps = sorted(1 - r["sky"] / r["kiwi"] for r in db.price_pairs())
+    """O koľko býva Skyscanner lacnejší: opatrný odhad (na strop ceny), zvyčajný rozdiel a rozdiely pri jednotlivých aerolinkách."""
+    pairs = db.price_pairs()
+    gaps, airlines = sorted(1 - r["sky"] / r["kiwi"] for r in pairs), [[r["airlines"], 1 - r["sky"] / r["kiwi"]] for r in pairs if r["airlines"]]
     if len(gaps) < 5:
-        return {"safe": DEFAULT_GAP, "typical": TYPICAL_GAP}
-    return {"safe": max(0, min(.25, gaps[len(gaps) // 10])), "typical": max(0, min(.35, gaps[len(gaps) // 2]))}
+        return {"safe": DEFAULT_GAP, "typical": TYPICAL_GAP, "airlines": airlines}
+    return {"airlines": airlines, "safe": max(0, min(.25, gaps[len(gaps) // 10])), "typical": max(0, min(.35, gaps[len(gaps) // 2]))}
 
 
 @app.get("/api/searches")
@@ -360,6 +362,10 @@ def new_search():
         fail("too_long", len(jobs), MAX_JOBS)
     params.update(date_from=first.isoformat(), date_to=last.isoformat(), jobs=len(jobs))
     search_id = db.create_search("%s – %s" % (params["origin"]["label"], params["dest"]["label"]), params, jobs)
+    if not kiwi.places_search(params):
+        trip = lambda p: dayprices.trip_key(p)[1:]  # miesto odletu má každý termín svoje
+        older = [s["id"] for s in map(_with_places, db.list_searches()) if s["id"] != search_id and trip(s["params"]) == trip(params)]
+        db.reuse(search_id, older, (datetime.now() - timedelta(hours=REUSE_HOURS)).isoformat())
     worker.wake.set()
     return jsonify(id=search_id), 201
 
@@ -390,8 +396,8 @@ def one_search(search_id):
         row["places"] = {code: places.of_airport(code) for code in {f["out_to"] for f in row["flights"]}}
     row["verify"] = verifier.states("search", search_id) if verifier else {}
     row["gap"] = price_gap()
-    row["left"] = round((row["total"] - row["done"]) * kiwi.speed()[row["params"]["cabin"]])
-    row["rough_left_s"] = round(row["rough_left"] * kiwi.speed()[row["params"]["cabin"]])
+    row["left"] = kiwi.time_left(row["total"] - row["done"], row["params"]["cabin"])
+    row["rough_left_s"] = kiwi.time_left(row["rough_left"], row["params"]["cabin"])
     for f in row["flights"]:
         f["open_jaw"] = not kiwi.usual(f)
     return jsonify(row)
