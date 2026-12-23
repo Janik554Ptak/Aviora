@@ -388,6 +388,17 @@
   "e_kiwi_refused": "Kiwi je odbio zahtjev.",
   "e_unexpected": "Neočekivana pogreška: {0}",
 
+  "upd_title": "Nova verzija {0}",
+  "upd_text": "Imaš verziju {0}. Tvoje pretrage, favoriti i postavke ostaju. Aplikacija se zatvara i sama ponovno otvara.",
+  "upd_now": "Ažuriraj",
+  "upd_later": "Kasnije",
+  "upd_check": "Provjeri ažuriranja",
+  "upd_latest": "Imaš najnoviju verziju.",
+  "upd_loading": "Preuzimanje… {0} %",
+  "upd_installing": "Instaliranje, aplikacija će se uskoro ponovno otvoriti.",
+  "e_update_check": "Novu verziju nije bilo moguće provjeriti. Provjeri internet i pokušaj ponovno.",
+  "e_update": "Ažuriranje nije uspjelo. Pokušaj ponovno.",
+
   "tray_open": "Otvori Aviora",
   "tray_quit": "Zaustavi praćenje",
   "tray_tip": "Aviora prati tvoje omiljene letove",
