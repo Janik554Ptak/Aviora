@@ -101,23 +101,25 @@ def message(text):
 
 
 # ---------- stráženie cien ----------
-def news(favorites, seen, words, money):
+def news(watched, seen, words, money, only_targets=False):
     """Čo zlacnelo alebo kleslo pod nastavenú cenu od poslednej kontroly. seen si pamätá čas poslednej videnej kontroly.
 
+    watched sú obľúbené lety a strážené trasy, trasa sa hlási iba pod nastavenou cenou. only_targets tak berie aj lety.
     words sú texty v zvolenom jazyku, money spraví zo sumy v eurách cenu v zvolenej mene."""
     lines, english = [], words["locale"].startswith("en")
-    for f in favorites:
-        if f["past"] or f["status"] in ("queued", "running") or seen.get(f["id"]) == f["checked_at"]:
+    for f in watched:
+        key = f.get("key", f["id"])
+        before = seen.setdefault(key, f["checked_at"])  # aj keď sa práve kontroluje, inak by sa výsledok prvej kontroly nehlásil
+        if f["past"] or f["status"] in ("queued", "running") or before == f["checked_at"]:
             continue
-        new = f["id"] not in seen
-        seen[f["id"]] = f["checked_at"]
-        if new or not f["current"] or not f["previous"]:
+        seen[key] = f["checked_at"]
+        if not f["current"] or not f["previous"]:
             continue
         now, old = f["current"]["value"], f["previous"]["value"]
         less, reached = round(old) - round(now), f["target"] is not None and now <= f["target"] < old
-        if less > 0 or reached:
+        if reached or less > 0 and (now <= f["target"] if f.get("route") else not only_targets):
             day = ("%d/%d" if english else "%d. %d.") % (int(f["dep"][8:]), int(f["dep"][5:7]))
-            lines.append("%s, %s: %s, %s" % (f["params"]["dest"]["label"], day, money(now), words["tray_target"] if reached else words["tray_less"].replace("{0}", money(less))))
+            lines.append("%s, %s: %s, %s" % (f["params"]["dest"]["label"], day, money(now), words["tray_target"] if reached or f.get("route") else words["tray_less"].replace("{0}", money(less))))
     if not lines:
         return None
     return words["tray_many" if len(lines) > 1 else "tray_one"], "\n".join(lines[:3] + ([words["tray_more"].replace("{0}", str(len(lines) - 3))] if len(lines) > 3 else []))
@@ -150,18 +152,16 @@ def icon(words, leaving, show, leave):
     return made
 
 
-def tray(favorites, words, money):
+def tray(watched, words, money, seen):
     """Ikona pri hodinách. Beží, kým ju používateľ neukončí alebo neotvorí appku.
 
-    favorites a words sú funkcie, ktoré vrátia aktuálne obľúbené a texty."""
+    watched a words sú funkcie, ktoré vrátia aktuálne sledované ceny a texty. seen je stav pred prvou kontrolou, od neho sa hlásia zmeny."""
     import clr
     clr.AddReference("System.Windows.Forms")
     clr.AddReference("System.Drawing")
     import System.Windows.Forms as forms
     from System.Threading import ApartmentState, Thread, ThreadStart
 
-    seen = {}
-    news(favorites(), seen, words(), money)  # od tohto stavu sa hlásia zmeny
     if running("window"):  # človek otvoril appku, kým stráženie štartovalo
         return
 
@@ -180,7 +180,7 @@ def tray(favorites, words, money):
             if quit_now.is_set() or running("window"):  # okno stráži samo, dve ikony netreba
                 leave()
                 return
-            found = news(favorites(), seen, words(), money)
+            found = news(watched(), seen, words(), money)
             if found:
                 shown.ShowBalloonTip(15000, found[0], found[1], getattr(forms.ToolTipIcon, "None"))
 
