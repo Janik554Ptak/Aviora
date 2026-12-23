@@ -1,15 +1,30 @@
 """Upozornenia Windows na lacnejšie lety."""
+import sys
 import unittest
+from types import SimpleNamespace as Box
+from unittest import mock
 
 import tests.common  # noqa: F401  vlastný priečinok s údajmi
 from currencies import rates
 from desktop import system
+from desktop.window import Frame
 from languages import texts
 
 euros = lambda value: rates.money(value, "EUR")
 
 
 class News(unittest.TestCase):
+    def test_window_is_away(self):
+        frame, forms = Frame(), Box(FormWindowState=Box(Minimized=1))
+        form = Box(InvokeRequired=True, WindowState=0, Invoke=lambda action: self.assertIsNone(action()))  # Windows Forms od Pythonu prijme iba None
+        frame._window = Box(native=form)
+        with mock.patch.dict(sys.modules, System=Box(Func={"T": lambda action: action}, Type="T")), mock.patch.object(Frame, "_forms", staticmethod(lambda: forms)):
+            self.assertFalse(frame.away())
+            form.WindowState = 1
+            self.assertTrue(frame.away())
+            form.WindowState, frame.hidden = 0, True
+            self.assertTrue(frame.away())
+
     def test_background_news(self):
         fav = lambda now, old, at="2", **k: dict({"id": 1, "past": False, "status": "idle", "checked_at": at, "target": None, "dep": "2027-05-12", "params": {"dest": {"label": "Neapol"}},
                                                   "current": {"value": now}, "previous": {"value": old}}, **k)
@@ -21,5 +36,12 @@ class News(unittest.TestCase):
         self.assertIsNone(say(fav(50, 40), {1: "1"}))
         self.assertIsNone(say(fav(40, 40, target=45), {1: "1"}))
         self.assertIsNone(say(fav(40, 50, status="running"), {1: "1"}))
+        done = lambda before, after, best=142: system.finished(before, after, lambda: [{"id": i, "status": after[i], "best": best, "params": {"origin": {"label": "Viedeň"}, "dest": {"label": "Neapol"}}} for i in after], texts.load("sk"), euros)
+        self.assertEqual(done({1: "running"}, {1: "done"}), (1, "Viedeň – Neapol: hľadanie je hotové, najlacnejšie za 142 €."))
+        self.assertEqual(done({1: "done"}, {1: "done", 2: "done"}, None), (2, "Viedeň – Neapol: hľadanie je hotové, nič sa nenašlo."))
+        self.assertTrue(done({1: "queued"}, {1: "error"})[1].endswith("prerušilo."))
+        for after in ("running", "stopped"):
+            self.assertIsNone(done({1: "running"}, {1: after}))
+        self.assertIsNone(done({1: "done"}, {1: "done"}))
         title, text = system.news([fav(40, 50, id=i) for i in range(5)], {i: "1" for i in range(5)}, texts.load("sk"), euros)
         self.assertEqual((title, text.count("\n"), text.endswith("a ďalšie: 2")), ("Lety zlacneli", 3, True))
