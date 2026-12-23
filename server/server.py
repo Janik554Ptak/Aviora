@@ -453,12 +453,13 @@ def ride_costs(params, flights, look=True):
 
 @app.get("/api/towns")
 def towns():
-    """Mestá do poľa „Odkiaľ vyrážaš“."""
+    """Mestá do poľa „Odkiaľ vyrážaš“ a do profilu."""
     try:
-        found = rides.towns(request.args.get("q", ""))
+        found = rides.towns(request.args.get("q", ""), settings()["lang"])
     except (OSError, ValueError):
         fail("offline", status=502)
-    return jsonify([dict(t, code=t["country"], country=(places.known({"type": "country", "kiwi": t["country"]}) or {"label": ""})["label"]) for t in found])
+    land = lambda code: (places.known({"type": "country", "kiwi": code}) or {"label": ""})["label"]
+    return jsonify([{"label": t["label"], "country": ", ".join(filter(None, (land(t["country"]), t["region"]))), "code": t["country"], "lat": t["lat"], "lon": t["lon"]} for t in found])
 
 
 @app.post("/api/searches/<int(max=2147483647):search_id>/home")
