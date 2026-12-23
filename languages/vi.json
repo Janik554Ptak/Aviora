@@ -406,6 +406,12 @@
   "back_search": "Quay lại tìm kiếm",
   "show_results": "Xem kết quả",
 
+  "tray_keep": "Tiếp tục chạy cạnh đồng hồ",
+  "tray_keep_hint": "Nút đóng chỉ ẩn cửa sổ và việc tìm kiếm vẫn tiếp tục. Nhấp vào biểu tượng cạnh đồng hồ để quay lại nơi bạn đã dừng. Để thoát hẳn, hãy nhấp chuột phải vào biểu tượng đó.",
+  "tray_still": "Aviora vẫn đang chạy",
+  "tray_still_text": "Nhấp vào biểu tượng này để quay lại. Nhấp chuột phải để thoát.",
+  "tray_exit": "Thoát Aviora",
+  "news": "Có gì mới",
   "tray_open": "Mở Aviora",
   "tray_quit": "Ngừng theo dõi",
   "tray_tip": "Aviora đang theo dõi các chuyến bay yêu thích",
