@@ -38,8 +38,7 @@ class Frame:
             form = self._window.native
             form.is_dark_theme = self._dark
             form.update_title_bar_theme()
-            if self._normal and self._visible(self._normal):
-                self._place(self._normal)
+            self._place(self._usual(self._forms().Screen.FromControl(form).WorkingArea))
         self._ui(action)
         if mode != "window":
             self.mode(mode)
@@ -53,6 +52,14 @@ class Frame:
         """Uložené miesto nemusí existovať, napríklad po odpojení monitora."""
         return any(b[0] < s.WorkingArea.Right - EDGE and b[0] + b[2] > s.WorkingArea.Left + EDGE and s.WorkingArea.Top - 20 <= b[1] < s.WorkingArea.Bottom - EDGE
                    for s in self._forms().Screen.AllScreens)
+
+    def _usual(self, area):
+        """Naposledy použité miesto okna, inak stred obrazovky."""
+        if self._normal and self._visible(self._normal):
+            return self._normal
+        scale = self._window.native._scale
+        w, h = min(int(SIZE[0] * scale), area.Width), min(int(SIZE[1] * scale), area.Height)
+        return [area.Left + (area.Width - w) // 2, area.Top + (area.Height - h) // 2, w, h]
 
     def _bounds(self):
         b = self._window.native.Bounds
@@ -90,8 +97,7 @@ class Frame:
                 w, h = min(int(SMALL[0] * scale), area.Width), min(int(SMALL[1] * scale), area.Height)
                 self._place([area.Right - w - int(24 * scale), area.Top + (area.Height - h) // 2, w, h])
             else:
-                w, h = min(int(SIZE[0] * scale), area.Width), min(int(SIZE[1] * scale), area.Height)
-                self._place(self._normal if self._normal and self._visible(self._normal) else [area.Left + (area.Width - w) // 2, area.Top + (area.Height - h) // 2, w, h])
+                self._place(self._usual(area))
             self._mode = name
         self._ui(action)
 

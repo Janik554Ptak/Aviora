@@ -360,11 +360,14 @@ figcaption small { display: block; font-weight: 400; }
 .win-tools button:hover { background: var(--wash); }
 .win-tools [data-win="close"]:hover { background: #C42B1C; color: #FFFFFF; }
 [data-window="borderless"] [data-win="leave"], [data-window="fullscreen"] [data-win="maximize"] { display: none; }
-[data-window="borderless"] body { box-shadow: inset 0 0 0 1px var(--line); }
+[data-window="borderless"] body::after { content: ""; position: fixed; inset: 0; z-index: 49; pointer-events: none; box-shadow: inset 0 0 0 1px var(--line); }
 [data-window="borderless"] .win-edge { display: block; position: fixed; z-index: 50; touch-action: none; }
 .win-edge.n, .win-edge.s { left: 10px; right: 10px; height: 5px; cursor: ns-resize; } .win-edge.w, .win-edge.e { top: 10px; bottom: 10px; width: 5px; cursor: ew-resize; }
 .win-edge.n, .win-edge.nw, .win-edge.ne { top: 0; } .win-edge.s, .win-edge.sw, .win-edge.se { bottom: 0; } .win-edge.w, .win-edge.nw, .win-edge.sw { left: 0; } .win-edge.e, .win-edge.ne, .win-edge.se { right: 0; }
 .win-edge.nw, .win-edge.se, .win-edge.ne, .win-edge.sw { width: 11px; height: 11px; } .win-edge.nw, .win-edge.se { cursor: nwse-resize; } .win-edge.ne, .win-edge.sw { cursor: nesw-resize; }
+
+/* v úzkom okne ostane jazyk iba v nastaveniach, inak by sa tlačidlá okna nezmestili */
+@media (max-width: 480px) { :is([data-window="borderless"], [data-window="fullscreen"]) .top .lang { display: none; } }
 
 /* okná */
 dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); padding: 24px; width: min(470px, calc(100vw - 24px)); box-shadow: var(--shadow); }
@@ -384,7 +387,8 @@ dialog .button { justify-self: start; }
 
 /* veľké okno a celá obrazovka: širšia stránka, letenky v dvoch stĺpcoch */
 @media (min-width: 1560px) {
-  .bar-top, .hero, main, main:has(#home-view:not([hidden])), main:has(#result-view:not([hidden])) { max-width: min(1760px, 100vw - 80px); }
+  .bar-top, .hero { max-width: min(1760px, 100vw - 96px); }
+  main, main:has(#home-view:not([hidden])), main:has(#result-view:not([hidden])) { max-width: min(1808px, 100vw - 48px); }
   .hero { padding-block: 52px 56px; }
   #view-simple { max-width: none; }
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
