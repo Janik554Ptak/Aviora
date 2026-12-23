@@ -494,7 +494,7 @@
   "ac_man": "Mężczyzna",
   "ac_else": "Inna",
   "ac_unset": "Nie podano",
-  "ac_origin": "Kraj pochodzenia",
+  "town_none": "Nie znaleziono tego miejsca. Wybierz większe miasto w pobliżu.",
   "ac_post": "Kod pocztowy",
   "ac_country": "Kraj",
   "ac_blank": "Każde pole możesz zostawić puste.",
