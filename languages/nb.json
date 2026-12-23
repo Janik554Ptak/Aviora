@@ -406,6 +406,12 @@
   "back_search": "Tilbake til søket",
   "show_results": "Vis resultater",
 
+  "tray_keep": "La den kjøre ved klokken",
+  "tray_keep_hint": "Lukkeknappen skjuler bare vinduet, og søket fortsetter. Klikk på ikonet ved klokken for å komme tilbake dit du var. Høyreklikk på det for å avslutte helt.",
+  "tray_still": "Aviora kjører fortsatt",
+  "tray_still_text": "Klikk på dette ikonet for å komme tilbake. Høyreklikk for å avslutte.",
+  "tray_exit": "Avslutt Aviora",
+  "news": "Nyheter",
   "tray_open": "Åpne Aviora",
   "tray_quit": "Slutt å følge med",
   "tray_tip": "Aviora følger med på favorittflyene dine",
