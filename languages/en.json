@@ -497,7 +497,7 @@
   "ac_man": "Man",
   "ac_else": "Other",
   "ac_unset": "Not stated",
-  "ac_origin": "Country of origin",
+  "town_none": "We could not find this place. Choose a bigger town nearby.",
   "ac_post": "Postal code",
   "ac_country": "Country",
   "ac_blank": "You can leave anything blank.",
