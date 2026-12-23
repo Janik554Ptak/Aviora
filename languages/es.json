@@ -113,7 +113,7 @@
   "when_exact": "Fechas exactas",
   "exact_hint": "Haz clic en el día de ida y luego en el de vuelta.",
   "cal_back": "Precio aproximado de todo el viaje con vuelta ese día, salida {0}.",
-  "note_bags": "Los precios incluyen equipaje. Skyscanner los muestra sin él, por eso no se pueden verificar aquí.",
+  "note_bags": "Los precios incluyen equipaje. Skyscanner se verifica con el mismo equipaje.",
   "near_dates": "Precios de los días cercanos",
   "near_dates_sub": "Las columnas son los días de ida y las filas los de vuelta. Haz clic en un precio para buscar todos los vuelos de esos días.",
   "load_more": "Cargar más vuelos",
