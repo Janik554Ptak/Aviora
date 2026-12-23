@@ -388,6 +388,17 @@
   "e_kiwi_refused": "Kiwi a refusé la demande.",
   "e_unexpected": "Erreur inattendue : {0}",
 
+  "upd_title": "Nouvelle version {0}",
+  "upd_text": "Vous avez la version {0}. Vos recherches, favoris et réglages sont conservés. L’application se ferme et se rouvre toute seule.",
+  "upd_now": "Mettre à jour",
+  "upd_later": "Plus tard",
+  "upd_check": "Rechercher des mises à jour",
+  "upd_latest": "Vous avez la dernière version.",
+  "upd_loading": "Téléchargement… {0} %",
+  "upd_installing": "Installation, l’application va se rouvrir dans un instant.",
+  "e_update_check": "Impossible de vérifier s’il existe une nouvelle version. Vérifiez votre connexion et réessayez.",
+  "e_update": "La mise à jour a échoué. Réessayez.",
+
   "tray_open": "Ouvrir Aviora",
   "tray_quit": "Arrêter la surveillance",
   "tray_tip": "Aviora surveille vos vols favoris",
