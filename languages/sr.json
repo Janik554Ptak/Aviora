@@ -530,7 +530,7 @@
   "ac_logout_all": "Odjavi se svuda",
   "ac_wipe": "Ukloni moje pretrage i omiljene i sa ovog računara",
   "ac_delete": "Obriši nalog",
-  "ac_delete_text": "Nalog i sve što je na njemu sačuvano biće obrisano. To se ne može opozvati. Ono što je na ovom računaru ostaje.",
+  "ac_delete_text": "Nalog i sve što je na njemu sačuvano biće obrisano. To se ne može opozvati.",
   "ac_deleted": "Nalog je obrisan.",
   "ac_page_ok": "Gotovo. Možeš zatvoriti ovu stranicu i vratiti se u Aviora.",
   "ac_page_bad": "Nije uspelo. Vrati se u Aviora i pokušaj ponovo.",
