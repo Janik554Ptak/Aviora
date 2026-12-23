@@ -388,6 +388,17 @@
   "e_kiwi_refused": "Kiwi menolak permintaan.",
   "e_unexpected": "Kesalahan tak terduga: {0}",
 
+  "upd_title": "Versi baru {0}",
+  "upd_text": "Anda memakai versi {0}. Pencarian, favorit, dan pengaturan Anda tetap ada. Aplikasi akan menutup lalu terbuka lagi sendiri.",
+  "upd_now": "Perbarui",
+  "upd_later": "Nanti",
+  "upd_check": "Periksa pembaruan",
+  "upd_latest": "Anda memakai versi terbaru.",
+  "upd_loading": "Mengunduh… {0}%",
+  "upd_installing": "Memasang, aplikasi akan segera terbuka lagi.",
+  "e_update_check": "Tidak dapat memeriksa versi baru. Periksa internet Anda dan coba lagi.",
+  "e_update": "Pembaruan gagal. Coba lagi.",
+
   "tray_open": "Buka Aviora",
   "tray_quit": "Berhenti memantau",
   "tray_tip": "Aviora memantau penerbangan favorit Anda",
