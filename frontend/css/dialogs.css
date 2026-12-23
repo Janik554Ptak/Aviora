@@ -18,3 +18,5 @@ dialog .button { justify-self: start; }
 .dropdown button small { font-weight: 400; }
 .dropdown .options { position: relative; margin-top: 6px; max-width: none; max-height: 264px; border: 1px solid var(--line); border-radius: 10px; width: 100%; }
 .dropdown .options li { display: flex; gap: 10px; align-items: baseline; }
+.update-line { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+#update progress { width: 100%; height: 8px; accent-color: var(--accent); }
