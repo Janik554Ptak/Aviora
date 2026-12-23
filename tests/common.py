@@ -13,6 +13,7 @@ from places import places  # noqa: E402
 from server import server  # noqa: E402
 
 server.DEFAULTS.update(lang="sk", currency="EUR")  # nech výsledok nezávisí od jazyka Windows
+server.REUSE_HOURS = 0  # každý test si ceny načíta sám
 
 
 def params(**over):
@@ -41,8 +42,9 @@ class AppTest(unittest.TestCase):
     def create(self, **over):
         return self.http.post("/api/searches", json=params(**over), headers=self.head)
 
-    def run_worker(self, search_id, side_effect):
-        with mock.patch.object(kiwi, "search", side_effect=side_effect), mock.patch.object(kiwi.time, "sleep"):
+    def run_worker(self, search_id, side_effect, week=()):
+        """week: čo vráti prvý odhad po týždňoch"""
+        with mock.patch.object(kiwi, "search", side_effect=side_effect), mock.patch.object(kiwi, "quick", return_value=list(week)), mock.patch.object(kiwi.time, "sleep"):
             kiwi.Worker().process(search_id)
         return self.http.get("/api/searches/%d" % search_id).get_json()
 
