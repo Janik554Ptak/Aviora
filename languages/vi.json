@@ -399,6 +399,13 @@
   "e_update_check": "Không kiểm tra được phiên bản mới. Hãy kiểm tra internet và thử lại.",
   "e_update": "Cập nhật không thành công. Hãy thử lại.",
 
+  "near": "Sân bay gần bạn",
+  "near_hint": "Aviora gợi ý dựa trên vị trí gần đúng của kết nối internet của bạn. Ứng dụng không xác định vị trí chính xác. Vị trí do dịch vụ GeoJS ước tính và chỉ được lưu trên máy tính này.",
+  "near_note": "Khoảng cách tính gần đúng từ chỗ bạn.",
+
+  "back_search": "Quay lại tìm kiếm",
+  "show_results": "Xem kết quả",
+
   "tray_open": "Mở Aviora",
   "tray_quit": "Ngừng theo dõi",
   "tray_tip": "Aviora đang theo dõi các chuyến bay yêu thích",
