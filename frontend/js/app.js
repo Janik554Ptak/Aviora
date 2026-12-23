@@ -74,6 +74,8 @@ function route() {
   const id = +location.hash.slice(1) || null, page = id != null ? 'results' : location.hash === '#oblubene' ? 'favorites' : 'home';
   if (id === state.id && page === document.body.dataset.page && (id == null || state.data)) return;
   clearTimeout(refresh.timer);
+  clearTimeout(setupResults.timer);
+  if (state.id !== undefined) document.querySelectorAll('dialog[open]:not(#update):not(#news)').forEach(d => d.close());  // patrili k predošlej stránke
   const from = document.body.dataset.page;
   if (from === 'results') last = { id: state.id, data: state.data, state: { ...state }, filter, scroll: scrollY };
   const back = id != null && last && last.id === id && last.data ? last : null;
@@ -93,6 +95,7 @@ function route() {
   $('home-view').hidden = page !== 'home';
   $('favorites-view').hidden = page !== 'favorites';
   $('result-view').hidden = !state.data;
+  $('result-wait').hidden = id == null || !!state.data;
   $('form-error').hidden = true;
   if (state.data) render();
   scrollTo(0, back ? back.scroll : homeAgain ? behind.scroll : 0);
@@ -100,7 +103,7 @@ function route() {
   renderCompareBar();
   if (page === 'favorites') loadFavorites();
   if (id == null) watchSearches();
-  else refresh().then(() => { $('result-view').hidden = !state.data; if (state.data) renderView(); });
+  else refresh().then(() => { $('result-view').hidden = !state.data; if (state.data) $('result-wait').hidden = true; if (state.data) renderView(); });
 }
 
 /* ---------- úvodný text ---------- */
@@ -137,4 +140,5 @@ route();
 loadFavorites().then(() => { if (state.data) renderView(); });
 if (state.id != null) watchSearches();
 freshRates();
+if (SETTINGS.repaired) toast(t('repaired'), 30e3);
 loadNear().then(() => { if (form.origin) originChanged(form.nearby); });
