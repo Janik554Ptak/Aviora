@@ -125,6 +125,8 @@ def tell_news(server, frame):
             found = system.news(server.watched(), seen, words, money, only_targets=now["background"] != "on")
             if found and frame.away():
                 frame.notify(*found, lambda: frame.show("oblubene"))
+            if not frame.away():
+                server.verify_hits()
         except Exception:  # nabudúce to skúsi znova
             logging.exception("Obľúbené sa nedali skontrolovať")
         time.sleep(3)
