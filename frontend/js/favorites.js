@@ -2,7 +2,7 @@
 let favorites = [], openFavorite = null;
 
 const FLIGHT_KEY = ['out_dep', 'out_arr', 'in_dep', 'in_arr', 'out_from', 'out_to', 'in_from', 'in_to'];
-const favoriteKey = (f, p) => [...FLIGHT_KEY.map(k => f[k]), p.adults, p.children, p.infants, p.cabin].join('|');
+const favoriteKey = (f, p) => [...FLIGHT_KEY.map(k => f[k]), p.adults, p.children, p.infants, p.cabin, p.bags].join('|');
 const checking = v => v.status === 'queued' || v.status === 'running' || !!v.verify && (v.verify.state === 'queued' || v.verify.state === 'running');
 
 /* ---------- srdiečko ---------- */
@@ -154,7 +154,7 @@ function renderFavorite() {
       el('p', { class: 'hint' }, [oneName(f.airlines), bagText(f)].filter(Boolean).join(' · '))),
     el('div', { class: 'links' },
       v.past ? null : el('button', { type: 'button', class: 'primary', disabled: busy, onclick: () => checkFavorite(v.id) }, t('check_now')),
-      v.past ? null : el('button', { type: 'button', disabled: busy, onclick: () => verifyFavorite(v.id) }, t('verify_sky')),
+      v.past || p.bags.length ? null : el('button', { type: 'button', disabled: busy, onclick: () => verifyFavorite(v.id) }, t('verify_sky')),
       el('a', { class: 'button', href: `/api/favorites/${v.id}/skyscanner`, target: '_blank', rel: 'noopener' }, t('open_sky')),
       kiwiUrl ? el('a', { class: 'button', href: kiwiUrl, target: '_blank', rel: 'noopener' }, t('open_kiwi')) : null),
     el('h4', {}, t('past_prices')), v.prices.filter(x => x.source === 'kiwi').length > 2 ? chart : null, el('div', { class: 'fav-scroll' }, table),
