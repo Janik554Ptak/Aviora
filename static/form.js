@@ -1,5 +1,5 @@
 /* Vyhľadávací pás: miesta, kalendár obdobia, dĺžka pobytu, cestujúci. */
-const form = { origin: null, dest: null, nearby: [], around: [], from: null, to: null, oneway: false, days: [], nights: 7, nights_to: null, adults: 1, children: 0, infants: 0, child_ages: [], cabin: 'economy', direct: true, via: true, max_stops: null, self_transfer: false, month: iso(new Date()).slice(0, 7) };
+const form = { origin: null, dest: null, nearby: [], around: [], from: null, to: null, oneway: false, days: [], nights: 20, nights_to: null, adults: 1, children: 0, infants: 0, child_ages: [], cabin: 'economy', direct: true, via: true, max_stops: null, self_transfer: false, month: iso(new Date()).slice(0, 7) };
 const CABINS = ['economy', 'premiumeconomy', 'business', 'first'];
 const STOP_OPTIONS = () => [[null, t('stops_any')], [0, t('stops_0')], ['via', t('kind_via_only')], [1, t('stops_1')], [2, t('stops_2')]];
 const kindsOf = f => f.direct && f.via ? 'both' : f.direct ? 'direct' : 'via';
