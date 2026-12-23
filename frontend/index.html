@@ -169,6 +169,7 @@
   <div class="setting"><h4 data-t="sound"></h4><p class="hint" data-t="sound_hint"></p><div class="choices sounds" id="s-sound"></div>
     <label class="volume" for="s-volume"><span data-t="volume"></span><input type="range" id="s-volume" min="0" max="100" step="5"><b id="s-volume-text"></b></label></div>
   <div class="setting" id="set-background"><h4 data-t="bg"></h4><div class="choices" id="s-background"></div><p class="hint" data-t="bg_hint"></p></div>
+  <div class="setting"><h4 data-t="near"></h4><div class="choices" id="s-near"></div><p class="hint" data-t="near_hint"></p></div>
   <div class="setting" id="set-forget"><h4 data-t="forget"></h4><p class="hint" data-t="forget_hint"></p><div><button type="button" id="forget" data-t="forget_btn"></button></div></div>
   <div class="setting"><p class="hint" id="version"></p><div class="update-line" id="set-update"><button type="button" id="check-update" data-t="upd_check"></button><span class="hint" id="update-state" role="status"></span></div></div>
 </dialog>
@@ -193,6 +194,8 @@
   <p class="form-error" id="update-error" role="alert" hidden></p>
   <div class="dialog-end"><button class="primary" type="button" id="update-yes" data-t="upd_now"></button><button type="submit" data-t="upd_later"></button></div>
 </form></dialog>
+<div id="last" hidden><i id="last-bar"></i><div><strong id="last-name"></strong><span id="last-state" role="status"></span></div>
+  <button type="button" class="primary" id="last-open"></button><button type="button" class="round" id="last-close" data-t-label="close"><svg><use href="#i-close"/></svg></button></div>
 <div id="toast" role="status" hidden></div>
 
 <script type="application/json" id="settings-data">/*SETTINGS*/{}</script>
