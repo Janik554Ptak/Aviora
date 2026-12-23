@@ -15,9 +15,11 @@ from datetime import datetime, timedelta
 from app.version import VERSION
 from database import db
 from desktop import system
+from updates import news
 
 LATEST = "https://api.github.com/repos/Janik554Ptak/Aviora/releases/latest"
 FILES = "https://github.com/Janik554Ptak/Aviora/releases/download/"  # odinakiaľ sa inštalačka nestiahne
+NEWS = "https://raw.githubusercontent.com/Janik554Ptak/Aviora/v%s/docs/changelog.json"
 NAME = "Aviora-Setup.exe"
 BIGGEST = 200_000_000
 FRESH = timedelta(hours=6)     # po takom čase sa opýta znova
@@ -59,6 +61,23 @@ def _open(url):
 def _ask():
     with _open(LATEST) as answer:
         return json.loads(answer.read(2_000_000))
+
+
+def _ask_news(version):
+    """Novinky z nového vydania. Bez nich sa aktualizovať dá tiež."""
+    try:
+        with _open(NEWS % version) as answer:
+            return news.read(answer.read(500_000).decode("utf-8"))
+    except (OSError, ValueError) as e:
+        logging.warning("Novinky sa nenačítali: %s", e)
+        return []
+
+
+def whats_new():
+    """Novinky všetkých verzií medzi touto a ponúkanou."""
+    if _found and "news" not in _found:
+        _found["news"] = news.since(_ask_news(_found["version"]), VERSION)
+    return _found["news"] if _found else []
 
 
 def check(now=False):
