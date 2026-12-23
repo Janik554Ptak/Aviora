@@ -218,7 +218,7 @@ class Search(AppTest):
             sid = self.create(bags=["cabin"]).get_json()["id"]
             self.assertEqual(self.http.get("/api/searches/%d" % sid).get_json()["done"], 0)  # ceny bez batožiny sa neprevezmú
         data = self.run_worker(sid, lambda p, o, dep, ret, ret_to=None: [flight(150, dep, ret)])
-        self.assertEqual(self.http.post("/api/flights/%d/verify" % data["flights"][0]["id"], headers=self.head).status_code, 400)
+        self.assertEqual(self.http.post("/api/flights/%d/verify" % data["flights"][0]["id"], headers=self.head).get_json()["url"].split("&fare-attributes=")[1], "cabin-bag")
         for x in (plain, sid):
             self.http.delete("/api/searches/%d" % x, headers=self.head)
 
