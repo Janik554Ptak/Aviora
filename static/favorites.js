@@ -63,13 +63,13 @@ function trends(v) {
 }
 
 /* ---------- karty ---------- */
-const smallLeg = (f, prefix) => el('p', {}, el('b', {}, `${clock(f[prefix + 'dep'])} ${f[prefix + 'from'] || ''} → ${clock(f[prefix + 'arr'])} ${f[prefix + 'to'] || ''}`),
+const smallLeg = (f, prefix) => !f[prefix + 'dep'] ? null : el('p', {}, el('b', {}, `${clock(f[prefix + 'dep'])} ${f[prefix + 'from'] || ''} → ${clock(f[prefix + 'arr'])} ${f[prefix + 'to'] || ''}`),
   el('small', {}, `${hours(f[prefix + 'min'])}, ${stopsText(f[prefix + 'stops']).toLowerCase()}`));
 
 function favoriteCard(v) {
   const f = v.flight, busy = v.status === 'queued' || v.status === 'running';
   return el('article', { class: 'card fav-card' + (v.past ? ' past' : '') },
-    el('header', {}, airlineLogo(oneName(f.airlines)), el('div', {}, el('h3', {}, `${f.out_from} – ${placeName(v.params.dest)}`), el('small', {}, `${dayText(v.dep)} – ${dayText(v.ret)} ${v.ret.slice(0, 4)}`)),
+    el('header', {}, airlineLogo(oneName(f.airlines)), el('div', {}, el('h3', {}, `${f.out_from} – ${placeName(v.params.dest)}`), el('small', {}, datesOf(v.dep, v.ret, v.params.oneway))),
       el('button', { type: 'button', class: 'heart', 'aria-pressed': 'true', 'aria-label': t('fav_remove'), title: t('fav_remove'), onclick: () => removeFavorite(v) }, icon('heart'))),
     el('div', { class: 'fav-legs' }, smallLeg(f, 'out_'), smallLeg(f, 'in_')),
     v.note ? el('p', { class: 'fav-note' }, v.note) : null,
@@ -141,7 +141,7 @@ function renderFavorite() {
   const kiwiUrl = (v.current && v.current.lowest_flight || f).url;
 
   $('fav-body').replaceChildren(...[
-    el('p', { class: 'hint' }, `${dayText(v.dep)} – ${dayText(v.ret)} ${v.ret.slice(0, 4)}, ${t('days', daysBetween(v.dep, v.ret))} · ${peopleText(p)} · ${t(p.cabin)}`),
+    el('p', { class: 'hint' }, `${datesOf(v.dep, v.ret, v.params.oneway)}, ${v.params.oneway ? t('trip_oneway').toLowerCase() : t('days', daysBetween(v.dep, v.ret))} · ${peopleText(p)} · ${t(p.cabin)}`),
     busy ? el('div', { class: 'fly busy' }, flyScene(f.out_from, f.out_to || placeCode(p.dest), .5)) : null,
     el('div', { class: 'fav-now' + (busy ? ' wait' : '') }, el('strong', {}, v.current ? euro(v.current.value) : '–'), el('div', {}, busy ? el('span', { class: 'trend' }, v.verify && v.verify.state !== 'done' && v.status === 'idle' ? t('v_' + v.verify.message) : t('checking')) : trends(v),
       el('small', {}, t('last_check', ago(v.checked_at))))),

@@ -23,7 +23,7 @@ async function api(path, options = {}) {
   try {
     res = await fetch('/api' + path, {
       method: options.method || 'GET',
-      headers: { 'X-Letenky': '1', ...(options.body ? { 'Content-Type': 'application/json' } : {}) },
+      headers: { 'X-Letenky': SETTINGS.key, ...(options.body ? { 'Content-Type': 'application/json' } : {}) },
       body: options.body ? JSON.stringify(options.body) : undefined,
     });
     data = await res.json();
@@ -36,8 +36,9 @@ function toast(text) {
   $('toast').textContent = text;
   $('toast').hidden = false;
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => { $('toast').hidden = true; }, 7000);
+  toast.timer = setTimeout(() => { $('toast').hidden = true; }, 6000);
 }
+$('toast').addEventListener('click', () => { $('toast').hidden = true; });
 
 /* Lietadlo letí po trase, poloha ukazuje, koľko je hotové. */
 function flyScene(from, to, share) {
@@ -68,6 +69,8 @@ const placeName = p => (SETTINGS.lang === 'en' && p.label_en) || p.label;
 const placeDetail = p => (SETTINGS.lang === 'en' && p.detail_en) || p.detail;
 const searchName = p => `${placeName(p.origin)} – ${placeName(p.dest)}`;
 const placeCode = p => p.type === 'airport' ? p.kiwi : placeName(p);
+const weekday = i => new Date(2024, 0, i + 1).toLocaleDateString(LOCALE(), { weekday: 'short' }).slice(0, 3).trim();  // 0 = pondelok
+const daysList = days => days.map(weekday).join(', ');
 const persons = p => p.adults + p.children + p.infants;
 
 function duration(seconds) {

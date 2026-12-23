@@ -30,7 +30,6 @@
       <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 24 17.500 4l3.500 12.500z" fill="#38BDF8"/><path d="m21 16.500 8 7.500-14-2.500z" fill="#2563EB"/></svg>Aviora</button>
     <div class="top-tools">
       <button type="button" class="icon-btn" id="open-favorites"><svg><use href="#i-heart"/></svg><span data-t="favorites"></span><b id="fav-count" hidden></b></button>
-      <div class="lang" role="group" data-t-label="language"><button type="button" data-lang="sk">SK</button><button type="button" data-lang="en">EN</button></div>
       <button type="button" class="icon-btn" id="open-settings"><svg><use href="#i-gear"/></svg><span data-t="settings"></span></button>
       <div class="win-tools" id="win-tools"><button type="button" data-win="minimize" data-t-label="w_min"><svg><use href="#i-min"/></svg></button><button type="button" data-win="maximize" data-t-label="w_max"><svg><use href="#i-max"/></svg></button><button type="button" data-win="leave" data-t-label="w_leave"><svg><use href="#i-shrink"/></svg></button><button type="button" data-win="close" data-t-label="close"><svg><use href="#i-close"/></svg></button></div>
     </div>
@@ -44,10 +43,11 @@
         <div class="seg place"><label for="origin" data-t="from"></label><input id="origin" autocomplete="off" data-t-ph="from_ph" role="combobox" aria-expanded="false" aria-controls="origin-options"><ul class="pop options" id="origin-options" role="listbox" hidden></ul></div>
         <button type="button" class="swap" id="swap" data-t-label="swap"><svg><use href="#i-swap"/></svg></button>
         <div class="seg place"><label for="dest" data-t="to"></label><input id="dest" autocomplete="off" data-t-ph="to_ph" role="combobox" aria-expanded="false" aria-controls="dest-options"><ul class="pop options" id="dest-options" role="listbox" hidden></ul></div>
-        <div class="seg when"><button type="button" class="seg-btn" id="when-btn" aria-expanded="false"><small data-t="when"></small><span id="when-text"></span></button>
+        <div class="seg when"><button type="button" class="seg-btn" id="when-btn" aria-expanded="false"><small id="when-label"></small><span id="when-text"></span></button>
           <div class="pop calendar" id="when-pop" hidden>
             <p class="hint" data-t="cal_hint"></p>
             <div class="months" id="months"></div>
+            <div class="extra fly-days"><span data-t="fly_days"></span><div class="choices slim" id="fly-days"></div></div>
             <div class="cal-nav"><button type="button" class="round" id="cal-prev" data-t-label="prev_month"><svg><use href="#i-left"/></svg></button><button type="button" class="round" id="cal-next" data-t-label="next_month"><svg><use href="#i-right"/></svg></button></div>
             <div class="cal-grid" id="cal"></div>
             <div class="cal-legend"><span class="legend"><span><i class="c1"></i><span data-t="g_cheap"></span></span><span><i class="c2"></i><span data-t="g_middle"></span></span><span><i class="c3"></i><span data-t="g_dear"></span></span></span><small id="cal-status" aria-live="polite"></small></div>
@@ -70,6 +70,7 @@
       </div>
       <div class="extras" id="nearby" hidden><div class="extra"><span data-t="nearby"></span><div class="choices slim" id="nearby-list"></div></div></div>
       <div class="extras">
+        <div class="extra"><span data-t="trip"></span><div class="choices slim" id="trip"></div></div>
         <div class="extra"><span data-t="which"></span><div class="choices slim" id="kinds"></div></div>
         <div class="extra" id="stops-box"><span data-t="stops"></span><div class="choices slim" id="stops"></div></div>
         <label class="tick"><input type="checkbox" id="self-transfer"><span><span data-t="self_transfer"></span></span></label>
@@ -136,11 +137,10 @@
     <div id="view-charts" role="tabpanel" aria-labelledby="tab-charts" hidden>
       <div class="kpis" id="kpis"></div>
       <figure class="card wide"><figcaption><span data-t="g_line"></span><span class="legend"><span><i class="line"></i><span data-t="l_kiwi"></span></span><span><i class="dot sky"></i><span data-t="l_sky"></span></span></span></figcaption><div class="plot" id="g-line"></div></figure>
-      <figure class="card wide"><figcaption><span><span data-t="g_cal"></span><small data-t="g_cal_sub"></small></span><span class="legend scale"><span data-t="g_cheap"></span><i class="h5"></i><i class="h4"></i><i class="h3"></i><i class="h2"></i><i class="h1"></i><span data-t="g_dear"></span></span></figcaption><div class="heat" id="g-cal"></div></figure>
+      <figure class="card wide"><figcaption><span><span data-t="g_cal"></span><small data-t="g_cal_sub"></small></span><span class="legend"><span><i class="c1"></i><span data-t="g_cheap"></span></span><span><i class="c2"></i><span data-t="g_middle"></span></span><span><i class="c3"></i><span data-t="g_dear"></span></span></span></figcaption><div class="heat" id="g-cal"></div></figure>
       <figure class="card"><figcaption><span data-t="g_air"></span></figcaption><div class="hbars" id="g-air"></div></figure>
       <figure class="card" id="f-length"><figcaption><span data-t="g_length"></span></figcaption><div class="hbars" id="g-length"></div></figure>
       <figure class="card" id="f-week"><figcaption><span data-t="g_week"></span></figcaption><div class="hbars" id="g-week"></div></figure>
-      <figure class="card wide"><figcaption><span><span data-t="g_scatter"></span><small data-t="g_scatter_sub"></small></span><span class="legend"><span><i class="dot"></i><span data-t="l_kiwi"></span></span><span><i class="dot sky"></i><span data-t="l_sky"></span></span></span></figcaption><div class="plot tall" id="g-scatter"></div></figure>
     </div>
   </section>
 </main>
@@ -152,6 +152,8 @@
   <div class="setting"><h4 data-t="language"></h4><div class="choices"><button type="button" data-lang="sk">Slovenčina</button><button type="button" data-lang="en">English</button></div></div>
   <div class="setting"><h4 data-t="sound"></h4><p class="hint" data-t="sound_hint"></p><div class="choices sounds" id="s-sound"></div>
     <label class="volume" for="s-volume"><span data-t="volume"></span><input type="range" id="s-volume" min="0" max="100" step="5"><b id="s-volume-text"></b></label></div>
+  <div class="setting" id="set-background"><h4 data-t="bg"></h4><div class="choices" id="s-background"></div><p class="hint" data-t="bg_hint"></p></div>
+  <div class="setting" id="set-forget"><h4 data-t="forget"></h4><p class="hint" data-t="forget_hint"></p><div><button type="button" id="forget" data-t="forget_btn"></button></div></div>
 </dialog>
 <dialog id="fav" aria-labelledby="fav-title">
   <div class="dialog-head"><h3 id="fav-title"></h3><button type="button" data-dismiss data-t="close"></button></div>
@@ -170,7 +172,7 @@
 </form></dialog>
 <div id="toast" role="status" hidden></div>
 
-<script>const SETTINGS = /*SETTINGS*/{};</script>
+<script type="application/json" id="settings-data">/*SETTINGS*/{}</script>
 <script src="/static/i18n.js"></script>
 <script src="/static/core.js"></script>
 <script src="/static/sounds.js"></script>

@@ -1,4 +1,4 @@
-/* Grafy: čiara podľa dní, kalendár cien, vodorovné stĺpce a body cena/dĺžka cesty. */
+/* Grafy: čiara podľa dní, kalendár cien a vodorovné stĺpce. */
 const svgEl = (tag, attrs, text) => {
   const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
   for (const k in attrs) node.setAttribute(k, attrs[k]);
@@ -86,12 +86,12 @@ function drawLine(box, points, onPick) {
 function drawHeat(box, points, onPick) {
   const prices = points.map(p => p.price).filter(v => v != null);
   if (!prices.length) return emptyPlot(box);
-  const lo = Math.min(...prices), hi = Math.max(...prices), months = new Map();
+  const lo = Math.min(...prices), limits = priceLimits(prices), months = new Map();
   for (const p of points) { const m = p.dep.slice(0, 7); months.has(m) ? months.get(m).push(p) : months.set(m, [p]); }
-  const step = v => 5 - Math.min(4, Math.floor(5 * (v - lo) / (hi - lo || 1)));  // 5 = najlacnejšie
+  const color = v => v <= limits[0] ? 'c1' : v <= limits[1] ? 'c2' : 'c3';  // rovnaké farby ako v kalendári, kde sa vyberá obdobie
   box.replaceChildren(...[...months].map(([m, list]) => el('div', { class: 'heat-month' }, el('h4', {}, `${monthName(m + '-01')} ${m.slice(0, 4)}`),
     el('div', { class: 'heat-days' }, [...Array(7)].map((_, i) => el('i', {}, new Date(2024, 0, i + 1).toLocaleDateString(LOCALE(), { weekday: 'short' }).slice(0, 2))),
-      list.map((p, i) => el('button', { type: 'button', disabled: p.price == null, class: p.price == null ? 'h0' : 'h' + step(p.price) + (p.price === lo ? ' lowest' : ''), title: `${p.label}: ${p.price == null ? t('no_flight') : euro(p.price)}`,
+      list.map((p, i) => el('button', { type: 'button', disabled: p.price == null, class: p.price == null ? 'empty' : color(p.price) + (p.price === lo ? ' lowest' : ''), title: `${p.label}: ${p.price == null ? t('no_flight') : euro(p.price)}`,
         'aria-label': `${p.label}: ${p.price == null ? t('no_flight') : euro(p.price)}`, style: i === 0 ? `grid-column: ${(parseDay(p.dep).getDay() + 6) % 7 + 1}` : null, onclick: () => onPick(p.dep) },
         el('small', {}, String(+p.dep.slice(8))), p.price == null ? '–' : Math.round(p.price).toLocaleString(LOCALE())))))));
 }
@@ -100,36 +100,4 @@ function drawBars(box, rows) {
   if (!rows.length) return emptyPlot(box);
   const max = Math.max(...rows.map(r => r.value)), low = Math.min(...rows.map(r => r.value));
   box.replaceChildren(...rows.map(r => el('div', { class: 'hbar' }, el('span', {}, r.label), el('div', {}, el('i', { style: `width: ${100 * r.value / max}%` })), el('b', { class: r.value === low ? 'low' : null }, euro(r.value)))));
-}
-
-function drawScatter(box, flights, onPick) {
-  if (!flights.length) return emptyPlot(box);
-  box.replaceChildren();
-  const W = box.clientWidth, H = box.clientHeight, L = 58, R = 20, T = 14, B = 42;
-  const xs = flights.map(f => total(f) / 60), ys = flights.map(f => f.price);
-  const sx = ticks(Math.min(...xs), Math.max(...xs), 6), sy = ticks(Math.min(...ys), Math.max(...ys));
-  const x = v => L + (v - sx[0]) / (sx[sx.length - 1] - sx[0] || 1) * (W - L - R), y = v => H - B - (v - sy[0]) / (sy[sy.length - 1] - sy[0] || 1) * (H - T - B);
-  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `${t('g_scatter')}. ${t('g_scatter_sub')}` });
-  for (const v of sy) svg.append(svgEl('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: v === sy[0] ? 'axis' : 'grid' }), svgEl('text', { x: L - 8, y: y(v) + 4, 'text-anchor': 'end' }, euro(v)));
-  for (const v of sx) svg.append(svgEl('text', { x: x(v), y: H - B + 18, 'text-anchor': 'middle' }, `${v} h`));
-  svg.append(svgEl('text', { x: W - R, y: H - 4, 'text-anchor': 'end' }, t('g_x')));
-  const dots = [...flights].sort((a, b) => (a.source === 'skyscanner') - (b.source === 'skyscanner')).map(f => ({ f, x: x(total(f) / 60), y: y(f.price) }));
-  for (const d of dots) svg.append(svgEl('circle', { cx: d.x, cy: d.y, r: 4.5, class: (d.f.source === 'skyscanner' ? 'sky' : 'kiwi') + ' ring thin' }));
-  const mark = svgEl('circle', { r: 8, class: 'mark', visibility: 'hidden' });
-  svg.append(mark);
-  box.append(svg);
-  const tip = makeTip(box);
-  let near = null;
-  svg.addEventListener('pointermove', e => {
-    const r = svg.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, far = d => (d.x - px) ** 2 + (d.y - py) ** 2;
-    near = dots.reduce((a, b) => far(b) <= far(a) ? b : a);
-    if (far(near) > 900) near = null;
-    mark.setAttribute('visibility', near ? 'visible' : 'hidden');
-    svg.style.cursor = near ? 'pointer' : 'default';
-    if (!near) { tip.hide(); return; }
-    mark.setAttribute('cx', near.x); mark.setAttribute('cy', near.y);
-    tip.show(near.x, near.y - 30, `${dayText(near.f.dep)} – ${dayText(near.f.ret)}`, [[euro(near.f.price), near.f.airlines, near.f.source === 'skyscanner' ? '--sky' : '--kiwi'], [hours(total(near.f)), t('g_x')]]);
-  });
-  svg.addEventListener('pointerleave', () => { near = null; tip.hide(); mark.setAttribute('visibility', 'hidden'); });
-  svg.addEventListener('click', () => near && onPick(near.f.dep, near.f));
 }

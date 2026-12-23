@@ -28,7 +28,7 @@ function renderHome() {
     const p = s.params, busy = s.status === 'running' || s.status === 'queued';
     return el('button', { type: 'button', class: 'card saved', onclick: () => { location.hash = s.id; } },
       el('strong', {}, searchName(p)),
-      el('span', {}, `${stayText(p.nights, p.nights_to)}, ${dayShort(p.date_from)} – ${dayFull(p.date_to)}`),
+      el('span', {}, `${tripText(p)}, ${dayShort(p.date_from)} – ${dayFull(p.date_to)}`),
       el('span', {}, `${t('n_people', persons(p))}, ${t(p.cabin).toLowerCase()}`),
       s.status === 'running' ? el('span', { class: 'fly slim' }, flyScene('', '', s.done / s.total)) : null,
       el('em', {}, s.status === 'running' ? t('s_running', Math.round(100 * s.done / s.total)) : busy ? t('s_queued') : s.best != null ? [`${t('from_price')} `, el('b', {}, euro(s.best))] : t('s_none')));
@@ -64,12 +64,14 @@ function renderSettings() {
   $('s-window').hidden = !SETTINGS.desktop;
   $('s-window-hint').textContent = t(SETTINGS.desktop ? 'w_hint' : 'w_browser');
   choices($('s-sound'), [...Object.keys(SOUNDS), 'none'].map(k => [k, t('snd_' + k)]), SETTINGS.sound, v => { change({ sound: v }); playSound(v); });
+  $('set-background').hidden = $('set-forget').hidden = !SETTINGS.desktop;
+  choices($('s-background'), ['off', 'on'].map(k => [k, t('bg_' + k)]), SETTINGS.background, v => change({ background: v }));
   $('s-volume').value = SETTINGS.volume;
   $('s-volume-text').textContent = SETTINGS.volume + ' %';
 }
 function change(values) {
   Object.assign(SETTINGS, values);
-  if (values.theme && SETTINGS.desktop) frameCall('theme', values.theme);
+  if (values.theme && SETTINGS.desktop) frameCall('theme', { value: values.theme });
   renderSettings();
   if (values.lang) {
     translatePage(); renderHero(); renderSettings(); renderForm(); renderHome(); renderFavorites();
@@ -93,12 +95,12 @@ function renderHero() {
 /* ---------- režim okna ---------- */
 const WINDOW_MODES = ['window', 'small', 'borderless', 'fullscreen'];
 let beforeFull = SETTINGS.window === 'fullscreen' ? 'window' : SETTINGS.window;
-const frameCall = (name, ...args) => window.pywebview && window.pywebview.api && window.pywebview.api[name] ? window.pywebview.api[name](...args) : Promise.resolve();
+const frameCall = (action, body) => api('/window/' + action, { method: 'POST', body: body || {} }).catch(() => {});
 function setWindow(mode) {
   if (!SETTINGS.desktop) return;
   if (mode !== 'fullscreen') beforeFull = mode;
   document.documentElement.dataset.window = mode;
-  frameCall('mode', mode);
+  frameCall('mode', { value: mode });
   change({ window: mode });
 }
 function setupWindow() {
@@ -120,7 +122,7 @@ function dragWindow(start, edge) {
   start.preventDefault();
   try { start.target.setPointerCapture(start.pointerId); } catch (e) { /* ukazovateľ už bol pustený */ }
   let next = null, sending = true;
-  const send = async () => { while (next) { const n = next; next = null; await frameCall('drag', edge, ...n); } sending = false; };
+  const send = async () => { while (next) { const [dx, dy] = next; next = null; await frameCall('drag', { edge, dx, dy }); } sending = false; };
   const move = e => {
     next = [Math.round((e.screenX - start.screenX) * devicePixelRatio), Math.round((e.screenY - start.screenY) * devicePixelRatio)];
     if (!sending) { sending = true; send(); }
@@ -136,6 +138,7 @@ $('open-settings').addEventListener('click', () => $('settings').showModal());
 document.querySelectorAll('[data-dismiss]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
 document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => change({ lang: b.dataset.lang })));
+$('forget').addEventListener('click', () => api('/window/forget', { method: 'POST' }).then(() => toast(t('forgotten')), e => toast(e.message)));
 $('s-volume').addEventListener('input', e => { $('s-volume-text').textContent = e.target.value + ' %'; });
 $('s-volume').addEventListener('change', e => { change({ volume: +e.target.value }); playSound(); });
 addEventListener('hashchange', route);
