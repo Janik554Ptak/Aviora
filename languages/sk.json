@@ -270,13 +270,16 @@
   "no_times": "Pri týchto letoch nie je známa dĺžka cesty.",
 
   "k_low": "Najnižšia cena",
-  "k_avg": "Priemer na Kiwi",
   "k_checked": "Overené termíny",
   "k_diff": "Skyscanner je priemerne o {0} % lacnejší než Kiwi",
   "k_diff_up": "Skyscanner je priemerne o {0} % drahší než Kiwi",
   "k_nodiff": "Over pár termínov a uvidíš rozdiel",
-  "k_avg_sub": "z najnižších cien každého dňa odletu",
 
+  "g_scatter": "Cena a dĺžka cesty",
+  "g_scatter_sub": "Výrazné body neprekoná žiadny iný let cenou aj časom naraz. Kliknutím otvoríš let.",
+  "g_grid": "Cena podľa odletu a počtu nocí",
+  "k_usual": "Obvyklá cena",
+  "k_usual_sub": "v tomto rozpätí je polovica dní odletu",
   "g_line": "Najnižšia cena podľa dňa odletu",
   "g_line_aria": "Najnižšia cena podľa dňa odletu. Šípkami prechádzaš dni, Enter otvorí termín.",
   "g_cal": "Kalendár cien",
