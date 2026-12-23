@@ -363,6 +363,7 @@ function renderCharts() {
   const d = state.data, flights = filtered(), best = flights.length ? pickPerDate(flights, 'cheapest') : [], series = chartSeries(flights), many = series.length > 1;
   const focus = many && series.some(s => s.key === state.focus) ? state.focus : null, mean = list => list.reduce((a, b) => a + b, 0) / list.length;
 
+  $('g-cal-sub').textContent = t('g_cal_sub') + (many ? ' ' + t('g_cal_dot') : '');
   $('view-charts').classList.toggle('many', d.params.nearby.length > 0);
   $('kpis').classList.toggle('origins-bar', many);
   if (many) {
@@ -395,6 +396,7 @@ function renderCharts() {
   $('f-week').hidden = best.length < 21 || isPlaces();
   $('f-length').hidden = !isRange();
   if (isRange()) bars($('g-length'), byOrigin(s => pickPerStay(s.flights).map(f => [stayOf(f), f.price])).sort((a, b) => a[0] - b[0]).map(([n, prices]) => [t('days', n), prices]));
+  $('g-air').parentElement.classList.toggle('wide', $('f-week').hidden && $('f-length').hidden);
   $('g-week-title').textContent = t(many ? 'g_week_low' : 'g_week');
   const weekdayOf = f => (parseDay(f.dep).getDay() + 6) % 7;
   const week = many ? byOrigin(s => s.best.map(f => [weekdayOf(f), f.price])) : [...groupBy(best, weekdayOf)].map(([i, list]) => [i, new Map([[series[0].key, mean(list.map(f => f.price))]])]);
