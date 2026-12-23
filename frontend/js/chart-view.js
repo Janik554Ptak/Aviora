@@ -31,7 +31,7 @@ function renderCharts() {
       el('span', {}, el('i', { style: `background: var(${s.color})` }), s.name), el('b', {}, s.best.length ? money(s.best[0].price) : '–'), el('small', {}, s.best.length ? datesText(s.best[0]) : t('no_flight')))), el('p', { class: 'hint' }, focus == null ? t('focus_hint') : t('focus_off')));
   } else {
     const tile = (label, value, sub) => el('div', { class: 'card kpi' }, el('span', {}, label), el('b', {}, value), el('small', {}, sub || ' '));
-    const stays = [...groupBy(flights.filter(f => !f.open_jaw), stayKey).values()], pairs = [...groupBy(flights.filter(f => !f.open_jaw && maxStops(f) != null), f => stayKey(f) + (maxStops(f) > 0)).values()].map(list => ['skyscanner', 'kiwi'].map(src => Math.min(...list.filter(f => f.source === src).map(f => f.price)))).filter(p => p.every(isFinite));
+    const stays = [...groupBy(flights.filter(f => !f.open_jaw), stayKey).values()], pairs = [...groupBy(flights.filter(f => !f.open_jaw && maxStops(f) != null), f => stayKey(f) + (maxStops(f) > 0)).values()].map(list => ['skyscanner', 'kiwi'].map(src => Math.min(...list.filter(f => f.source === src).map(f => f.fare)))).filter(p => p.every(isFinite));
     const checked = stays.filter(list => list.some(f => f.source === 'skyscanner')).length, diff = pairs.length ? Math.round(100 * mean(pairs.map(([a, b]) => 1 - a / b))) : null;
     $('kpis').replaceChildren(
       tile(t('k_low'), best.length ? money(best[0].price) : '–', best.length ? datesText(best[0]) : ''),
@@ -73,7 +73,7 @@ function renderCharts() {
 
 /* Najnižšie ceny o pár dní skôr alebo neskôr: 'odlet|návrat' -> cena. Pre zvolené dni platí cena z výsledkov. */
 function nearPrices() {
-  const { around, flights, params } = state.data, own = flights.filter(f => !f.open_jaw && f.source === 'kiwi').map(f => f.price);
+  const { around, flights, params } = state.data, own = flights.filter(f => !f.open_jaw && f.source === 'kiwi').map(f => f.fare);
   const prices = new Map(around.filter(a => a.price != null).map(a => [`${a.dep}|${a.ret}`, a.price]));
   if (own.length) prices.set(`${params.date_from}|${params.date_to}`, Math.min(...own));
   return prices;
