@@ -230,7 +230,7 @@ def delete():
 
 
 # ---------- profil ----------
-FIELDS = ("first_name", "last_name", "birth_year", "gender", "origin", "town", "postal_code", "country")  # stĺpce tabuľky profiles
+FIELDS = ("first_name", "last_name", "birth_year", "gender", "town", "postal_code", "country")  # stĺpce tabuľky profiles
 
 
 def profile():
@@ -249,7 +249,7 @@ def clean(row):
     one_of = lambda key, allowed: row[key] if isinstance(row.get(key), str) and row[key] in allowed else ""
     year = row.get("birth_year")
     return {"first_name": text("first_name", 60), "last_name": text("last_name", 60), "birth_year": year if type(year) is int and 1900 <= year <= datetime.now().year else None,
-            "gender": one_of("gender", ("woman", "man", "other")), "origin": one_of("origin", COUNTRIES),
+            "gender": one_of("gender", ("woman", "man", "other")),
             "town": town and {"label": town["label"].strip()[:80], "lat": round(town["lat"], 2), "lon": round(town["lon"], 2)},
             "postal_code": text("postal_code", 12), "country": one_of("country", COUNTRIES)}
 
@@ -261,8 +261,8 @@ def load_profile():
 
 
 def save_profile(row):
-    row = clean(row)
-    ask("POST", "/rest/v1/profiles?on_conflict=user_id", dict(row, user_id=user()["id"]), "resolution=merge-duplicates,return=minimal")
+    row = clean(row)  # krajina pôvodu sa od verzie 2.1.2 neukladá, čo tam ostalo zo staršej, sa vymaže
+    ask("POST", "/rest/v1/profiles?on_conflict=user_id", dict(row, user_id=user()["id"], origin=""), "resolution=merge-duplicates,return=minimal")
     db.save_settings({"profile": row})
 
 
