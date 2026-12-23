@@ -530,7 +530,7 @@
   "ac_logout_all": "Đăng xuất ở mọi nơi",
   "ac_wipe": "Xóa cả tìm kiếm và mục yêu thích của tôi khỏi máy tính này",
   "ac_delete": "Xóa tài khoản",
-  "ac_delete_text": "Tài khoản và mọi thứ lưu trong đó sẽ bị xóa. Không thể hoàn tác. Những gì có trên máy tính này vẫn còn.",
+  "ac_delete_text": "Tài khoản và mọi thứ lưu trong đó sẽ bị xóa. Không thể hoàn tác.",
   "ac_deleted": "Đã xóa tài khoản.",
   "ac_page_ok": "Xong. Bạn có thể đóng trang này và quay lại Aviora.",
   "ac_page_bad": "Không thành công. Hãy quay lại Aviora và thử lại.",
