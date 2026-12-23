@@ -3,6 +3,8 @@
 Letiská sú v airports.json (len tie s pravidelnými letmi). Názvy a počty cestujúcich sú z Wikidata,
 zoznam letísk z OurAirports, oboje sú voľne použiteľné údaje. Poradie v našepkávači určuje zhoda s textom,
 veľkosť letiska a pri odlete aj blízkosť k Slovensku.
+
+Mená krajín a miest v ďalších jazykoch sú v names.json (Unicode CLDR a Wikidata). Hľadať sa dá vždy aj po slovensky a po anglicky.
 """
 import json
 import math
@@ -11,6 +13,7 @@ import re
 import unicodedata
 from difflib import SequenceMatcher
 
+from languages import texts
 from places.country_names import COUNTRIES, COUNTRIES_EN
 
 # Skyscanner kód mesta je overený otvorením stránky. None = použije sa letisko konkrétneho letu.
@@ -103,9 +106,9 @@ ALIASES = {  # ďalšie zaužívané mená: kód krajiny, anglický názov mesta
     "HRG": "egypt hurgada, hurgada", "SGN": "saigon", "CGN": "koln, cologne",
 }
 HOME = {"SK": 1.0, "AT": .5, "CZ": .5, "HU": .4, "PL": .3}  # pri odlete sa uprednostnia letiská v okolí
-ANYWHERE = (  # „Kamkoľvek“: názov, anglický názov, názov pre Kiwi, popis, anglický popis, iné mená
-    ("Kamkoľvek", "Anywhere", "anywhere", "najlacnejšie miesta po celom svete", "the cheapest places in the world", "hocikam, hockam, vsade, svet, everywhere, world"),
-    ("Kamkoľvek v Európe", "Anywhere in Europe", "Europe", "najlacnejšie európske miesta, rýchlejšie", "the cheapest places in Europe, faster", "europa, europe"),
+ANYWHERE = (  # „Kamkoľvek“: text s názvom, názov pre Kiwi, iné mená
+    ("p_anywhere", "anywhere", "kamkolvek, anywhere, hocikam, hockam, vsade, svet, everywhere, world"),
+    ("p_europe", "Europe", "kamkolvek v europe, anywhere in europe, europa, europe"),
 )
 EUROPE = set("AL AT BA BE BG CH CY CZ DE DK EE ES FI FO FR GB GI GR HR HU IE IS IT LT LU LV MD ME MK MT NL NO PL PT RO RS SE SI SK XK".split())
 WORLD = 8e6  # „Kamkoľvek“ prejde krajiny s aspoň toľkými cestujúcimi za rok
@@ -126,58 +129,69 @@ def _names(*texts):
 class Entry:
     """Miesto a to, podľa čoho sa hľadá: main sú názvy, alias iné jazyky a skratky, other názov letiska."""
     def __init__(self, place, main, alias, other, size, country, codes):
-        self.place, self.main, self.alias, self.other = place, main, [a for a in alias if a not in main], other
+        self.place, self.other = place, other
+        self.main = _names(*main)
+        self.alias = [a for a in alias if a not in self.main]
         self.size, self.country, self.codes = size, country, codes
-        self.accented = [place["label"].lower(), place["label_en"].lower()]
+        self.accented = [n.lower() for n in main if n]
 
 
-def _build():
+def _build(lang):
+    """Všetky miesta s menami v jazyku lang."""
+    words = texts.load(lang)
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "names.json"), encoding="utf-8") as f:
+        names = json.load(f).get(lang, {"countries": {}, "cities": {}})
+    land = lambda code: COUNTRIES.get(code, code) if lang == "sk" else names["countries"].get(code) or COUNTRIES_EN.get(code, code)
+    local = lambda sk, en: sk if lang == "sk" else names["cities"].get(en, en)
+
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "airports.json"), encoding="utf-8") as f:
         rows = {r[0]: r for r in json.load(f)}
     entries, metro_of, short = [], {}, {}
     size = lambda codes: math.log10(sum(rows[c][8] for c in codes if c in rows) or 1000)
     alias = lambda key: [a.strip() for a in ALIASES.get(key, "").split(",")]
 
-    for name, english, kiwi, detail, detail_en, other in ANYWHERE:
-        entries.append(Entry({"type": "anywhere", "kiwi": kiwi, "sky": None, "label": name, "label_en": english, "detail": detail, "detail_en": detail_en},
-                             _names(name, english), _names(*other.split(",")), [], COUNTRY_SIZE + .1, None, frozenset()))
+    for key, kiwi, other in ANYWHERE:
+        entries.append(Entry({"type": "anywhere", "kiwi": kiwi, "sky": None, "label": words[key], "detail": words[key + "_sub"]},
+                             [words[key]], _names(*other.split(",")), [], COUNTRY_SIZE + .1, None, frozenset()))
     for code, name in COUNTRIES.items():
         english = COUNTRIES_EN[code]
         codes = frozenset(r[0] for r in rows.values() if r[1] == code)
-        entries.append(Entry({"type": "country", "kiwi": code, "sky": None, "label": name, "label_en": english,
-                              "detail": "krajina, všetky letiská", "detail_en": "country, all airports"},
-                             _names(name, english), _names(*alias(code)), [], COUNTRY_SIZE if len(codes) > 2 else size(codes) - .2, code, codes))
+        entries.append(Entry({"type": "country", "kiwi": code, "sky": None, "label": land(code), "detail": words["p_country"]},
+                             [land(code), name, english], _names(*alias(code)), [], COUNTRY_SIZE if len(codes) > 2 else size(codes) - .2, code, codes))
     for name, english, country, codes in REGIONS:
         codes = [c for c in codes.split() if c in rows]
         kiwi = ",".join(codes) if english.endswith("*") else english
         english = english.rstrip("*")
-        entries.append(Entry({"type": "region", "kiwi": kiwi, "sky": None, "label": name, "label_en": english,
-                              "detail": "%s, všetky letiská (%s)" % (COUNTRIES[country], ", ".join(codes)),
-                              "detail_en": "%s, all airports (%s)" % (COUNTRIES_EN[country], ", ".join(codes))},
-                             _names(name, english), [], [], size(codes) + .3, country, frozenset(codes)))
+        entries.append(Entry({"type": "region", "kiwi": kiwi, "sky": None, "label": local(name, english), "detail": "%s, %s (%s)" % (land(country), words["p_all"], ", ".join(codes))},
+                             [local(name, english), name, english], [], [], size(codes) + .3, country, frozenset(codes)))
     for name, english, country, sky, parts in METROS:
         codes = []
         for part in parts.split(", "):
             code, _, nick = part.partition(" ")
             codes.append(code)
             metro_of[code], short[code] = (name, sky, english), nick
-        entries.append(Entry({"type": "city", "kiwi": english, "sky": sky, "label": name, "label_en": english,
-                              "detail": "%s, všetky letiská (%s)" % (COUNTRIES[country], ", ".join(codes)),
-                              "detail_en": "%s, all airports (%s)" % (COUNTRIES_EN[country], ", ".join(codes))},
-                             _names(name, english), _names(*alias(english), *(rows[codes[0]][9] if codes[0] in rows else [])), [], size(codes) + .3, country, frozenset(codes)))
+        entries.append(Entry({"type": "city", "kiwi": english, "sky": sky, "label": local(name, english), "detail": "%s, %s (%s)" % (land(country), words["p_all"], ", ".join(codes))},
+                             [local(name, english), name, english], _names(*alias(english), *(rows[codes[0]][9] if codes[0] in rows else [])), [], size(codes) + .3, country, frozenset(codes)))
     for code, country, sk, en, airport_sk, airport_en, lat, lon, pax, other in rows.values():
         metro = metro_of.get(code)
         city, english = (metro[0], metro[2]) if metro else (CITY_SK.get(code, sk), CITY_EN.get(code, en))
         nick = " " + short[code] if short.get(code) and short[code] != city else ""
-        entries.append(Entry({"type": "airport", "kiwi": code, "sky": code.lower(), "label": "%s%s (%s)" % (city, nick, code), "label_en": "%s%s (%s)" % (english, nick, code),
-                              "detail": "%s, %s" % (airport_sk or airport_en, COUNTRIES.get(country, country)),
-                              "detail_en": "%s, %s" % (airport_en, COUNTRIES_EN.get(country, country))},
-                             _names(city + nick, english + nick, sk, en), _names(*other, *alias(code), city + " " + code, english + " " + code), _names(airport_sk, airport_en, nick), math.log10(pax), country, frozenset([code])))
+        entries.append(Entry({"type": "airport", "kiwi": code, "sky": code.lower(), "label": "%s%s (%s)" % (local(city, english), nick, code),
+                              "detail": "%s, %s" % (lang == "sk" and airport_sk or airport_en, land(country))},
+                             [local(city, english) + nick, city + nick, english + nick, sk, en], _names(*other, *alias(code), city + " " + code, english + " " + code), _names(airport_sk, airport_en, nick), math.log10(pax), country, frozenset([code])))
     return entries, metro_of, {code: (r[6], r[7], r[8]) for code, r in rows.items()}
 
 
-ENTRIES, METRO_OF, WHERE = _build()
-BY_KEY = {(e.place["type"], e.place["kiwi"]): e for e in ENTRIES}
+def use(lang):
+    """Prepne mená miest do iného jazyka."""
+    global LANG, ENTRIES, METRO_OF, WHERE, BY_KEY
+    if lang != LANG:
+        LANG, (ENTRIES, METRO_OF, WHERE) = lang, _build(lang)
+        BY_KEY = {(e.place["type"], e.place["kiwi"]): e for e in ENTRIES}
+
+
+LANG = None
+use("sk")
 
 
 def known(place):
@@ -295,7 +309,8 @@ def countries(dest, origin):
 def of_airport(code):
     """Miesto na nové hľadanie podľa letiska: mesto s viacerými letiskami alebo samotné letisko. Pri neznámom None."""
     entry = BY_KEY.get(("city", METRO_OF[code][2])) if code in METRO_OF else BY_KEY.get(("airport", code))
-    return entry and dict(entry.place, country=COUNTRIES.get(entry.country, ""), country_en=COUNTRIES_EN.get(entry.country, ""))
+    land = BY_KEY.get(("country", entry.country)) if entry else None
+    return entry and dict(entry.place, country=land.place["label"] if land else "")
 
 
 def arrives_later(origin, dest):
