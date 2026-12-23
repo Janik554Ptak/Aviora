@@ -399,6 +399,13 @@
   "e_update_check": "Die Suche nach einer neuen Version ist fehlgeschlagen. Prüfe deine Internetverbindung und versuche es erneut.",
   "e_update": "Das Update hat nicht geklappt. Versuche es erneut.",
 
+  "near": "Flughäfen in deiner Nähe",
+  "near_hint": "Aviora schlägt sie anhand des ungefähren Ortes deiner Internetverbindung vor. Dein genauer Standort wird nicht ermittelt. Der Ort wird vom Dienst GeoJS geschätzt und nur auf diesem Computer gespeichert.",
+  "near_note": "Entfernungen ungefähr von dir aus.",
+
+  "back_search": "Zurück zur Suche",
+  "show_results": "Ergebnisse anzeigen",
+
   "tray_open": "Aviora öffnen",
   "tray_quit": "Beobachten beenden",
   "tray_tip": "Aviora beobachtet deine Lieblingsflüge",
