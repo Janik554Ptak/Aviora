@@ -322,7 +322,7 @@ dialog .button { justify-self: start; }
   .hero { padding-block: 18px 26px; }
   .route { display: none; }
   .place, .when, .stay, .who, .go-search { grid-column: 1 / -1; }
-  .searchbar .seg { border-left: 0; }
+  .searchbar .seg { border-left: 0; padding-left: 16px; }
   .seg + .seg, .swap + .seg { border-top: 1px solid var(--line); }
   .swap { left: auto; right: 0; top: 66px; }
   .calendar, .people { width: 100%; padding: 14px; }
