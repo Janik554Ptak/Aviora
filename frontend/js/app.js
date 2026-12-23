@@ -23,6 +23,7 @@ async function watchSearches() {
       lastStatus.set(s.id, s.status);
     }
     if (searches.some(s => s.status === 'running' || s.status === 'queued')) wait = 1500;
+    renderQueue();
     if (state.id == null) renderHome();
   } catch (e) { wait = 4000; }
   if (mine !== watchSearches.seq) return;
@@ -33,13 +34,13 @@ function renderHome() {
   renderLast();
   $('all-searches').hidden = searches.length <= HOME_SEARCHES || allSearches;
   updateList($('search-list'), (searches.length ? searches.slice(0, allSearches ? undefined : HOME_SEARCHES).map(s => {
-    const p = s.params, busy = s.status === 'running' || s.status === 'queued';
+    const p = s.params;
     return el('button', { type: 'button', 'data-id': s.id, class: 'card saved', onclick: () => { location.hash = s.id; } },
       el('strong', {}, searchName(p)),
-      el('span', {}, `${tripText(p)}, ${p.date_from === p.date_to ? '' : dayShort(p.date_from) + ' – '}${dayFull(p.date_to)}`),
+      el('span', {}, searchDates(p)),
       el('span', {}, `${t('n_people', persons(p))}, ${lower(t(p.cabin))}`),
       s.status === 'running' ? el('span', { class: 'fly slim' }, flyScene('', '', s.done / s.total)) : null,
-      el('em', {}, s.status === 'running' ? t('s_running', Math.round(100 * s.done / s.total)) : busy ? t('s_queued') : s.best != null ? [`${t('from_price')} `, el('b', {}, money(s.best))] : t('s_none')));
+      el('em', {}, !isBusy(s) && s.best != null ? [`${t('from_price')} `, el('b', {}, money(s.best))] : stateText(s)));
   }) : [el('p', { class: 'hint' }, t('no_searches'))]));
 }
 
@@ -62,7 +63,7 @@ function renderLast() {
   document.body.classList.toggle('has-last', !!s);
   if (!s) return;
   $('last-name').textContent = searchName(s.params);
-  $('last-state').textContent = s.status === 'running' ? t('s_running', Math.round(100 * s.done / s.total)) : busy ? t('s_queued') : s.best != null ? `${t('from_price')} ${money(s.best)}` : t('s_none');
+  $('last-state').textContent = stateText(s);
   $('last-open').textContent = t(busy ? 'back_search' : 'show_results');
   $('last-bar').style.width = (busy ? 100 * s.done / s.total : 100) + '%';
 }
@@ -110,7 +111,7 @@ function renderHero() {
   [$('hero-title').textContent, $('hero-sub').textContent] = list[heroIndex % list.length];  // jazyky nemajú rovnako veľa viet
 }
 
-translatePage(); setupWindow(); setupForm(); setupResults(); setupFavorites(); setupUpdates(); renderSettings();
+translatePage(); setupWindow(); setupForm(); setupResults(); setupFavorites(); setupQueue(); setupUpdates(); renderSettings();
 $('logo').addEventListener('click', () => { location.hash = ''; });
 document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => { location.hash = state.id == null ? behind.hash : ''; }));
 $('last-open').addEventListener('click', () => { location.hash = last.id; });
