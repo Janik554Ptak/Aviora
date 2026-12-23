@@ -3,7 +3,7 @@ import hashlib
 import io
 import os
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 from unittest import mock
 
 from server import server
@@ -20,7 +20,8 @@ def release(version="99.0.0", **over):
 
 class Updates(AppTest):
     def setUp(self):
-        updates._next, updates._found = datetime.min, None
+        updates._next = updates._soon = datetime.min
+        updates._found = None
         updates._job.update(status="", percent=0)
         installed = mock.patch.object(updates, "able", return_value=True)
         installed.start()
@@ -38,6 +39,19 @@ class Updates(AppTest):
             self.assertEqual(self.ask(release(version), "/api/update?now=1")[0].get_json()["version"], offered)
         self.assertGreater(updates.number("v1.10.0"), updates.number("1.9.9"))
         self.assertFalse(self.ask(release())[1].called)  # odpoveď platí šesť hodín
+
+    def test_signed_in_learns_soon(self):
+        """Prihlásenému sa nová verzia ponúkne aj v otvorenej appke, ostatným až pri ďalšom spustení."""
+        self.assertIsNone(self.ask(release(updates.VERSION))[0].get_json()["version"])
+        updates._soon -= updates.SOON + timedelta(seconds=1)  # prešlo päť minút
+        self.assertFalse(self.ask(release())[1].called)
+        with mock.patch("server.server.account.user", return_value={"id": "x"}):
+            answer, asked = self.ask(release())
+            self.assertEqual((answer.get_json()["version"], asked.called), ("99.0.0", True))
+            self.assertFalse(self.ask(release())[1].called)  # GitHubu sa nepýta pri každej otázke stránky
+            updates._soon = datetime.min
+            with mock.patch.object(updates, "_ask_news", side_effect=AssertionError("novinky sa sťahujú raz")):
+                self.assertTrue(self.ask(release())[0].get_json()["news"])
 
     def test_news(self):
         versions = news.saved()
