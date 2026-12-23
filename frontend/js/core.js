@@ -64,7 +64,8 @@ const monthName = s => { const m = dateText(s, { month: 'long' }); return m[0].t
 const clock = s => s ? (monthStyle() === 'short' ? s.slice(11, 16) : s.slice(11, 16).replace(/^0/, '')) : '';
 const hours = m => m == null ? '–' : `${Math.floor(m / 60)} h${m % 60 ? ' ' + m % 60 + ' min' : ''}`;
 const stopsText = n => n == null ? '–' : n === 0 ? t('direct') : t('n_stops', n);
-const searchName = p => `${p.origin.label} – ${p.dest.label}`;
+const originText = p => [p.origin, ...(p.nearby || [])].map(o => o.label).join(', ');
+const searchName = p => `${originText(p)} – ${p.dest.label}`;
 const placeCode = p => p.type === 'airport' ? p.kiwi : p.label;
 const weekday = i => new Date(2024, 0, i + 1).toLocaleDateString(LOCALE(), { weekday: 'short' }).slice(0, 3).trim();  // 0 = pondelok
 const daysList = days => days.map(weekday).join(', ');
