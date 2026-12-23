@@ -38,7 +38,8 @@ SETTINGS = {  # možnosti nastavení, prvá je predvolená
     "background": ("off", "on"),
 }
 
-app = Flask(__name__, static_folder="static", static_url_path="/static")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+app = Flask(__name__, static_folder=os.path.join(ROOT, "static"), static_url_path="/static")
 app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
 app.config["MAX_CONTENT_LENGTH"] = 64 * 1024
 KEY = secrets.token_urlsafe(24)  # pri každom štarte iný, pozná ho iba stránka appky

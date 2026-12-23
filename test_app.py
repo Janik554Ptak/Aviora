@@ -12,7 +12,7 @@ from database import db
 from desktop import system
 from flights import kiwi
 from places import places
-import server
+from server import server
 from flights import skyscanner
 
 CARD_TWO = {"a11y": """Možnosť letu č. 3: 746 € za cestujúceho. Celková cena 1\u00a0492 €.
@@ -208,7 +208,7 @@ class App(unittest.TestCase):
             res = self.http.post("/api/" + path, json=data, headers=self.head)
             self.assertIn(res.status_code, (400, 404), (path, data))
             self.assertTrue(res.get_json()["error"])
-        for path in ("/api/searches/%d" % big, "/api/flights/%d/history" % big, "/../db.py", "/static/../db.py"):
+        for path in ("/api/searches/%d" % big, "/api/flights/%d/history" % big, "/../database/db.py", "/static/../database/db.py"):
             self.assertEqual(self.http.get(path).status_code, 404, path)
         self.assertEqual(self.http.post("/api/searches", data=b"x" * 70000, headers=dict(self.head, **{"Content-Type": "application/json"})).status_code, 413)
         self.assertEqual(self.http.get("/static/app.js").headers["Content-Type"].split(";")[0], "text/javascript")

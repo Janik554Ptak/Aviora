@@ -55,7 +55,7 @@ def window(favorites):
         if not winforms.is_chromium:
             raise RuntimeError("Vo Windows chýba Microsoft Edge WebView2 Runtime. Stiahni ho z developer.microsoft.com/microsoft-edge/webview2 a spusti Aviora znova.\n\n"
                                "Microsoft Edge WebView2 Runtime is missing.")
-        import server
+        from server import server
         from desktop.window import SIZE, SMALLEST, Frame
 
         frame = Frame()
@@ -107,13 +107,13 @@ def window(favorites):
 def background():
     if system.running("window") or not system.claim("tray"):
         return
-    import server
+    from server import server
     server.start()
     system.tray(lambda: [server.favorite_view(f, {}) for f in db.list_favorites()], lambda: server.settings()["lang"])
 
 
 def dev():
-    import server
+    from server import server
     server.start()
     print("Aviora beží na http://127.0.0.1:5210", flush=True)
     serve(5210, server).serve_forever()

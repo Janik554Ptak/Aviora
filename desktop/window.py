@@ -1,6 +1,6 @@
 """Režimy okna: obyčajné okno, malé okno, bez okrajov a celá obrazovka.
 
-Stránka si zmenu okna pýta cez /api/window v server.py, k objektom Pythonu prístup nemá. Okno je
+Stránka si zmenu okna pýta cez /api/window v server/server.py, k objektom Pythonu prístup nemá. Okno je
 Windows Forms, preto sa mení priamo cez jeho vlastnosti. Všetky rozmery sú v skutočných bodoch obrazovky.
 """
 from database import db
