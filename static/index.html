@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Letenky</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<nav class="side" aria-label="Uložené hľadania">
+  <h1>Letenky</h1>
+  <button class="primary" id="new-btn" type="button">Nové hľadanie</button>
+  <h2>Uložené hľadania</h2>
+  <ul id="search-list"></ul>
+</nav>
+
+<main>
+  <section id="form-view" hidden>
+    <h2 class="title">Nové hľadanie</h2>
+    <form id="form" novalidate>
+      <div class="row two">
+        <div class="field place" id="origin-field">
+          <label for="origin">Odkiaľ</label>
+          <input id="origin" autocomplete="off" placeholder="napr. Viedeň" role="combobox" aria-expanded="false" aria-controls="origin-options">
+          <ul class="options" id="origin-options" role="listbox" hidden></ul>
+        </div>
+        <div class="field place" id="dest-field">
+          <label for="dest">Kam</label>
+          <input id="dest" autocomplete="off" placeholder="napr. Japonsko alebo Tokio" role="combobox" aria-expanded="false" aria-controls="dest-options">
+          <ul class="options" id="dest-options" role="listbox" hidden></ul>
+        </div>
+      </div>
+
+      <fieldset>
+        <legend>Kedy</legend>
+        <p class="hint">Klikni na mesiac, druhým kliknutím obdobie predĺžiš. Presné dni si môžeš upraviť nižšie.</p>
+        <div id="months" class="months"></div>
+        <div class="row three">
+          <div class="field"><label for="date-from">Najskorší odlet</label><input type="date" id="date-from"></div>
+          <div class="field"><label for="date-to">Najneskorší návrat</label><input type="date" id="date-to"></div>
+          <div class="field"><label for="nights">Na koľko dní</label><input type="number" id="nights" min="1" max="180" value="20"></div>
+        </div>
+      </fieldset>
+
+      <div class="row four">
+        <div class="field"><label for="adults">Dospelí</label><input type="number" id="adults" min="1" max="9" value="1"></div>
+        <div class="field"><label for="children">Deti 2 – 11 rokov</label><input type="number" id="children" min="0" max="8" value="0"></div>
+        <div class="field"><label for="infants">Deti do 2 rokov</label><input type="number" id="infants" min="0" max="4" value="0"></div>
+        <div class="field"><label for="cabin">Trieda</label>
+          <select id="cabin">
+            <option value="economy">Turistická</option><option value="premiumeconomy">Vylepšená turistická</option>
+            <option value="business">Biznis</option><option value="first">Prvá</option>
+          </select></div>
+      </div>
+      <div class="row two">
+        <div class="field"><label for="max-stops">Prestupy v jednom smere</label>
+          <select id="max-stops">
+            <option value="">Nezáleží</option><option value="0">Iba priame lety</option>
+            <option value="1">Najviac 1 prestup</option><option value="2">Najviac 2 prestupy</option>
+          </select></div>
+        <label class="check"><input type="checkbox" id="self-transfer">
+          <span>Aj lety zložené z viacerých leteniek<small>Bývajú lacnejšie, ale pri zmeškanom prestupe ďalší let prepadne.</small></span></label>
+      </div>
+
+      <p class="form-error" id="form-error" role="alert" hidden></p>
+      <div class="submit"><button class="primary" type="submit" id="submit">Hľadať</button><span id="estimate" class="hint"></span></div>
+    </form>
+  </section>
+
+  <section id="result-view" hidden>
+    <header class="result-head">
+      <div><h2 class="title" id="r-title"></h2><p id="r-sub" class="hint"></p></div>
+      <div class="actions" id="r-actions"></div>
+    </header>
+    <div class="progress" id="r-progress" hidden><div class="bar"><i></i></div><span></span></div>
+    <p class="notice" id="r-notice" hidden></p>
+
+    <div class="filters">
+      <label>Aerolinka <select id="f-airline"></select></label>
+      <label>Prestupy <select id="f-stops"><option value="">všetky</option><option value="0">iba priame</option><option value="1">najviac 1</option><option value="2">najviac 2</option></select></label>
+      <label>Let v jednom smere <select id="f-hours"><option value="">akokoľvek dlhý</option><option value="16">do 16 hodín</option><option value="20">do 20 hodín</option><option value="26">do 26 hodín</option><option value="32">do 32 hodín</option></select></label>
+      <button type="button" class="quiet" id="f-clear" hidden>Zrušiť filtre</button>
+    </div>
+
+    <figure class="chart viz-root" id="chart-box">
+      <figcaption>Najnižšia cena podľa dňa odletu
+        <span class="legend"><span><i class="line"></i>Kiwi, orientačná</span><span><i class="dot"></i>Skyscanner, overená</span></span>
+      </figcaption>
+      <div id="chart"></div>
+    </figure>
+
+    <div class="table-head">
+      <div class="tabs" role="group" aria-label="Čo zobraziť" id="views">
+        <button type="button" data-view="best">10 najlepších termínov</button>
+        <button type="button" data-view="dates">Všetky termíny</button>
+        <button type="button" data-view="all">Všetky lety</button>
+      </div>
+      <p class="hint" id="price-note"></p>
+    </div>
+    <div class="table-wrap"><table><thead><tr id="thead"></tr></thead><tbody id="tbody"></tbody></table></div>
+    <button type="button" class="more" id="more" hidden></button>
+  </section>
+</main>
+
+<dialog id="manual">
+  <form method="dialog">
+    <h3>Overiť na Skyscanneri</h3>
+    <p>V prehliadači appka cenu prečítať nevie. Otvor Skyscanner, pozri celkovú cenu za všetkých cestujúcich a zapíš ju sem.</p>
+    <a id="manual-link" class="button" target="_blank" rel="noopener">Otvoriť Skyscanner</a>
+    <div class="field"><label for="manual-price">Celková cena v €</label><input id="manual-price" type="number" min="1" step="0.01"></div>
+    <p class="form-error" id="manual-error" role="alert" hidden></p>
+    <div class="submit"><button class="primary" type="button" id="manual-save">Uložiť cenu</button><button type="submit">Zavrieť</button></div>
+  </form>
+</dialog>
+<dialog id="confirm-delete">
+  <form method="dialog">
+    <h3>Vymazať hľadanie?</h3>
+    <p id="delete-text"></p>
+    <div class="submit"><button class="danger" type="button" id="delete-yes">Vymazať</button><button type="submit">Ponechať</button></div>
+  </form>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<script src="/static/chart.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
