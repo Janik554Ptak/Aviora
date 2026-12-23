@@ -35,12 +35,14 @@ function renderHome() {
   $('all-searches').hidden = searches.length <= HOME_SEARCHES || allSearches;
   updateList($('search-list'), (searches.length ? searches.slice(0, allSearches ? undefined : HOME_SEARCHES).map(s => {
     const p = s.params;
-    return el('button', { type: 'button', 'data-id': s.id, class: 'card saved', onclick: () => { location.hash = s.id; } },
+    return el('article', { 'data-id': s.id, class: 'card saved' }, el('button', { type: 'button', class: 'saved-open', onclick: () => { location.hash = s.id; } },
       el('strong', {}, searchName(p)),
       el('span', {}, searchDates(p)),
       el('span', {}, `${t('n_people', persons(p))}, ${lower(t(p.cabin))}`),
       s.status === 'running' ? el('span', { class: 'fly slim' }, flyScene('', '', s.done / s.total)) : null,
-      el('em', {}, !isBusy(s) && s.best != null ? [`${t('from_price')} `, el('b', {}, money(s.best))] : stateText(s)));
+      el('em', {}, !isBusy(s) && s.best != null ? [`${t('from_price')} `, el('b', {}, money(s.best))] : stateText(s)),
+      !isBusy(s) && s.loaded_at ? el('small', {}, t('last_check', ago(s.loaded_at))) : null),
+      el('button', { type: 'button', class: 'round saved-delete', 'aria-label': `${t('delete')}: ${searchName(p)}`, title: t('delete'), onclick: () => askDelete(s) }, icon('bin')));
   }) : [el('p', { class: 'hint' }, t('no_searches'))]));
 }
 
@@ -50,7 +52,7 @@ function updateList(box, items) {
     const old = box.children[i];
     if (!old) box.append(item);
     else if (!item.dataset.id || old.dataset.id !== item.dataset.id) old.replaceWith(item);
-    else if (old.innerHTML !== item.innerHTML) old.replaceChildren(...item.childNodes);
+    else [...item.children].forEach((part, n) => { if (old.children[n].innerHTML !== part.innerHTML) old.children[n].replaceChildren(...part.childNodes); });
   });
   while (box.children.length > items.length) box.lastChild.remove();
 }
@@ -80,7 +82,7 @@ function route() {
   if (page !== 'home') allSearches = false;
   if (page === 'favorites') behind = { hash: shown, scroll: scrollY };
   shown = location.hash;
-  Object.assign(state, { id, data: null, view: 'simple', order: 'cheapest', all: false, scope: 'dates', rows: ROWS, sort: 'price', dir: 1, open: null, signature: '' });
+  Object.assign(state, { id, data: null, view: 'simple', order: 'cheapest', all: false, scope: 'dates', rows: ROWS, sort: 'price', dir: 1, open: null, compare: [], signature: '' });
   filter = noFilters();
   if (back) { Object.assign(state, back.state, { signature: '' }); filter = back.filter; fillForm(state.data.params); }  // výsledky ostanú tak, ako boli
   document.body.dataset.page = page;
@@ -95,6 +97,8 @@ function route() {
   if (state.data) render();
   scrollTo(0, back ? back.scroll : homeAgain ? behind.scroll : 0);
   renderLast();
+  renderCompareBar();
+  if (page === 'favorites') loadFavorites();
   if (id == null) watchSearches();
   else refresh().then(() => { $('result-view').hidden = !state.data; if (state.data) renderView(); });
 }
@@ -111,13 +115,12 @@ function renderHero() {
   [$('hero-title').textContent, $('hero-sub').textContent] = list[heroIndex % list.length];  // jazyky nemajú rovnako veľa viet
 }
 
-translatePage(); setupWindow(); setupForm(); setupResults(); setupFavorites(); setupQueue(); setupUpdates(); renderSettings();
+translatePage(); setupWindow(); setupForm(); setupResults(); setupFavorites(); setupRoutes(); setupCompare(); setupQueue(); setupSettings(); setupUpdates(); renderSettings();
 $('logo').addEventListener('click', () => { location.hash = ''; });
 document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => { location.hash = state.id == null ? behind.hash : ''; }));
 $('last-open').addEventListener('click', () => { location.hash = last.id; });
 $('last-close').addEventListener('click', () => { last.closed = true; localStorage.removeItem('last'); renderLast(); });
 $('all-searches').addEventListener('click', () => { allSearches = true; renderHome(); });
-$('open-settings').addEventListener('click', () => $('settings').showModal());
 document.querySelectorAll('[data-dismiss]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
 if (SETTINGS.desktop) {  // pri ukázaní okna dostane označenie prvé tlačidlo, hoci naň nikto neklikol
@@ -125,9 +128,6 @@ if (SETTINGS.desktop) {  // pri ukázaní okna dostane označenie prvé tlačidl
   document.addEventListener('focusin', drop);
   for (const name of ['keydown', 'pointerdown']) window.addEventListener(name, () => document.removeEventListener('focusin', drop), { capture: true, once: true });
 }
-$('forget').addEventListener('click', () => api('/window/forget', { method: 'POST' }).then(() => toast(t('forgotten')), e => toast(e.message)));
-$('s-volume').addEventListener('input', e => { $('s-volume-text').textContent = e.target.value + ' %'; });
-$('s-volume').addEventListener('change', e => { change({ volume: +e.target.value }); playSound(); });
 addEventListener('hashchange', route);
 let resizeTimer;
 addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => state.data && state.view === 'charts' && renderCharts(), 150); });
