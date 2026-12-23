@@ -60,7 +60,7 @@ function townField(town) {
     const mine = ++seq, text = input.value.trim(), found = text.length < 2 ? [] : await api('/towns?q=' + encodeURIComponent(text)).catch(e => { toast(e.message); return []; });
     if (mine !== seq || document.activeElement !== input) return;
     items = found; active = items.length ? 0 : -1;
-    list.replaceChildren(...(items.length ? items.map(p => el('li', { role: 'option', onmousedown: e => { e.preventDefault(); pick(p); } }, el('span', {}, p.label), el('small', {}, p.country))) : [el('li', { class: 'nothing', 'aria-disabled': 'true' }, t('place_none'))]));
+    list.replaceChildren(...(items.length ? items.map(p => el('li', { role: 'option', onmousedown: e => { e.preventDefault(); pick(p); } }, el('span', {}, p.label), el('small', {}, p.country))) : [el('li', { class: 'nothing', 'aria-disabled': 'true' }, t('town_none'))]));
     mark(); list.hidden = text.length < 2; input.setAttribute('aria-expanded', String(!list.hidden));
   };
   input.addEventListener('input', () => { input.town = null; items = []; seq++; clearTimeout(timer); timer = setTimeout(load, 250); });
@@ -80,7 +80,6 @@ function profileFields(p) {
     pair(textField('first_name', 'ac_first', { autocomplete: 'given-name', maxlength: 60, value: p.first_name || null }), textField('last_name', 'ac_last', { autocomplete: 'family-name', maxlength: 60, value: p.last_name || null })),
     pair(selectField('birth_year', 'ac_birth', [['', t('ac_unset')], ...years], p.birth_year ? String(p.birth_year) : ''),
       selectField('gender', 'ac_gender', [['', t('ac_unset')], ['woman', t('ac_woman')], ['man', t('ac_man')], ['other', t('ac_else')]], p.gender || '')),
-    countryField('origin', 'ac_origin', p.origin || ''),
     townField(p.town),
     pair(textField('postal_code', 'ac_post', { autocomplete: 'postal-code', maxlength: 12, value: p.postal_code || null }), countryField('country', 'ac_country', p.country || ''))];
 }
@@ -89,13 +88,13 @@ async function profileValues(box) {
   const input = box.querySelector('#ac-town'), text = input.value.trim();
   if (!input.town && text) {
     const [p] = await api('/towns?q=' + encodeURIComponent(text));
-    if (!p) throw new Error(t('place_none'));
+    if (!p) throw new Error(t('town_none'));
     input.town = { label: p.label, lat: p.lat, lon: p.lon };
     input.value = p.label;
     setCountry(input, p.code);
   }
   const value = name => box.querySelector('#ac-' + name).value;
-  return { ...Object.fromEntries(['first_name', 'last_name', 'gender', 'origin', 'postal_code', 'country'].map(name => [name, value(name)])), birth_year: +value('birth_year') || null, town: input.town };
+  return { ...Object.fromEntries(['first_name', 'last_name', 'gender', 'postal_code', 'country'].map(name => [name, value(name)])), birth_year: +value('birth_year') || null, town: input.town };
 }
 
 /* ---------- prihlasovacia obrazovka ---------- */
