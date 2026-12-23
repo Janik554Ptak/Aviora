@@ -62,6 +62,7 @@ async function refresh() {
     const data = await api('/searches/' + id);
     if (id !== state.id || mine !== refresh.seq) return;  // medzitým sa otvorilo iné alebo sa pýtalo znova
     for (const f of data.flights) for (const k of ['airlines', 'out_airlines', 'in_airlines']) f[k] = oneName(f[k]);
+    data.gap.airlines = data.gap.airlines.map(([name, gap]) => [oneName(name), gap]);
     const isNew = !state.data;
     state.data = data;
     if (isNew) fillForm(data.params);
