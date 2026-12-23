@@ -78,6 +78,7 @@ input:not([type=checkbox]), select { width: 100%; padding: 8px 10px; border: 1px
 .filters label { display: flex; align-items: center; gap: 7px; color: var(--ink-2); }
 .filters select { width: auto; max-width: 220px; min-height: 34px; padding: 4px 8px; color: var(--ink); }
 
+.filters input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
 .chart { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px 8px; position: relative; }
 .chart figcaption { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px 20px; font-weight: 600; }
 .legend { display: flex; gap: 16px; font-weight: 400; font-size: 13px; color: var(--ink-2); }
@@ -119,7 +120,7 @@ tbody tr:last-child td { border-bottom: 0; }
 .go button { padding: 5px 12px; }
 .none { padding: 28px; text-align: center; color: var(--ink-2); white-space: normal; }
 .detail td { background: var(--page); white-space: normal; cursor: default; padding: 16px 18px; }
-.detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 20px; }
+.detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 20px; }
 .detail h4 { margin: 0 0 5px; font-size: 14px; }
 .detail p { font-size: 14px; }
 .detail ul { margin: 0; padding: 0; list-style: none; font-size: 14px; }

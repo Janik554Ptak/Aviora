@@ -70,8 +70,12 @@ def init():
     with connect(write=True) as con:
         con.execute("PRAGMA journal_mode = WAL")
         con.executescript(SCHEMA)
-        # Hľadanie, ktoré bežalo pri vypnutí appky, sa dá dokončiť tlačidlom.
-        con.execute("UPDATE searches SET status = 'stopped' WHERE status IN ('queued', 'running')")
+
+
+def stop_interrupted():
+    """Hľadanie, ktoré bežalo pri vypnutí appky, sa dá dokončiť tlačidlom."""
+    with connect(write=True) as con:
+        con.execute("UPDATE searches SET status = 'stopped' WHERE status = 'running'")
 
 
 def create_search(name, params, days):
@@ -156,7 +160,7 @@ def next_queued():
     return row["id"] if row else None
 
 
-def save_flights(search_id, dep, ret, source, flights, manual=False, partial=False):
+def save_flights(search_id, dep, ret, source, flights, manual=False, partial=False, lowest=None):
     """Nahradí lety daného zdroja pre termín a najnižšiu cenu pripíše do vývoja."""
     at = now()
     with connect(write=True) as con:
@@ -170,7 +174,7 @@ def save_flights(search_id, dep, ret, source, flights, manual=False, partial=Fal
              for f in flights])
         if flights:
             con.execute("INSERT INTO price_history VALUES (?, ?, ?, ?, ?)",
-                        (search_id, dep, source, min(f["price"] for f in flights), at))
+                        (search_id, dep, source, lowest or min(f["price"] for f in flights), at))
 
 
 def delete_search(search_id):

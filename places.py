@@ -127,6 +127,11 @@ def find(query, limit=8):
     return [h[3] for h in hits[:limit]]
 
 
+def same_city(a, b):
+    """Či dve letiská patria k rovnakému mestu. Pri neznámom letisku sa rozdiel nepredpokladá."""
+    return not a or not b or a == b or (a in METRO_OF and METRO_OF[a] == METRO_OF.get(b))
+
+
 def sky_code(place, airport):
     """Kód pre adresu Skyscannera. Pri krajine sa berie mesto letiska z najlepšieho letu."""
     if place.get("sky"):

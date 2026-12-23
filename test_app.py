@@ -117,6 +117,17 @@ class App(unittest.TestCase):
         self.assertEqual(self.http.get("/api/searches/%d" % sid).status_code, 404)
         self.assertEqual(db.get_flights(sid), [])
 
+    def test_open_jaw_does_not_drive_verification(self):
+        sid = self.create(dest=places.find("japonsko")[0]).get_json()["id"]
+        jaw = dict(flight(500), out_to="HND", in_from="KIX")
+        normal = dict(flight(600), out_to="KIX", in_from="KIX")
+        data = self.run_worker(sid, lambda p, dep, ret: [jaw, normal])
+        self.assertEqual([f["open_jaw"] for f in data["flights"][:1]], [True])
+        self.assertIn("/vie/osaa/", data["days"][0]["sky_url"])
+        history = self.http.get("/api/searches/%d/history/%s" % (sid, data["days"][0]["dep"])).get_json()
+        self.assertEqual(history[0]["price"], 600)
+        self.assertTrue(places.same_city("HND", "NRT"))
+
     def test_errors_stop_and_can_continue(self):
         sid = self.create().get_json()["id"]
         data = self.run_worker(sid, kiwi.KiwiError("Kiwi neodpovedá"))

@@ -136,7 +136,8 @@ def one_search(search_id):
     row["verify"] = verifier.states(search_id) if verifier else {}
     airports = {}
     for f in row["flights"]:
-        if f["source"] == "kiwi":
+        f["open_jaw"] = not places.same_city(f["out_to"], f["in_from"])
+        if f["source"] == "kiwi" and not f["open_jaw"]:
             airports.setdefault(f["dep"], (f["out_from"], f["out_to"]))
     for d in row["days"]:
         d["sky_url"] = skyscanner.build_url(row["params"], d["dep"], d["ret"], *airports.get(d["dep"], (None, None)))
@@ -193,7 +194,8 @@ def history(search_id, dep):
 def verify(search_id, dep):
     row = _search_or_404(search_id)
     day = _day(row, dep)
-    best = next((f for f in db.get_flights(search_id) if f["dep"] == dep and f["source"] == "kiwi"), None)
+    best = next((f for f in db.get_flights(search_id) if f["dep"] == dep and f["source"] == "kiwi"
+                 and places.same_city(f["out_to"], f["in_from"])), None)
     url = skyscanner.build_url(row["params"], dep, day["ret"], best and best["out_from"], best and best["out_to"])
     if not url:
         abort(400, "Pre tento termín ešte nie je známe letisko, najprv ho nechaj vyhľadať.")

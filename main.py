@@ -3,6 +3,7 @@
 python main.py          okno na ploche
 python main.py --dev    iba server, appka sa otvorí v prehliadači
 """
+import logging
 import socket
 import sys
 import threading
@@ -31,6 +32,7 @@ def main():
         return
 
     import webview
+    logging.getLogger("werkzeug").setLevel(logging.ERROR)
     server.start(desktop=True)
     port = free_port(5211)
     http = make_server("127.0.0.1", port, server.app, threaded=True)

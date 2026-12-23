@@ -1,5 +1,7 @@
 """Orientačné ceny z verejného vyhľadávača Kiwi.com (https://mcp.kiwi.com)."""
 import json
+import msvcrt
+import os
 import threading
 import time
 import urllib.error
@@ -7,6 +9,7 @@ import urllib.request
 from datetime import date
 
 import db
+import places
 
 URL = "https://mcp.kiwi.com"
 PAUSE = 0.4            # Kiwi pri viacerých požiadavkách naraz odmieta, preto idú po jednej.
@@ -81,11 +84,26 @@ class Worker(threading.Thread):
         super().__init__(daemon=True, name="kiwi")
         self.wake = threading.Event()
 
+    @staticmethod
+    def wait_for_turn():
+        """Ak appka beží dvakrát (okno aj prehliadač), hľadá len prvá z nich."""
+        os.makedirs(db.DATA_DIR, exist_ok=True)
+        lock = open(os.path.join(db.DATA_DIR, "worker.lock"), "a+")
+        while True:
+            try:
+                lock.seek(0)
+                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+                return lock
+            except OSError:
+                time.sleep(2)
+
     def run(self):
+        self.lock_file = self.wait_for_turn()
+        db.stop_interrupted()
         while True:
             search_id = db.next_queued()
             if search_id is None:
-                self.wake.wait(5)
+                self.wake.wait(2)
                 self.wake.clear()
                 continue
             try:
@@ -111,7 +129,8 @@ class Worker(threading.Thread):
                     return
                 continue
             failed_in_row = 0
-            db.save_flights(search_id, day["dep"], day["ret"], "kiwi", flights)
+            usual = [f["price"] for f in flights if places.same_city(f.get("out_to"), f.get("in_from"))]
+            db.save_flights(search_id, day["dep"], day["ret"], "kiwi", flights, lowest=min(usual, default=None))
             db.set_day(search_id, day["dep"], "ok" if flights else "empty")
             time.sleep(PAUSE)
         db.set_status(search_id, "done", only_from=("running",))

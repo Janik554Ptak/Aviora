@@ -183,6 +183,7 @@ async function loadList() {
 async function openSearch(id) {
   Object.assign(state, { id, view: 'best', sort: 'price', dir: 1, open: null, signature: '' });
   for (const f of ['f-airline', 'f-stops', 'f-hours']) $(f).value = '';
+  $('f-jaw').checked = false;
   $('form-view').hidden = true; $('result-view').hidden = false;
   await refresh();
   loadList();
@@ -211,7 +212,9 @@ const longest = f => f.out_min == null || f.in_min == null ? null : Math.max(f.o
 
 function filtered() {
   const airline = $('f-airline').value, maxStops = $('f-stops').value, maxHours = $('f-hours').value;
+  const jaw = $('f-jaw').checked;
   return state.data.flights.filter(f =>
+    (jaw || !f.open_jaw) &&
     (!airline || (f.airlines || '').split(', ').includes(airline)) &&
     (maxStops === '' || (stops(f) != null && stops(f) <= +maxStops)) &&
     (maxHours === '' || (longest(f) != null && longest(f) <= +maxHours * 60)));
@@ -274,6 +277,7 @@ function render() {
   const current = $('f-airline').value;
   $('f-airline').replaceChildren(el('option', { value: '' }, 'všetky'), ...names.map(n => el('option', { value: n }, n)));
   $('f-airline').value = names.includes(current) ? current : '';
+  $('jaw-label').hidden = !d.flights.some(f => f.open_jaw);
   renderRows();
 }
 
@@ -323,8 +327,8 @@ function flightRow(f) {
   return el('tr', { class: 'flight' + (state.open === f.id ? ' open' : ''), 'data-dep': f.dep, tabindex: 0, 'aria-expanded': String(state.open === f.id), onclick: toggle,
     onkeydown: e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(); } } },
     el('td', { class: 'price' }, euro(f.price)), el('td', {}, badge(f)),
-    el('td', {}, dayText(f.dep), el('small', {}, f.out_dep ? `${clock(f.out_dep)} ${f.out_from || ''}` : '')),
-    el('td', {}, dayText(f.ret), el('small', {}, f.in_dep ? `${clock(f.in_dep)} ${f.in_from || ''}` : '')),
+    el('td', {}, dayText(f.dep), el('small', {}, f.out_dep ? `${clock(f.out_dep)} ${f.out_from || ''}${f.out_to ? ' → ' + f.out_to : ''}` : '')),
+    el('td', {}, dayText(f.ret), el('small', {}, f.in_dep ? `${clock(f.in_dep)} ${f.in_from || ''}${f.in_to ? ' → ' + f.in_to : ''}` : '')),
     el('td', { class: 'wrap' }, f.airlines || '–'), leg(f.out_min, f.out_stops, f.out_via), leg(f.in_min, f.in_stops, f.in_via), el('td', {}, hours(total(f))),
     el('td', { class: 'go' }, el('button', { type: 'button', disabled: working, onclick: e => { e.stopPropagation(); verify(f.dep); } }, f.source === 'skyscanner' ? 'Overiť znova' : 'Overiť')));
 }
@@ -401,7 +405,7 @@ $('manual-price').addEventListener('keydown', e => { if (e.key === 'Enter') { e.
 $('delete-yes').addEventListener('click', deleteSearch);
 $('views').addEventListener('click', e => { if (e.target.dataset.view) { state.view = e.target.dataset.view; renderRows(); } });
 $('more').addEventListener('click', () => { state.view = state.view === 'best' ? 'dates' : 'best'; renderRows(); });
-for (const id of ['f-airline', 'f-stops', 'f-hours']) $(id).addEventListener('change', renderRows);
+for (const id of ['f-airline', 'f-stops', 'f-hours', 'f-jaw']) $(id).addEventListener('change', renderRows);
 $('f-clear').addEventListener('click', () => { for (const id of ['f-airline', 'f-stops', 'f-hours']) $(id).value = ''; renderRows(); });
 let resizeTimer;
 addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => state.data && renderRows(), 150); });
