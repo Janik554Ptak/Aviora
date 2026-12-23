@@ -6,6 +6,8 @@ function renderFilters() {
   choices($('f-origin'), origins(), filter.origin, o => { filter.origin = o; change(); });
   choices($('f-stops'), STOP_OPTIONS(), filter.stops, s => { filter.stops = s; change(); });
   choices($('f-times'), TIMES.map(([k, h]) => [k, [t('t_' + k), el('small', {}, `${h} – ${h + 6} h`)]]), filter.times, k => { filter.times.has(k) ? filter.times.delete(k) : filter.times.add(k); change(); });
+  $('f-back-box').hidden = isOneway();
+  choices($('f-back'), TIMES.map(([k, h]) => [k, [t('t_' + k), el('small', {}, `${h} – ${h + 6} h`)]]), filter.back, k => { filter.back.has(k) ? filter.back.delete(k) : filter.back.add(k); change(); });
   choices($('f-bags'), [[null, t('stops_any')], ['cabin', t('f_cabin')], ['checked', t('f_checked')]], filter.bags, b => { filter.bags = b; change(); });
   $('f-verified').checked = filter.verified;
   $('f-jaw').checked = filter.jaw;
