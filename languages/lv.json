@@ -399,6 +399,13 @@
   "e_update_check": "Neizdevās pārbaudīt, vai ir jauna versija. Pārbaudi internetu un mēģini vēlreiz.",
   "e_update": "Atjaunināšana neizdevās. Mēģini vēlreiz.",
 
+  "near": "Lidostas tavā tuvumā",
+  "near_hint": "Aviora tās piedāvā pēc tava interneta savienojuma aptuvenās vietas. Precīza atrašanās vieta netiek noteikta. Vietu aplēš pakalpojums GeoJS, un tā tiek saglabāta tikai šajā datorā.",
+  "near_note": "Attālumi ir aptuveni no tevis.",
+
+  "back_search": "Atpakaļ uz meklēšanu",
+  "show_results": "Rādīt rezultātus",
+
   "tray_open": "Atvērt Aviora",
   "tray_quit": "Beigt uzraudzību",
   "tray_tip": "Aviora uzrauga tavus izlases lidojumus",
