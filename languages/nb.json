@@ -388,6 +388,17 @@
   "e_kiwi_refused": "Kiwi avviste forespørselen.",
   "e_unexpected": "Uventet feil: {0}",
 
+  "upd_title": "Ny versjon {0}",
+  "upd_text": "Du har versjon {0}. Søkene, favorittene og innstillingene dine beholdes. Appen lukkes og åpnes igjen av seg selv.",
+  "upd_now": "Oppdater",
+  "upd_later": "Senere",
+  "upd_check": "Se etter oppdateringer",
+  "upd_latest": "Du har den nyeste versjonen.",
+  "upd_loading": "Laster ned… {0} %",
+  "upd_installing": "Installerer, appen åpnes snart igjen.",
+  "e_update_check": "Kunne ikke se etter en ny versjon. Sjekk internett og prøv igjen.",
+  "e_update": "Oppdateringen mislyktes. Prøv igjen.",
+
   "tray_open": "Åpne Aviora",
   "tray_quit": "Slutt å følge med",
   "tray_tip": "Aviora følger med på favorittflyene dine",
