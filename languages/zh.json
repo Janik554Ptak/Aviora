@@ -406,6 +406,12 @@
   "back_search": "返回搜索",
   "show_results": "查看结果",
 
+  "tray_keep": "关闭后留在时钟旁运行",
+  "tray_keep_hint": "关闭按钮只会隐藏窗口，搜索会继续进行。点击时钟旁的图标即可回到之前的位置。要完全退出，请右键点击该图标。",
+  "tray_still": "Aviora 仍在运行",
+  "tray_still_text": "点击此图标即可返回。右键点击可退出。",
+  "tray_exit": "退出 Aviora",
+  "news": "新功能",
   "tray_open": "打开 Aviora",
   "tray_quit": "停止关注",
   "tray_tip": "Aviora 正在关注你收藏的航班",
