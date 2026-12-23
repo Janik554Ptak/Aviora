@@ -406,6 +406,12 @@
   "back_search": "Bumalik sa paghahanap",
   "show_results": "Tingnan ang resulta",
 
+  "tray_keep": "Panatilihing tumatakbo sa tabi ng orasan",
+  "tray_keep_hint": "Itinatago lang ng button na isara ang window at tuloy ang paghahanap. I-click ang icon sa tabi ng orasan para bumalik kung saan ka huminto. Para tuluyang isara, i-right-click ang icon.",
+  "tray_still": "Tumatakbo pa ang Aviora",
+  "tray_still_text": "I-click ang icon na ito para bumalik. I-right-click para isara.",
+  "tray_exit": "Isara ang Aviora",
+  "news": "Ano ang bago",
   "tray_open": "Buksan ang Aviora",
   "tray_quit": "Itigil ang pagbabantay",
   "tray_tip": "Binabantayan ng Aviora ang mga paborito mong flight",
