@@ -267,13 +267,16 @@
   "no_times": "Ezeknél a járatoknál az utazási idő nem ismert.",
 
   "k_low": "Legalacsonyabb ár",
-  "k_avg": "Átlag a Kiwin",
   "k_checked": "Ellenőrzött időpontok",
   "k_diff": "A Skyscanner átlagosan {0}%-kal olcsóbb, mint a Kiwi",
   "k_diff_up": "A Skyscanner átlagosan {0}%-kal drágább, mint a Kiwi",
   "k_nodiff": "Ellenőrizz pár időpontot, és meglátod a különbséget",
-  "k_avg_sub": "az indulási napok legalacsonyabb áraiból",
 
+  "g_scatter": "Ár és utazási idő",
+  "g_scatter_sub": "A kiemelt pontokat egyetlen járat sem múlja felül egyszerre árban és időben. Kattints egy pontra a járat megnyitásához.",
+  "g_grid": "Ár indulás és éjszakák száma szerint",
+  "k_usual": "Szokásos ár",
+  "k_usual_sub": "az indulási napok fele ebbe a sávba esik",
   "g_line": "Legalacsonyabb ár indulási naponként",
   "g_line_aria": "Legalacsonyabb ár indulási naponként. A nyilakkal válthatsz napot, az Enter megnyitja az időpontot.",
   "g_cal": "Árnaptár",
