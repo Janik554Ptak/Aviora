@@ -1,4 +1,4 @@
-"""SQLite databáza: hľadania, požiadavky na Kiwi, lety, vývoj cien a obľúbené."""
+"""SQLite databáza: hľadania, požiadavky na Kiwi, lety, vývoj cien, obľúbené a strážené trasy."""
 import json
 import os
 import sqlite3
@@ -53,6 +53,14 @@ CREATE TABLE IF NOT EXISTS favorites (
 CREATE TABLE IF NOT EXISTS favorite_prices (
   id INTEGER PRIMARY KEY, favorite_id INTEGER NOT NULL REFERENCES favorites(id) ON DELETE CASCADE,
   at TEXT NOT NULL, source TEXT NOT NULL, price REAL, lowest REAL, lowest_flight TEXT
+);
+CREATE TABLE IF NOT EXISTS routes (
+  id INTEGER PRIMARY KEY, created_at TEXT NOT NULL, params TEXT NOT NULL, target REAL NOT NULL,
+  status TEXT NOT NULL DEFAULT 'idle', error TEXT, checked_at TEXT
+);
+CREATE TABLE IF NOT EXISTS route_prices (
+  id INTEGER PRIMARY KEY, route_id INTEGER NOT NULL REFERENCES routes(id) ON DELETE CASCADE,
+  at TEXT NOT NULL, price REAL, flight TEXT
 );
 CREATE TABLE IF NOT EXISTS day_prices (
   key TEXT NOT NULL, dep TEXT NOT NULL, price REAL, exact INTEGER NOT NULL, at TEXT NOT NULL, PRIMARY KEY (key, dep)
@@ -117,6 +125,7 @@ def resume_interrupted():
     with connect(write=True) as con:
         con.execute("UPDATE searches SET status = 'queued' WHERE status = 'running'")
         con.execute("UPDATE favorites SET status = 'queued' WHERE status = 'running'")
+        con.execute("UPDATE routes SET status = 'queued' WHERE status = 'running'")
 
 
 # ---------- hľadania ----------
@@ -139,7 +148,8 @@ def _search_row(row):
 COUNTS = """(SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id) AS total,
             (SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id AND j.status NOT IN ('pending', 'again')) AS done,
             (SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id AND j.status = 'error') AS failed,
-            (SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id AND j.rough IN (1, 2) AND j.status = 'pending') AS rough_left"""
+            (SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id AND j.rough IN (1, 2) AND j.status = 'pending') AS rough_left,
+            (SELECT MAX(fetched_at) FROM jobs j WHERE j.search_id = s.id) AS loaded_at"""
 
 
 def list_searches():
@@ -485,3 +495,54 @@ def next_favorite():
     with connect() as con:
         row = con.execute("SELECT id FROM favorites WHERE status = 'queued' ORDER BY COALESCE(checked_at, '') DESC, id LIMIT 1").fetchone()
     return get_favorite(row["id"]) if row else None
+
+
+# ---------- strážené trasy ----------
+def list_routes():
+    with connect() as con:
+        prices = {}
+        for p in con.execute("SELECT * FROM route_prices ORDER BY at, id"):
+            prices.setdefault(p["route_id"], []).append(dict(p, flight=json.loads(p["flight"]) if p["flight"] else None))
+        return [dict(r, params=json.loads(r["params"]), prices=prices.get(r["id"], [])) for r in con.execute("SELECT * FROM routes ORDER BY id")]
+
+
+def get_route(route_id):
+    return next((r for r in list_routes() if r["id"] == route_id), None)
+
+
+def add_route(params, target):
+    with connect(write=True) as con:
+        return con.execute("INSERT INTO routes (created_at, params, target) VALUES (?, ?, ?)", (now(), json.dumps(params, ensure_ascii=False), target)).lastrowid
+
+
+def add_route_price(route_id, flight, at=None):
+    """flight: najlacnejší let celej trasy. None: nič sa nepredáva."""
+    with connect(write=True) as con:
+        if con.execute("SELECT 1 FROM routes WHERE id = ?", (route_id,)).fetchone():
+            con.execute("INSERT INTO route_prices (route_id, at, price, flight) VALUES (?, ?, ?, ?)",
+                        (route_id, at or now(), flight and flight["price"], json.dumps(flight, ensure_ascii=False) if flight else None))
+
+
+def set_route(route_id, **values):
+    """Názvy stĺpcov dáva iba server, nikdy nie používateľ."""
+    with connect(write=True) as con:
+        con.execute("UPDATE routes SET %s WHERE id = ?" % ", ".join(k + " = ?" for k in values), list(values.values()) + [route_id])
+
+
+def delete_route(route_id):
+    with connect(write=True) as con:
+        con.execute("DELETE FROM routes WHERE id = ?", (route_id,))
+
+
+def queue_routes(older_than_minutes):
+    """Zaradí na kontrolu trasy, na ktorých sa ešte dá odletieť."""
+    limit = (datetime.now() - timedelta(minutes=older_than_minutes)).isoformat()
+    with connect(write=True) as con:
+        con.execute("""UPDATE routes SET status = 'queued' WHERE status IN ('idle', 'error') AND COALESCE(checked_at, '') < ?
+                       AND date(json_extract(params, '$.date_to'), '-' || json_extract(params, '$.nights') || ' days') > ?""", (limit, today()))
+
+
+def next_route():
+    with connect() as con:
+        row = con.execute("SELECT id FROM routes WHERE status = 'queued' ORDER BY COALESCE(checked_at, ''), id LIMIT 1").fetchone()
+    return get_route(row["id"]) if row else None
