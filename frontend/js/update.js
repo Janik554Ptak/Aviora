@@ -1,22 +1,27 @@
-/* Nová verzia: okno po štarte appky a tlačidlo v nastaveniach. */
-const ASK_AGAIN = 6 * 3600e3;
-let installing = false;
+/* Nová verzia: okno po štarte appky, prihlásenému aj počas behu, a tlačidlo v nastaveniach. */
+const ASK_AGAIN = 6 * 3600e3, LOOK = 60e3, TYPING = 10e3;
+let installing = false, offered = '', later = { version: '', until: 0 }, typedAt = 0;
 
-/* Po štarte a každých šesť hodín. Bez internetu mlčí, otvorené okno neprekryje. */
-async function watchUpdates() {
+/* Každú minútu sa opýta servera appky, ten GitHubu najviac raz za päť minút. Bez internetu mlčí.
+   Otvorené okno neprekryje a píšucemu neskočí pod ruky, Enter by inak spustil inštaláciu. */
+async function watchUpdates(start) {
   if (!SETTINGS.updates) return;
-  let wait = ASK_AGAIN;
-  try {
-    const { version, news } = await api('/update');
-    if (version && document.querySelector('dialog[open]')) wait = 60e3;
-    else if (version) showUpdate(version, news);
-  } catch (e) { /* skúsi to nabudúce */ }
-  setTimeout(watchUpdates, wait);
+  let seen = !start;
+  if (start || account.user) {
+    try {
+      const { version, news } = await api('/update'), wanted = version && !(version === later.version && Date.now() < later.until);
+      const busy = document.querySelector('dialog[open]') || Date.now() - typedAt < TYPING;
+      if (wanted && !busy) showUpdate(version, news);
+      seen = !(wanted && busy);
+    } catch (e) { /* skúsi to nabudúce */ }
+  }
+  setTimeout(() => watchUpdates(!seen), LOOK);
 }
 
 function showUpdate(version, news) {
   if (!$('update').open) $('update').showModal();
   if (installing) return;  // okno zavreté počas sťahovania ukáže ďalej jeho priebeh
+  offered = version;
   $('update-title').textContent = t('upd_title', version);
   $('update-text').textContent = t('upd_text', SETTINGS.version);
   $('update-news').hidden = !news.length;
@@ -78,5 +83,7 @@ function setupUpdates() {
   $('set-update').hidden = !SETTINGS.updates;
   $('check-update').addEventListener('click', checkNow);
   $('update-yes').addEventListener('click', installUpdate);
-  setTimeout(watchUpdates, 1500);
+  $('update').addEventListener('close', () => { later = { version: offered, until: Date.now() + ASK_AGAIN }; });
+  document.addEventListener('keydown', () => { typedAt = Date.now(); }, true);
+  setTimeout(() => watchUpdates(true), 1500);
 }
