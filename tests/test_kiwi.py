@@ -43,6 +43,37 @@ class Kiwi(unittest.TestCase):
                 self.assertEqual((kiwi.search(never, "KSC", "2027-05-01", "2027-05-05"), c.call_count), ([], len(answers)))
         self.assertIsNone(kiwi.to_flight(item)["url"])  # odkaz smie viesť iba na https
 
+    def test_direct_flights_are_asked_only_on_their_days(self):
+        via = [flight(50 + i, out_stops=1, out_dep="2027-05-03T%02d:30" % i) for i in range(15)]
+        with mock.patch.object(kiwi, "search", side_effect=[via]) as search:
+            self.assertEqual((len(kiwi.fetch_kinds(params(kinds="both"), "VIE", "2027-05-03", "2027-05-21", direct=lambda: False)), search.call_count), (15, 1))
+        monday, tuesday = flight(90, "2027-05-03"), flight(95, "2027-05-04")
+        days = kiwi.DirectDays(params(kinds="both"))
+        with mock.patch.object(kiwi, "quick", return_value=[monday, tuesday]) as quick:
+            self.assertEqual([days.maybe("VIE", "2027-05-0%d" % d) for d in (3, 4, 5, 6)], [True, True, False, False])
+            self.assertEqual((quick.call_count, quick.call_args.args[0]["kinds"]), (1, "direct"))  # celý týždeň jednou otázkou
+            self.assertTrue(days.maybe("BUD", "2027-05-03") and quick.call_count == 2)
+        for answer in ({"return_value": [monday] * kiwi.FULL}, {"side_effect": kiwi.KiwiError("kiwi_refused")}):  # keď to isté nie je, radšej sa opýta
+            with mock.patch.object(kiwi, "quick", **answer):
+                self.assertTrue(kiwi.DirectDays(params()).maybe("VIE", "2027-05-05"))
+
+    def test_gate_keeps_the_pace(self):
+        clock = [1000.0]
+        with mock.patch.object(kiwi.time, "time", side_effect=lambda: clock[0]):
+            gate = kiwi.Gate()
+            for _ in range(kiwi.BURST):
+                with gate:
+                    pass
+            self.assertLess(gate.left(), 1)
+            clock[0] += 10
+            self.assertEqual(round(gate.left() * kiwi.PACE), 10)  # zásoba sa dopĺňa stálym tempom
+            with self.assertRaises(kiwi.KiwiError), gate:
+                raise kiwi.KiwiError("kiwi_refused")
+            self.assertLess(gate.left(), 0)          # po odmietnutí chvíľu počká a spomalí
+            self.assertGreater(gate.pace, kiwi.PACE)
+            with mock.patch.object(kiwi.how, "stopped", lambda: True, create=True), self.assertRaises(kiwi.Stopped), gate:
+                pass  # zastavené hľadanie nečaká v rade
+
     def test_return_to_other_airport_is_not_usual(self):
         self.assertFalse(kiwi.usual(flight(1, out_from="BTS", in_to="KSC")))
         self.assertTrue(kiwi.usual(flight(1, out_to="HND", in_from="NRT")))
