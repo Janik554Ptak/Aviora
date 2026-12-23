@@ -4,6 +4,7 @@ import os
 import sqlite3
 import sys
 import threading
+import time
 from contextlib import contextmanager
 from datetime import datetime, timedelta
 
@@ -12,13 +13,14 @@ DATA_DIR = os.environ.get("LETENKY_DATA") or (os.path.join(os.environ["LOCALAPPD
                                               else os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data"))
 _write_lock = threading.RLock()
 
+# searches.turn: kedy človek hľadanie naposledy chcel. Kto ho má najvyššie, ide prvý.
 # jobs: jedna požiadavka na Kiwi. ret_to je vyplnené len pri rýchlom prechode (rough), ktorý berie viac návratov naraz.
 # Pri hľadaní „Kamkoľvek“ (rough 2) je v origin krajina príletu a dep a ret sú hranice celého obdobia. Cesta iba tam má ret rovnaké ako dep.
 # Pri presných dátumoch zisťuje rough 3 ceny okolitých dní, tie sú v tabuľke around. Prázdna cena znamená, že v tie dni nič neletí.
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS searches (
   id INTEGER PRIMARY KEY, name TEXT NOT NULL, params TEXT NOT NULL,
-  status TEXT NOT NULL, error TEXT, created_at TEXT NOT NULL, updated_at TEXT
+  status TEXT NOT NULL, error TEXT, created_at TEXT NOT NULL, updated_at TEXT, turn REAL NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS jobs (
   search_id INTEGER NOT NULL REFERENCES searches(id) ON DELETE CASCADE,
@@ -105,7 +107,7 @@ def init():
 
 def _upgrade(con):
     """Stĺpce, ktoré v databáze zo staršej verzie chýbajú."""
-    for table, column, kind in (("flights", "rough", "INTEGER NOT NULL DEFAULT 0"),):
+    for table, column, kind in (("flights", "rough", "INTEGER NOT NULL DEFAULT 0"), ("searches", "turn", "REAL NOT NULL DEFAULT 0")):
         if column not in {r["name"] for r in con.execute("PRAGMA table_info(%s)" % table)}:
             con.execute("ALTER TABLE %s ADD COLUMN %s %s" % (table, column, kind))
 
@@ -284,8 +286,15 @@ def set_job(job, status):
 
 def next_queued():
     with connect() as con:
-        row = con.execute("SELECT id FROM searches WHERE status = 'queued' ORDER BY COALESCE(updated_at, created_at), id LIMIT 1").fetchone()
+        row = con.execute("SELECT id FROM searches WHERE status = 'queued' ORDER BY turn DESC, id DESC LIMIT 1").fetchone()
     return row["id"] if row else None
+
+
+def go_first(search_id):
+    """Hľadanie pôjde hneď. To, ktoré práve beží, sa vráti do radu a neskôr pokračuje tam, kde prestalo."""
+    with connect(write=True) as con:
+        con.execute("UPDATE searches SET turn = ? WHERE id = ?", (time.time(), search_id))
+        con.execute("UPDATE searches SET status = 'queued' WHERE status = 'running' AND id != ?", (search_id,))
 
 
 def _insert_flights(con, search_id, source, flights, manual=False, partial=False, rough=False, at=None):
