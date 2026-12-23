@@ -28,6 +28,7 @@
   <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.500-4.700-7.500-10.200A4.300 4.300 0 0 1 12 7.200a4.300 4.300 0 0 1 7.500 2.600C19.500 15.300 12 20 12 20z"/></symbol>
   <symbol id="i-plane" viewBox="0 0 24 24"><path d="M21 12c0-.9-.7-1.500-1.500-1.500H14L9 2.500H7l2.500 8H4.500L3 8.500H1.500L2.500 12l-1 3.500H3l1.500-2h5l-2.500 8h2l5-8h5.500c.8 0 1.500-.6 1.500-1.500z"/></symbol>
   <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.500 6h.01M4.500 12h.01M4.500 18h.01"/></symbol>
   <symbol id="i-min" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
   <symbol id="i-max" viewBox="0 0 24 24"><rect x="6.500" y="6.500" width="11" height="11" rx="1"/></symbol>
   <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M10 4v6H4M14 20v-6h6M10 10 4 4M14 14l6 6"/></symbol>
@@ -40,7 +41,9 @@
     <button type="button" class="logo" id="logo" data-t-label="home">
       <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 24 17.500 4l3.500 12.500z" fill="#38BDF8"/><path d="m21 16.500 8 7.500-14-2.500z" fill="#2563EB"/></svg>Aviora</button>
     <div class="top-tools">
-      <button type="button" class="icon-btn" id="open-favorites"><svg><use href="#i-heart"/></svg><span data-t="favorites"></span><b id="fav-count" hidden></b></button>
+      <div class="queue"><button type="button" class="icon-btn" id="open-queue" aria-expanded="false"><svg><use href="#i-list"/></svg><span data-t="my_searches"></span><b class="count" id="queue-count" hidden></b></button>
+        <div class="pop" id="queue-pop" hidden><div id="queue-list"></div></div></div>
+      <button type="button" class="icon-btn" id="open-favorites"><svg><use href="#i-heart"/></svg><span data-t="favorites"></span><b class="count" id="fav-count" hidden></b></button>
       <button type="button" class="icon-btn" id="open-settings"><svg><use href="#i-gear"/></svg><span data-t="settings"></span></button>
       <div class="win-tools" id="win-tools"><button type="button" data-win="minimize" data-t-label="w_min"><svg><use href="#i-min"/></svg></button><button type="button" data-win="maximize" data-t-label="w_max"><svg><use href="#i-max"/></svg></button><button type="button" data-win="leave" data-t-label="w_leave"><svg><use href="#i-shrink"/></svg></button><button type="button" data-win="close" data-t-label="close"><svg><use href="#i-close"/></svg></button></div>
     </div>
@@ -108,7 +111,7 @@
 
   <section id="result-view" hidden>
     <header class="result-head"><div class="titled"><button type="button" class="round back" data-back data-t-label="back"><svg><use href="#i-left"/></svg></button><div><h2 id="r-title"></h2><p id="r-sub" class="hint"></p></div></div><div class="actions" id="r-actions"></div></header>
-    <div class="progress" id="r-progress" hidden><div class="fly" id="r-fly"></div><p></p></div>
+    <div class="progress" id="r-progress" hidden><div class="fly" id="r-fly"></div><div class="progress-text"><p></p><button type="button" class="primary" id="go-first" data-t="q_first" hidden></button></div></div>
     <p class="notice" id="r-notice" hidden></p>
 
     <div class="view-bar">
@@ -229,6 +232,7 @@
 <script src="/static/js/table.js"></script>
 <script src="/static/js/chart-view.js"></script>
 <script src="/static/js/favorites.js"></script>
+<script src="/static/js/queue.js"></script>
 <script src="/static/js/window.js"></script>
 <script src="/static/js/settings.js"></script>
 <script src="/static/js/update.js"></script>
