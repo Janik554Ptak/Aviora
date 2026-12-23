@@ -1,5 +1,34 @@
 [
   {
+    "version": "1.5.0",
+    "en": {
+      "new": [
+        "First prices appear within seconds. Aviora estimates whole weeks first, then checks the exact prices from the cheapest days.",
+        "Prices of the same dates from the last 24 hours are reused, so a repeated or slightly changed search has less to load. Refresh prices still loads everything again.",
+        "The estimated Skyscanner price follows the airline once you have verified at least three of its flights."
+      ],
+      "changed": [
+        "Searches run at a steady pace just below the limit of Kiwi and no longer wait for the slowest request.",
+        "Direct flights are looked up a whole week at a time, so searches need fewer requests.",
+        "Dates without a flight are checked again at the end, so they do not hold up the others.",
+        "One search can have up to 1500 dates."
+      ]
+    },
+    "sk": {
+      "new": [
+        "Prvé ceny vidíš do pár sekúnd. Aviora najprv odhadne celé týždne, potom zisťuje presné ceny od najlacnejších dní.",
+        "Ceny rovnakých termínov z posledných 24 hodín sa prevezmú, takže opakované alebo trochu zmenené hľadanie má menej práce. Tlačidlo Aktualizovať ceny načíta všetko odznova.",
+        "Odhad ceny na Skyscanneri sa riadi aerolinkou, keď od nej máš overené aspoň tri lety."
+      ],
+      "changed": [
+        "Hľadanie ide stálym tempom tesne pod limitom Kiwi a nečaká na najpomalšiu odpoveď.",
+        "Priame lety sa zisťujú za celý týždeň naraz, takže hľadanie potrebuje menej otázok.",
+        "Dni bez letu sa znova overia až na konci, aby nezdržiavali ostatné.",
+        "Jedno hľadanie môže mať až 1500 termínov."
+      ]
+    }
+  },
+  {
     "version": "1.4.0",
     "en": {
       "new": [
