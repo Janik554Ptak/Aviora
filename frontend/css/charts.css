@@ -53,6 +53,9 @@ figcaption small { display: block; font-weight: 400; }
 .price-grid .day b { display: block; color: var(--ink); font-weight: 600; }
 .price-grid > span:first-child, .price-grid .side { position: sticky; left: 0; z-index: 1; align-self: stretch; display: grid; align-items: center; padding-right: 10px; background: var(--surface); text-align: left; white-space: nowrap; font-size: 13px; }
 .price-grid .from { display: inline-block; width: 9px; height: 9px; margin-left: 4px; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--surface); }
+.price-grid .on, .price-grid .on b { color: var(--ink); font-weight: 600; }
+.price-grid .now, .price-grid .now:hover { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); opacity: 1; }
+.price-grid .unknown { color: var(--ink-2); background: var(--sunken); }
 .origins-bar { position: sticky; top: 0; z-index: 6; background: var(--page); padding-block: 8px; gap: 8px 12px; }
 .origins-bar .kpi { padding: 10px 14px; text-align: left; }
 .origins-bar .kpi > span { display: flex; align-items: center; gap: 8px; color: var(--ink); font-weight: 600; }
