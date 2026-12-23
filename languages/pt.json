@@ -388,6 +388,17 @@
   "e_kiwi_refused": "O Kiwi recusou o pedido.",
   "e_unexpected": "Erro inesperado: {0}",
 
+  "upd_title": "Nova versão {0}",
+  "upd_text": "Tens a versão {0}. As tuas pesquisas, favoritos e definições mantêm-se. A aplicação fecha e volta a abrir sozinha.",
+  "upd_now": "Atualizar",
+  "upd_later": "Mais tarde",
+  "upd_check": "Procurar atualizações",
+  "upd_latest": "Tens a versão mais recente.",
+  "upd_loading": "A transferir… {0}%",
+  "upd_installing": "A instalar, a aplicação volta a abrir dentro de momentos.",
+  "e_update_check": "Não foi possível verificar se há uma nova versão. Verifica a internet e tenta de novo.",
+  "e_update": "A atualização falhou. Tenta de novo.",
+
   "tray_open": "Abrir Aviora",
   "tray_quit": "Parar de vigiar",
   "tray_tip": "A Aviora vigia os teus voos favoritos",
