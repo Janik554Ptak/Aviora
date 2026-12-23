@@ -267,13 +267,16 @@
   "no_times": "Hindi alam ang tagal ng biyahe ng mga flight na ito.",
 
   "k_low": "Pinakamababang presyo",
-  "k_avg": "Karaniwan sa Kiwi",
   "k_checked": "Mga beripikadong petsa",
   "k_diff": "Mas mura ang Skyscanner nang {0}% sa karaniwan kaysa sa Kiwi",
   "k_diff_up": "Mas mahal ang Skyscanner nang {0}% sa karaniwan kaysa sa Kiwi",
   "k_nodiff": "Beripikahin ang ilang petsa para makita ang pagkakaiba",
-  "k_avg_sub": "ng pinakamababang presyo sa bawat araw ng alis",
 
+  "g_scatter": "Presyo at tagal ng biyahe",
+  "g_scatter_sub": "Walang ibang flight na tatalo sa matitingkad na tuldok sa presyo at oras nang sabay. I-click ang tuldok para buksan ang flight.",
+  "g_grid": "Presyo ayon sa alis at bilang ng gabi",
+  "k_usual": "Karaniwang presyo",
+  "k_usual_sub": "nasa saklaw na ito ang kalahati ng mga araw ng alis",
   "g_line": "Pinakamababang presyo ayon sa araw ng alis",
   "g_line_aria": "Pinakamababang presyo ayon sa araw ng alis. Gamitin ang mga arrow key para lumipat ng araw at Enter para buksan.",
   "g_cal": "Kalendaryo ng presyo",
