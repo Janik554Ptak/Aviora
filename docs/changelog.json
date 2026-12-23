@@ -1,5 +1,18 @@
 [
   {
+    "version": "2.1.3",
+    "en": {
+      "fixed": [
+        "If you close Aviora before you save your profile after signing up, it opens on the sign-in page next time. Your account stays, just sign in. The profile page also has a Back button."
+      ]
+    },
+    "sk": {
+      "fixed": [
+        "Keď po registrácii zavrieš Avioru skôr, ako uložíš profil, nabudúce sa otvorí na prihlásení. Účet ti ostane, stačí sa prihlásiť. Na stránke s profilom je aj tlačidlo Späť."
+      ]
+    }
+  },
+  {
     "version": "2.1.2",
     "en": {
       "changed": [
