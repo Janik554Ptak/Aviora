@@ -267,13 +267,16 @@
   "no_times": "Masa perjalanan penerbangan ini tidak diketahui.",
 
   "k_low": "Harga terendah",
-  "k_avg": "Purata di Kiwi",
   "k_checked": "Tarikh disahkan",
   "k_diff": "Skyscanner secara purata {0}% lebih murah daripada Kiwi",
   "k_diff_up": "Skyscanner secara purata {0}% lebih mahal daripada Kiwi",
   "k_nodiff": "Sahkan beberapa tarikh untuk melihat perbezaannya",
-  "k_avg_sub": "daripada harga terendah setiap hari berlepas",
 
+  "g_scatter": "Harga dan tempoh perjalanan",
+  "g_scatter_sub": "Tiada penerbangan lain mengatasi titik tebal dari segi harga dan masa serentak. Klik titik untuk membuka penerbangan.",
+  "g_grid": "Harga mengikut perlepasan dan bilangan malam",
+  "k_usual": "Harga biasa",
+  "k_usual_sub": "separuh hari perlepasan berada dalam julat ini",
   "g_line": "Harga terendah mengikut hari berlepas",
   "g_line_aria": "Harga terendah mengikut hari berlepas. Guna kekunci anak panah untuk menukar hari dan Enter untuk membuka.",
   "g_cal": "Kalendar harga",
