@@ -1,7 +1,7 @@
 """Overenie ceny: v okne appky sa otvorí stránka Skyscannera a prečíta sa, čo na nej je.
 
 Otvára sa vždy len termín, na ktorý používateľ klikol. Ak Skyscanner ukáže kontrolu
-„nie som robot“, vyplní ju používateľ sám, appka iba čaká.
+„nie som robot“, vyplní ju používateľ sám, appka iba čaká a ďalšie okná zatiaľ neotvára.
 """
 import json
 import re
@@ -31,6 +31,7 @@ READ_PAGE = r"""
   var filtered = text.match(/(?:^|\n)\s*([\d\s\u00a0]*\d) z [\d\s\u00a0]+ výsledk/);
   var loading = /Načítavajú sa výsledky/.test(text);
   return JSON.stringify({
+    robot: /captcha/i.test(location.pathname),
     ready: /Výsledky \([\d\s\u00a0]+\)/.test(text) || (!!filtered && !loading),
     loading: loading,
     prices: (text.match(/\d[\s\u00a0]*€/g) || []).length,
@@ -39,6 +40,7 @@ READ_PAGE = r"""
   });
 })()
 """
+AT_ONCE = 3          # najviac toľko okien Skyscannera naraz
 LOADING_LIMIT = 75   # po toľkých sekundách sa zoberú aj neúplné výsledky (označia sa)
 TOTAL_LIMIT = 240    # čas aj na prípadnú kontrolu „nie som robot“
 CHANGED_AFTER = 12   # toľkokrát po sebe (asi 20 sekúnd) sú na stránke ceny, ale letom sa nedá rozumieť: Skyscanner ju zmenil
@@ -116,15 +118,18 @@ def parse_page(page, dep, ret, url):
     return flights
 
 
-class Verifier(threading.Thread):
-    """Overuje kliknuté termíny po jednom vo viditeľnom okne."""
+class Verifier:
+    """Overuje kliknuté termíny vo viditeľných oknách, najviac AT_ONCE naraz."""
 
     def __init__(self):
-        super().__init__(daemon=True, name="skyscanner")
         self.queue = deque()
         self.jobs = {}  # kľúč -> {"state", "message"}
-        self.wake = threading.Event()
-        self.lock = threading.Lock()
+        self.robots = set()  # okná, v ktorých Skyscanner čaká na potvrdenie „nie som robot“
+        self.lock = threading.Condition()
+
+    def start(self):
+        for slot in range(AT_ONCE):
+            threading.Thread(target=self.run, args=(slot,), daemon=True, name="skyscanner-%d" % slot).start()
 
     def add(self, key, dep, ret, url, save):
         """key: (skupina, číslo, ...). save(lety, neúplné) uloží prečítané lety."""
@@ -133,7 +138,7 @@ class Verifier(threading.Thread):
                 return
             self.jobs[key] = {"state": "queued", "message": "queued"}
             self.queue.append((key, dep, ret, url, save))
-        self.wake.set()
+            self.lock.notify()
 
     def states(self, group, number):
         """Stav overení, kľúčom je zvyšok kľúča spojený zvislou čiarou."""
@@ -144,25 +149,33 @@ class Verifier(threading.Thread):
         with self.lock:
             self.jobs[key] = {"state": state, "message": message}
 
-    def run(self):
+    def _robot(self, slot, shown):
+        """Kým niektoré okno čaká na človeka, ďalšie sa neotvárajú."""
+        with self.lock:
+            (self.robots.add if shown else self.robots.discard)(slot)
+            self.lock.notify_all()
+
+    def run(self, slot):
         while True:
-            self.wake.wait()
-            self.wake.clear()
-            while self.queue:
+            with self.lock:
+                self.lock.wait_for(lambda: self.queue and not self.robots)
                 key, dep, ret, url, save = self.queue.popleft()
-                self._set(key, "running", "loading")
-                try:
-                    save(*self.read(url, dep, ret))
-                    self._set(key, "done", "done")
-                except VerifyError as e:
-                    self._set(key, "failed", str(e))
-                except Exception:  # chyba okna nesmie zastaviť ďalšie overenia
-                    self._set(key, "failed", "unreadable")
+                self.jobs[key] = {"state": "running", "message": "loading"}
+            try:
+                save(*self.read(url, dep, ret, slot, lambda shown: self._robot(slot, shown)))
+                self._set(key, "done", "done")
+            except VerifyError as e:
+                self._set(key, "failed", str(e))
+            except Exception:  # chyba okna nesmie zastaviť ďalšie overenia
+                self._set(key, "failed", "unreadable")
+            finally:
+                self._robot(slot, False)
 
     @staticmethod
-    def read(url, dep, ret):
+    def read(url, dep, ret, slot=0, robot=lambda shown: None):
         import webview
-        window = webview.create_window("Aviora – Skyscanner", url, width=1100, height=820)
+        # Okná sú posunuté, aby bolo vidieť každé.
+        window = webview.create_window("Aviora – Skyscanner", url, width=1100, height=820, x=60 + 60 * slot, y=30 + 45 * slot)
         closed = threading.Event()
         window.events.closed += closed.set
         started, empty_reads, strange = time.time(), 0, 0
@@ -176,6 +189,7 @@ class Verifier(threading.Thread):
                     continue  # stránka sa práve načítava alebo presmerováva
                 if not page:
                     continue
+                robot(bool(page.get("robot")))
                 late = time.time() - started > LOADING_LIMIT
                 if page["ready"] or (late and page["loading"]):
                     flights = parse_page(page, dep, ret, url)
