@@ -1,4 +1,4 @@
-/* Štart appky: prepínanie domov / výsledky, uložené hľadania, nastavenia. Adresa #5 znamená hľadanie číslo 5. */
+/* Štart appky: prepínanie domov / výsledky, uložené hľadania, nastavenia. Adresa #5 znamená hľadanie číslo 5, #oblubene obľúbené. */
 let searches = [];
 const lastStatus = new Map();
 
@@ -28,22 +28,25 @@ function renderHome() {
     const p = s.params, busy = s.status === 'running' || s.status === 'queued';
     return el('button', { type: 'button', class: 'card saved', onclick: () => { location.hash = s.id; } },
       el('strong', {}, searchName(p)),
-      el('span', {}, `${t('days', p.nights)}, ${dayShort(p.date_from)} – ${dayFull(p.date_to)}`),
+      el('span', {}, `${stayText(p.nights, p.nights_to)}, ${dayShort(p.date_from)} – ${dayFull(p.date_to)}`),
       el('span', {}, `${t('n_people', persons(p))}, ${t(p.cabin).toLowerCase()}`),
-      s.status === 'running' ? el('span', { class: 'bar' }, el('i', { style: `width: ${100 * s.done / s.total}%` })) : null,
-      el('em', {}, s.status === 'running' ? t('s_running', s.done, s.total) : busy ? t('s_queued') : s.best != null ? [`${t('from_price')} `, el('b', {}, euro(s.best))] : t('s_none')));
+      s.status === 'running' ? el('span', { class: 'fly slim' }, flyScene('', '', s.done / s.total)) : null,
+      el('em', {}, s.status === 'running' ? t('s_running', Math.round(100 * s.done / s.total)) : busy ? t('s_queued') : s.best != null ? [`${t('from_price')} `, el('b', {}, euro(s.best))] : t('s_none')));
   }) : [el('p', { class: 'hint' }, t('no_searches'))]));
 }
 
 function route() {
-  const id = +location.hash.slice(1) || null;
-  if (id === state.id && (id == null || state.data)) return;
+  const id = +location.hash.slice(1) || null, page = id != null ? 'results' : location.hash === '#oblubene' ? 'favorites' : 'home';
+  if (id === state.id && page === document.body.dataset.page && (id == null || state.data)) return;
   clearTimeout(refresh.timer);
   Object.assign(state, { id, data: null, view: 'simple', order: 'cheapest', all: false, scope: 'dates', rows: ROWS, sort: 'price', dir: 1, open: null, signature: '' });
   filter = noFilters();
-  document.body.dataset.page = id == null ? 'home' : 'results';
+  document.body.dataset.page = page;
+  $('r-fly').replaceChildren();
+  $('view-advanced').classList.remove('show-filters');
   document.body.classList.remove('editing');
-  $('home-view').hidden = id != null;
+  $('home-view').hidden = page !== 'home';
+  $('favorites-view').hidden = page !== 'favorites';
   $('result-view').hidden = true;
   $('form-error').hidden = true;
   scrollTo(0, 0);
@@ -64,15 +67,14 @@ function change(values) {
   Object.assign(SETTINGS, values);
   renderSettings();
   if (values.lang) {
-    translatePage(); renderSettings(); renderForm(); renderHome();
+    translatePage(); renderSettings(); renderForm(); renderHome(); renderFavorites();
     if (state.data) render();
   }
   api('/settings', { method: 'POST', body: values }).catch(e => toast(e.message));
 }
 
-translatePage(); setupForm(); setupResults(); renderSettings();
+translatePage(); setupForm(); setupResults(); setupFavorites(); renderSettings();
 $('logo').addEventListener('click', () => { location.hash = ''; });
-$('summary').addEventListener('click', () => { document.body.classList.toggle('editing'); });
 $('open-settings').addEventListener('click', () => $('settings').showModal());
 document.querySelectorAll('[data-dismiss]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
@@ -84,4 +86,5 @@ let resizeTimer;
 addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => state.data && state.view === 'charts' && renderCharts(), 150); });
 state.id = undefined;
 route();
+loadFavorites().then(() => { if (state.data) renderView(); });
 if (state.id != null) watchSearches();
