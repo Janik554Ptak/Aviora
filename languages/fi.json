@@ -530,7 +530,7 @@
   "ac_logout_all": "Kirjaudu ulos kaikkialta",
   "ac_wipe": "Poista hakuni ja suosikkini myös tältä tietokoneelta",
   "ac_delete": "Poista tili",
-  "ac_delete_text": "Tili ja kaikki siihen tallennettu poistetaan. Tätä ei voi perua. Tällä tietokoneella olevat tiedot jäävät.",
+  "ac_delete_text": "Tili ja kaikki siihen tallennettu poistetaan. Tätä ei voi perua.",
   "ac_deleted": "Tili on poistettu.",
   "ac_page_ok": "Valmis. Voit sulkea tämän sivun ja palata Avioraan.",
   "ac_page_bad": "Se ei onnistunut. Palaa Avioraan ja yritä uudelleen.",
