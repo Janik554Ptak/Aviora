@@ -2,7 +2,7 @@
 
 Letiská sú v airports.json (len tie s pravidelnými letmi). Názvy a počty cestujúcich sú z Wikidata,
 zoznam letísk z OurAirports, oboje sú voľne použiteľné údaje. Poradie v našepkávači určuje zhoda s textom,
-veľkosť letiska a pri odlete aj blízkosť k Slovensku.
+veľkosť letiska a pri odlete aj blízkosť k človeku.
 
 Mená krajín a miest v ďalších jazykoch sú v names.json (Unicode CLDR a Wikidata). Hľadať sa dá vždy aj po slovensky a po anglicky.
 """
@@ -111,6 +111,7 @@ ANYWHERE = (  # „Kamkoľvek“: text s názvom, názov pre Kiwi, iné mená
     ("p_europe", "Europe", "kamkolvek v europe, anywhere in europe, europa, europe"),
 )
 EUROPE = set("AL AT BA BE BG CH CY CZ DE DK EE ES FI FO FR GB GI GR HR HU IE IS IT LT LU LV MD ME MK MT NL NO PL PT RO RS SE SI SK XK".split())
+CLOSE = 500  # odlet do toľkých kilometrov od človeka sa ešte porovnáva s letiskami v jeho okolí
 WORLD = 8e6  # „Kamkoľvek“ prejde krajiny s aspoň toľkými cestujúcimi za rok
 COUNTRY_SIZE = 7.6  # krajina je v poradí ako letisko so 40 miliónmi cestujúcich
 _ISOLATE = {"ł": "l", "ø": "o", "đ": "d", "ð": "d", "þ": "th", "æ": "ae", "œ": "oe", "ß": "ss", "ı": "i", "’": "'"}
@@ -238,8 +239,16 @@ def _match(entry, q, typed):
     return score
 
 
-def find(query, origin=False, limit=8):
-    """Miesta zoradené podľa toho, čo človek najskôr myslel. weak = iba vzdialená zhoda alebo preklep."""
+def _closeness(entry, you):
+    """0 až 1, čím bližšie k človeku. Kým sa jeho miesto nevie, uprednostní sa okolie Slovenska."""
+    if not you:
+        return HOME.get(entry.country, 0)
+    where = [WHERE[c] for c in entry.codes if c in WHERE] if entry.place["type"] in ("airport", "city") else []
+    return max([0] + [1 - _far(you, w) / 600 for w in where])
+
+
+def find(query, origin=False, limit=8, you=None):
+    """Miesta zoradené podľa toho, čo človek najskôr myslel. weak = iba vzdialená zhoda alebo preklep. you: približné miesto človeka."""
     q, typed = plain(query), " ".join(query.lower().split())
     if not q:  # prázdne pole „Kam“ ponúkne hľadanie bez cieľa
         return [] if origin else [dict(e.place, weak=True, child=False) for e in ENTRIES if e.place["type"] == "anywhere"]
@@ -248,7 +257,7 @@ def find(query, origin=False, limit=8):
     for e in entries:
         score = _match(e, q, typed)
         if score is not None:
-            hits.append((score + e.size + HOME.get(e.country, 0) * (2.5 if origin else 1), score, e))
+            hits.append((score + e.size + _closeness(e, you) * (2.5 if origin else 1), score, e))
     if not hits and len(q) >= 4:  # preklep, napríklad „barcelna“
         for e in entries:
             ratio = max(SequenceMatcher(None, q, n).ratio() if abs(len(n) - len(q)) < 4 and n[0] == q[0] else 0 for n in e.main + e.alias)
@@ -270,21 +279,39 @@ def find(query, origin=False, limit=8):
     return out[:limit]
 
 
-def nearby(place, limit=5, km=280):
-    """Letiská v okolí letiska alebo mesta, od najbližšieho. Veľké letisko sa oplatí aj z väčšej diaľky."""
-    entry = BY_KEY[(place["type"], place["kiwi"])]
-    if place["type"] not in ("airport", "city"):
-        return []
-    here = next((WHERE[c] for c in sorted(entry.codes) if c in WHERE), None)
+def _far(a, b):
+    """Vzdialenosť dvoch miest v kilometroch."""
+    x = math.radians((a[1] - b[1] + 180) % 360 - 180) * math.cos(math.radians((a[0] + b[0]) / 2))
+    return 6371 * math.hypot(x, math.radians(a[0] - b[0]))
+
+
+def around(here, skip=(), limit=5, km=280):
+    """Letiská v okolí bodu, od najbližšieho. Veľké letisko sa oplatí aj z väčšej diaľky."""
     out = []
     for code, (lat, lon, pax) in WHERE.items():
-        if here is None or code in entry.codes or pax < 400000 or abs(lat - here[0]) > 3:
-            continue
-        x = math.radians(lon - here[1]) * math.cos(math.radians((lat + here[0]) / 2))
-        far = 6371 * math.hypot(x, math.radians(lat - here[0]))
-        if far <= km:
+        far = _far(here, (lat, lon))
+        if far <= km and pax >= 400000 and code not in skip:
             out.append((far - 100 * math.log10(pax), round(far), code))
     return [dict(BY_KEY[("airport", code)].place, km=far) for far, code in sorted(o[1:] for o in sorted(out)[:limit])]
+
+
+def near_you(you, skip=(), limit=5):
+    """Letiská v okolí človeka. Kde ich je málo, hľadá sa ďalej. Vzdialenosť je iba približná, preto sa zaokrúhli na desiatky."""
+    found = []
+    for km in (280, 600, 1500):
+        found = around(you, skip, limit, km)
+        if len(found) >= 3:
+            break
+    return [dict(p, km=max(10, round(p["km"], -1)), you=True) for p in found]
+
+
+def nearby(place, you=None):
+    """Ďalšie letiská na porovnanie. Kto letí odniekiaľ z okolia, dostane letiská v okolí seba, inak v okolí miesta odletu."""
+    codes = BY_KEY[(place["type"], place["kiwi"])].codes
+    here = next((WHERE[c] for c in sorted(codes) if c in WHERE), None)
+    if place["type"] not in ("airport", "city") or here is None:
+        return []
+    return near_you(you, codes) if you and _far(you, here) <= CLOSE else around(here, codes)
 
 
 def spot(place):
