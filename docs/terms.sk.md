@@ -20,7 +20,7 @@ Aviora sa poskytuje taká, aká je, bez akejkoľvek záruky. Nie je spojená s K
 Iba ak máš účet:
 
 - tvoj e-mail a odtlačok hesla. Samotné heslo si nevie prečítať nikto, ani autor,
-- to, čo vyplníš v profile: meno, rok narodenia, pohlavie, krajina pôvodu, mesto, PSČ a krajina. Všetko je dobrovoľné. Podľa mesta sa ponúkajú letiská v okolí, zvyšok je iba súčasťou tvojho profilu,
+- to, čo vyplníš v profile: meno, rok narodenia, pohlavie, mesto, PSČ a krajina. Všetko je dobrovoľné. Podľa mesta sa ponúkajú letiská v okolí, zvyšok je iba súčasťou tvojho profilu,
 - tvoje nastavenia, obľúbené, strážené trasy a hľadania za posledných 7 dní,
 - kedy, z akej IP adresy a akým programom prebehlo prihlásenie. Zaznamenáva to Supabase kvôli bezpečnosti.
 
@@ -45,6 +45,7 @@ Vidia tvoju IP adresu, tak ako každá webová stránka.
 - Kiwi.com: miesta, dátumy a počty cestujúcich, ktoré hľadáš, a logá leteckých spoločností.
 - Skyscanner: to isté, keď overuješ cenu alebo otvoríš odkaz.
 - FlixBus, RegioJet a OSRM: mesto, z ktorého vyrážaš, letisko a deň, iba ak si zapneš cestu na letisko.
+- Open-Meteo, FlixBus a RegioJet: názov mesta, keď ho píšeš, aby ti ponúkli to správne. Miesta pochádzajú z GeoNames.
 - GeoJS: približné miesto tvojho pripojenia, aby sa dali ponúknuť letiská. V nastaveniach sa to dá vypnúť.
 - GitHub: či je vonku nová verzia. Európska centrálna banka: kurzy mien.
 
