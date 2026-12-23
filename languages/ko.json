@@ -388,6 +388,17 @@
   "e_kiwi_refused": "Kiwi가 요청을 거부했습니다.",
   "e_unexpected": "예기치 않은 오류: {0}",
 
+  "upd_title": "새 버전 {0}",
+  "upd_text": "현재 버전은 {0}입니다. 검색, 즐겨찾기, 설정은 그대로 유지됩니다. 앱이 닫혔다가 자동으로 다시 열립니다.",
+  "upd_now": "업데이트",
+  "upd_later": "나중에",
+  "upd_check": "업데이트 확인",
+  "upd_latest": "최신 버전입니다.",
+  "upd_loading": "다운로드 중… {0}%",
+  "upd_installing": "설치 중입니다. 앱이 곧 다시 열립니다.",
+  "e_update_check": "새 버전을 확인하지 못했습니다. 인터넷 연결을 확인하고 다시 시도하세요.",
+  "e_update": "업데이트하지 못했습니다. 다시 시도하세요.",
+
   "tray_open": "Aviora 열기",
   "tray_quit": "추적 중지",
   "tray_tip": "Aviora가 즐겨찾는 항공편을 추적하고 있습니다",
