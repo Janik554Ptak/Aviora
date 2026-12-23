@@ -8,6 +8,7 @@ You pick a place, a period and how many nights you want to stay. Aviora checks e
 ## Features
 
 - **Flexible dates** – choose whole months or an exact period, a fixed stay or a range of nights, and only the weekdays you can leave on
+- **Airports near you** – suggested by the approximate place of your internet connection, can be turned off
 - **Up to 3 departure places** – compares them side by side, for example Vienna, Budapest and London
 - **Anywhere** – no destination in mind? It finds the cheapest places in Europe or in the whole world
 - **Return or one way**, direct flights or flights with stops
@@ -25,7 +26,7 @@ You pick a place, a period and how many nights you want to stay. Aviora checks e
 2. A background worker sends them to the public flight search of Kiwi.com, a few at a time. If the service is busy, it slows down and tries again.
 3. For a range of nights, a quick pass finds rough prices first. The exact prices follow, starting with the cheapest days.
 4. Everything is stored in a local SQLite database, so results appear while the search is still running and stay there after you close the app.
-5. Kiwi prices are estimates. **Verify** loads the same flight on Skyscanner in a separate window and reads the price from the page.
+5. Kiwi prices are estimates. **Verify** loads the same flight on Skyscanner in a separate window and reads the price from the page. Up to three flights are checked at once.
 
 Prices are stored in euros. Other currencies are converted with the daily rates of the European Central Bank.
 
@@ -33,7 +34,7 @@ The interface is a web page shown in a desktop window. A small server inside the
 
 ## Installation
 
-Download `Aviora-Setup.exe` from the [latest release](https://github.com/Janik554Ptak/Aviora/releases/latest) and run it. It installs only for the current user and needs no administrator rights.
+Download `Aviora-Setup.exe` from the [latest release](https://github.com/Janik554Ptak/Aviora/releases/latest) and run it. It installs only for the current user and needs no administrator rights. You can choose the folder and the shortcuts.
 The app looks for a new version by itself and offers to install it. Your searches and favourites stay.
 
 **Requirements:** 64-bit Windows 10 (version 1803 or newer) or Windows 11, Microsoft Edge WebView2 Runtime (usually already installed) and an internet connection.
@@ -91,6 +92,7 @@ flights/           flight prices
 places/            search for countries, cities and airports
   places.py
   country_names.py, airports.json
+  location.py      your approximate place, to suggest airports near you
   names.json       names of cities and countries in other languages
 
 languages/         texts of the app, one JSON file for each language
@@ -124,6 +126,7 @@ Comments in the code are in Slovak.
 
 There is no account and no analytics. Searches, favourites and settings stay in `%LOCALAPPDATA%\Aviora`, or in the `data` folder when you run the app from source.
 The app connects to Kiwi.com for flights and airline logos, to Skyscanner when you verify a price or open a link, and to GitHub to look for a new version.
+To suggest airports near you, it asks [GeoJS](https://www.geojs.io) for the approximate place of your internet connection and saves it on your computer, rounded to about 10 km. You can turn this off in the settings.
 If you choose another currency than the euro, it also downloads the daily rates from the European Central Bank.
 
 ## Languages
