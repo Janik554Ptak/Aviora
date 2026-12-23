@@ -260,6 +260,15 @@ def nearby(place, limit=5, km=280):
     return [dict(BY_KEY[("airport", code)].place, km=far) for far, code in sorted(o[1:] for o in sorted(out)[:limit])]
 
 
+def arrives_later(origin, dest):
+    """1, ak sa pri lete na východ zvyčajne pristáva až na druhý deň, inak 0."""
+    def spot(place):
+        known_codes = [c for c in BY_KEY[(place["type"], place["kiwi"])].codes if c in WHERE]
+        return WHERE[max(known_codes, key=lambda c: WHERE[c][2])] if known_codes else None
+    a, b = spot(origin), spot(dest)
+    return int(bool(a and b) and 45 < (b[1] - a[1] + 360) % 360 < 200)
+
+
 def same_city(a, b):
     """Či dve letiská patria k rovnakému mestu. Pri neznámom letisku sa rozdiel nepredpokladá."""
     return not a or not b or a == b or (a in METRO_OF and METRO_OF[a] == METRO_OF.get(b))

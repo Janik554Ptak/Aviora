@@ -128,10 +128,10 @@ class App(unittest.TestCase):
 
     def test_settings_are_saved_and_checked(self):
         post = lambda data: self.http.post("/api/settings", json=data, headers=self.head)
-        self.assertIn('<html lang="sk" data-theme="dark">', self.http.get("/").get_data(as_text=True))
-        self.assertEqual(post({"theme": "light", "lang": "en", "volume": 0}).get_json(), {"theme": "light", "lang": "en", "sound": "cabin", "volume": 0})
+        self.assertIn('<html lang="sk" data-theme="system" data-window="browser">', self.http.get("/").get_data(as_text=True))
+        self.assertEqual(post({"theme": "light", "lang": "en", "volume": 0}).get_json(), {"theme": "light", "lang": "en", "sound": "cabin", "volume": 0, "window": "window"})
         page = self.http.get("/").get_data(as_text=True)
-        self.assertIn('<html lang="en" data-theme="light">', page)
+        self.assertIn('<html lang="en" data-theme="light" data-window="browser">', page)
         self.assertIn('"sound": "cabin"', page)
         for bad in ({"theme": "x"}, {"volume": 101}, {"volume": True}, {"other": 1}):
             self.assertEqual(post(bad).status_code, 400, bad)
@@ -206,7 +206,65 @@ class App(unittest.TestCase):
             self.http.post("/api/searches/%d/stop" % sid, headers=self.head)
             return [flight(1)]
         data = self.run_worker(sid, one_then_stop)
-        self.assertEqual((data["status"], [d["status"] for d in data["days"]].count("ok")), ("stopped", 1))
+        self.assertEqual((data["status"], [d["status"] for d in data["days"]].count("ok")), ("stopped", kiwi.AT_ONCE))  # začatá trojica sa dokončí
+
+    def test_direct_and_connecting_flights(self):
+        direct, via = [flight(100 + i, out_dep="2027-05-01T%02d:00" % i, codes=["FR"]) for i in range(15)], [flight(50 + i, out_stops=1, out_dep="2027-05-01T%02d:30" % i) for i in range(15)]
+        ask = lambda kinds, answers: self.fetched(params(kinds=kinds), answers)
+        got, calls = ask("both", [via, direct[:1]])            # najlacnejšie sú len s prestupom, priamy sa dohľadá
+        self.assertEqual((len(got), sum(map(kiwi.is_direct, got)), kiwi.kinds(calls[1].args[0])), (16, 1, "direct"))
+        got, calls = ask("both", [direct, via[:1]])            # a naopak
+        self.assertEqual((len(got), calls[1].kwargs["exclude_airlines"]), (16, "FR"))
+        self.assertEqual(len(ask("both", [direct[:3]])[1]), 1)  # neúplná odpoveď znamená, že viac letov nie je
+        got, _ = ask("via", [direct[:3] + via[:2]])
+        self.assertEqual(len(got), 2)
+        self.assertEqual(kiwi._common(params(kinds="direct"))["max_sector_stopovers"], 0)
+        self.assertNotIn("max_sector_stopovers", kiwi._common(params(kinds="both")))
+        self.assertTrue(skyscanner.build_url(params(kinds="via", max_stops=1), "2027-08-20", "2027-09-09").endswith("&stops=!direct,!twoPlusStops"))
+        self.assertTrue(skyscanner.build_url(params(max_stops=0), "2027-08-20", "2027-09-09").endswith("&stops=!oneStop,!twoPlusStops"))
+
+    def fetched(self, p, answers):
+        with mock.patch.object(kiwi, "search", side_effect=answers) as search:
+            return kiwi.fetch_kinds(p, "VIE", "2027-05-01", "2027-05-21"), search.call_args_list
+
+    def test_verifying_direct_keeps_the_rest(self):
+        sid = self.create().get_json()["id"]
+        data = self.run_worker(sid, lambda p, o, dep, ret, ret_to=None: [flight(500, dep, ret, out_stops=1), flight(900, dep, ret)])
+        k = data["flights"][0]
+        where = (sid, k["dep"], k["ret"], k["origin"], "skyscanner")
+        prices = lambda: sorted(f["price"] for f in db.get_flights(sid) if f["source"] == "skyscanner")
+        db.save_flights(*where, [flight(450, out_stops=1)])
+        db.save_flights(*where, [flight(800)], only="direct")
+        self.assertEqual(prices(), [450, 800])
+        self.assertEqual(sorted((r["sky"], r["kiwi"]) for r in db.price_pairs()), [(450, 500), (800, 900)])
+        db.save_flights(*where, [flight(440, out_stops=1)], only="via")
+        self.assertEqual(prices(), [440, 800])
+        self.http.delete("/api/searches/%d" % sid, headers=self.head)
+
+    def test_calendar_prices(self):
+        cal, first = server.dayprices.DayPrices(), date.today() + timedelta(40)
+        day = lambda i: (first + timedelta(i)).isoformat()
+        p = server._with_places({"params": params(nights=5, nights_to=5, nearby=[])})["params"]
+        view = cal.view(p, first, first + timedelta(5))
+        self.assertEqual((view["days"], view["left"]), ({}, 2 + 6))  # dve trojice rýchlo, potom šesť dní presne
+        with mock.patch.object(kiwi, "quick", return_value=[flight(300, day(1), day(6)), flight(350, day(1), day(6))]):
+            cal.load(cal.plan[0], p, "quick", first, first + timedelta(2))
+        with mock.patch.object(kiwi, "search", side_effect=[[flight(280, day(1), day(6))], []]):
+            cal.load(cal.plan[0], p, "exact", first + timedelta(1), first + timedelta(1))
+            cal.load(cal.plan[0], p, "exact", first, first)
+        with mock.patch.object(kiwi, "quick", return_value=[flight(300, day(1), day(6))]):
+            cal.load(cal.plan[0], p, "quick", first, first + timedelta(2))  # rýchla cena presnú neprepíše
+        self.assertEqual(cal.view(p, first, first + timedelta(5))["days"], {day(0): {"price": None, "exact": 1}, day(1): {"price": 280, "exact": 1}})
+        sid = self.create(nights=5, date_from=day(3), date_to=day(8)).get_json()["id"]
+        self.run_worker(sid, lambda p, o, dep, ret, ret_to=None: [flight(210, dep, ret)])
+        view = server.dayprices.DayPrices().view(p, first, first + timedelta(5))
+        self.assertEqual((view["days"][day(3)]["price"], view["left"]), (210, 2 + 3))  # hotové hľadanie sa využije
+        body = dict(params(nights=5), **{"from": day(0), "to": day(5)})
+        self.assertEqual(self.http.post("/api/calendar", json=body, headers=self.head).status_code, 200)
+        self.assertEqual(self.http.post("/api/calendar", json=dict(body, dest=None), headers=self.head).get_json()["error"], "pick_dest")
+        self.http.delete("/api/searches/%d" % sid, headers=self.head)
+        far = lambda c: places.arrives_later(places.known({"type": "airport", "kiwi": "VIE"}), places.known({"type": "country", "kiwi": c}))
+        self.assertEqual([far(c) for c in ("JP", "TH", "GB", "US", "AE")], [1, 1, 0, 0, 0])
 
 
     def test_return_to_other_airport_is_not_usual(self):

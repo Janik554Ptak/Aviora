@@ -5,6 +5,7 @@ from datetime import date, timedelta
 from flask import Flask, abort, jsonify, make_response, redirect, request
 
 import db
+import dayprices
 import kiwi
 import places
 import skyscanner
@@ -15,7 +16,8 @@ START_RECHECK = 30  # po spustení sa skontrolujú obľúbené staršie než to�
 DEFAULT_GAP, TYPICAL_GAP = 0.08, 0.13  # o koľko je Skyscanner lacnejší: pri 65 rovnakých letoch vždy aspoň o 8 %, zvyčajne o 13 %
 CABINS = ("economy", "premiumeconomy", "business", "first")
 SETTINGS = {  # možnosti nastavení, prvá je predvolená
-    "theme": ("dark", "light", "system"),
+    "theme": ("system", "light", "dark"),
+    "window": ("window", "small", "borderless", "fullscreen"),
     "lang": ("sk", "en"),
     "sound": ("cabin", "airport", "drop", "bell", "marimba", "harp", "beep", "sonar", "fanfare", "crystal", "none"),
     "volume": (70,) + tuple(range(101)),
@@ -25,6 +27,7 @@ app = Flask(__name__, static_folder="static", static_url_path="/static")
 app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
 app.json.ensure_ascii = False
 worker = kiwi.Worker()
+calendar = dayprices.DayPrices()
 verifier = None  # nastaví sa len v okne na ploche
 
 
@@ -33,6 +36,7 @@ def start(desktop):
     db.init()
     db.queue_favorites(START_RECHECK)
     worker.start()
+    calendar.start()
     if desktop:
         verifier = skyscanner.Verifier()
         verifier.start()
@@ -69,7 +73,7 @@ def index():
     with open(os.path.join(app.static_folder, "index.html"), encoding="utf-8") as f:
         page = f.read()
     now = settings()
-    page = page.replace('<html lang="sk" data-theme="dark">', '<html lang="%s" data-theme="%s">' % (now["lang"], now["theme"]))
+    page = page.replace('<html lang="sk" data-theme="system">', '<html lang="%s" data-theme="%s" data-window="%s">' % (now["lang"], now["theme"], now["window"] if verifier else "browser"))
     return page.replace("/*SETTINGS*/{}", app.json.dumps(dict(now, desktop=verifier is not None, speed=kiwi.speed(), max_jobs=MAX_JOBS)))
 
 
@@ -129,6 +133,7 @@ def _with_places(row):
     p.setdefault("nights_to", p["nights"])
     p["nearby"] = [places.known(x) or x for x in p.get("nearby", [])]
     p.setdefault("child_ages", [8] * p["children"])
+    p["kinds"] = kiwi.kinds(p)
     return row
 
 
@@ -149,9 +154,8 @@ def searches():
     return jsonify([_with_places(dict(s, best=best.get(s["id"]))) for s in db.list_searches()])
 
 
-@app.post("/api/searches")
-def new_search():
-    data = request.get_json(silent=True) or {}
+def _trip(data):
+    """Skontrolované zadanie cesty bez dátumov, spoločné pre hľadanie aj kalendár."""
     origin, dest = places.known(data.get("origin")), places.known(data.get("dest"))
     if not origin or not dest:
         fail("pick_dest" if origin else "pick_origin")
@@ -166,14 +170,6 @@ def new_search():
     nights_to = nights if data.get("nights_to") is None else _number(data, "nights_to", 1, 180)
     if nights_to < nights or nights_to - nights > MAX_SPREAD:
         fail("spread", MAX_SPREAD)
-    first, last = _date(data, "date_from"), _date(data, "date_to")
-    if first < date.today():
-        fail("past")
-    jobs = plan_jobs(first, last, nights, nights_to, [x["kiwi"] for x in [origin] + nearby])
-    if not jobs:
-        fail("too_short", nights)
-    if len(jobs) > MAX_JOBS:
-        fail("too_long", len(jobs), MAX_JOBS)
     adults, children = _number(data, "adults", 1, 9), _number(data, "children", 0, 8)
     infants = _number(data, "infants", 0, 4)
     if adults + children > 9:
@@ -186,14 +182,40 @@ def new_search():
     cabin, stops = data.get("cabin"), data.get("max_stops")
     if cabin not in CABINS:
         fail("bad_request")
-    if stops not in (None, 0, 1, 2):
+    wanted = data.get("kinds") or kiwi.kinds(data)
+    if stops not in (None, 0, 1, 2) or wanted not in ("direct", "via", "both"):
         fail("bad_request")
-    params = {"origin": origin, "dest": dest, "nearby": nearby, "nights": nights, "nights_to": nights_to, "date_from": first.isoformat(), "date_to": last.isoformat(),
-              "adults": adults, "children": children, "infants": infants, "child_ages": ages, "cabin": cabin, "max_stops": stops,
-              "self_transfer": bool(data.get("self_transfer")), "jobs": len(jobs)}
-    search_id = db.create_search("%s – %s" % (origin["label"], dest["label"]), params, jobs)
+    return {"origin": origin, "dest": dest, "nearby": nearby, "nights": nights, "nights_to": nights_to,
+            "adults": adults, "children": children, "infants": infants, "child_ages": ages, "cabin": cabin, "kinds": wanted,
+            "max_stops": 0 if wanted == "direct" else stops or None, "self_transfer": bool(data.get("self_transfer"))}
+
+
+@app.post("/api/searches")
+def new_search():
+    data = request.get_json(silent=True) or {}
+    params = _trip(data)
+    first, last = _date(data, "date_from"), _date(data, "date_to")
+    if first < date.today():
+        fail("past")
+    jobs = plan_jobs(first, last, params["nights"], params["nights_to"], [x["kiwi"] for x in [params["origin"]] + params["nearby"]])
+    if not jobs:
+        fail("too_short", params["nights"])
+    if len(jobs) > MAX_JOBS:
+        fail("too_long", len(jobs), MAX_JOBS)
+    params.update(date_from=first.isoformat(), date_to=last.isoformat(), jobs=len(jobs))
+    search_id = db.create_search("%s – %s" % (params["origin"]["label"], params["dest"]["label"]), params, jobs)
     worker.wake.set()
     return jsonify(id=search_id), 201
+
+
+@app.post("/api/calendar")
+def calendar_prices():
+    """Ceny pre dva zobrazené mesiace. Kalendár sa pýta opakovane, kým niečo chýba."""
+    data = request.get_json(silent=True) or {}
+    first, last = _date(data, "from"), _date(data, "to")
+    if not 0 <= (last - first).days <= 62:
+        fail("bad_request")
+    return jsonify(calendar.view(_trip(data), first, last))
 
 
 def _search_or_404(search_id):
@@ -282,7 +304,8 @@ def open_skyscanner(flight_id):
 @app.post("/api/flights/<int:flight_id>/verify")
 def verify(flight_id):
     flight, row = _flight_or_404(flight_id)
-    url = _sky_url(row["params"], flight)
+    direct = bool((request.get_json(silent=True) or {}).get("direct"))  # overuje sa len najlacnejší priamy let
+    url = _sky_url(dict(row["params"], kinds="direct") if direct else row["params"], flight)
     if not url:
         fail("no_airport")
     if verifier is None:
@@ -290,7 +313,10 @@ def verify(flight_id):
     where = [flight[k] for k in ("search_id", "dep", "ret", "origin")]
 
     def save(flights, partial):
-        db.save_flights(*where, "skyscanner", flights, partial=partial, lowest=min((f["price"] for f in flights if kiwi.usual(f)), default=None))
+        # Ak v prehľade priamy let nie je, skôr overený priamy ostane.
+        only = "direct" if direct else None if any(kiwi.is_direct(f) for f in flights) else "via"
+        db.save_flights(*where, "skyscanner", flights, partial=partial, only=only,
+                        lowest=None if direct else min((f["price"] for f in flights if kiwi.usual(f)), default=None))
     verifier.add(("search",) + tuple(where), flight["dep"], flight["ret"], url, save)
     return jsonify(mode="window")
 

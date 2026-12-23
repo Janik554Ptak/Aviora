@@ -10,6 +10,7 @@ import time
 from collections import deque
 from datetime import date, datetime, timedelta
 
+import kiwi
 import places
 
 READ_PAGE = r"""
@@ -52,10 +53,10 @@ def build_url(params, dep, ret, origin_airport=None, dest_airport=None):
         origin, dest, short(dep), short(ret), params["adults"], params["cabin"])
     if ages:
         url += "&childrenv2=" + "%7C".join(ages)
-    if params.get("max_stops") == 0:
-        url += "&stops=!oneStop,!twoPlusStops"
-    elif params.get("max_stops") == 1:
-        url += "&stops=!twoPlusStops"
+    kind = kiwi.kinds(params)
+    hidden = ["oneStop", "twoPlusStops"] if kind == "direct" else (["direct"] if kind == "via" else []) + (["twoPlusStops"] if params.get("max_stops") == 1 else [])
+    if hidden:
+        url += "&stops=" + ",".join("!" + h for h in hidden)
     return url
 
 

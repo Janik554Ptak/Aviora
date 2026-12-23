@@ -47,11 +47,17 @@ CREATE TABLE IF NOT EXISTS favorite_prices (
   id INTEGER PRIMARY KEY, favorite_id INTEGER NOT NULL REFERENCES favorites(id) ON DELETE CASCADE,
   at TEXT NOT NULL, source TEXT NOT NULL, price REAL, lowest REAL, lowest_flight TEXT
 );
+CREATE TABLE IF NOT EXISTS day_prices (
+  key TEXT NOT NULL, dep TEXT NOT NULL, price REAL, exact INTEGER NOT NULL, at TEXT NOT NULL, PRIMARY KEY (key, dep)
+);
 """
 
 FLIGHT_COLS = ("airlines", "out_from", "out_to", "out_dep", "out_arr", "out_min", "out_stops", "out_via", "out_airlines",
                "in_from", "in_to", "in_dep", "in_arr", "in_min", "in_stops", "in_via", "in_airlines",
                "cabin_bags", "checked_bags", "url")
+
+
+VIA = "(COALESCE(out_stops, 1) + COALESCE(in_stops, 1) > 0)"  # let s prestupom, alebo ručne zapísaná cena
 
 
 def now():
@@ -193,16 +199,16 @@ def get_status(search_id):
     return row["status"] if row else None
 
 
-def next_job(search_id):
-    """Najprv rýchly prechod, potom presné ceny od najsľubnejších termínov."""
+def next_jobs(search_id, count):
+    """Najprv rýchly prechod, potom presné ceny od najsľubnejších termínov. Tieto dve časti sa nemiešajú."""
     with connect() as con:
-        row = con.execute("""
+        rows = con.execute("""
             SELECT j.* FROM jobs j
             LEFT JOIN (SELECT dep, MIN(price) AS low FROM flights WHERE search_id = :id AND source = 'kiwi' GROUP BY dep) f ON f.dep = j.dep
             WHERE j.search_id = :id AND j.status = 'pending'
             ORDER BY j.rough DESC, CASE WHEN EXISTS (SELECT 1 FROM jobs r WHERE r.search_id = :id AND r.rough) AND NOT j.rough THEN COALESCE(f.low, 1e9) END, j.dep, j.ret, j.origin
-            LIMIT 1""", {"id": search_id}).fetchone()
-    return dict(row) if row else None
+            LIMIT :count""", {"id": search_id, "count": count}).fetchall()
+    return [dict(r) for r in rows if r["rough"] == rows[0]["rough"]]
 
 
 def reset_jobs(search_id, statuses, with_rough=True):
@@ -237,13 +243,14 @@ def _insert_flights(con, search_id, dep, source, flights, manual, partial, at):
          for f in flights])
 
 
-def save_flights(search_id, dep, ret, origin, source, flights, manual=False, partial=False, lowest=None):
-    """Nahradí lety zdroja pre presný termín a miesto odletu, najnižšiu cenu pripíše do vývoja."""
+def save_flights(search_id, dep, ret, origin, source, flights, manual=False, partial=False, lowest=None, only=None):
+    """Nahradí lety zdroja pre presný termín a miesto odletu, najnižšiu cenu pripíše do vývoja. only = direct alebo via nahradí len taký druh."""
     at = now()
     with connect(write=True) as con:
         if con.execute("SELECT 1 FROM searches WHERE id = ?", (search_id,)).fetchone() is None:
             return
-        con.execute("DELETE FROM flights WHERE search_id = ? AND dep = ? AND ret = ? AND origin = ? AND source = ?", (search_id, dep, ret, origin, source))
+        con.execute("DELETE FROM flights WHERE search_id = ? AND dep = ? AND ret = ? AND origin = ? AND source = ?" + {None: "", "direct": " AND NOT " + VIA, "via": " AND " + VIA}[only],
+                    (search_id, dep, ret, origin, source))
         _insert_flights(con, search_id, dep, source, [dict(f, ret=ret, origin=origin) for f in flights], manual, partial, at)
         if lowest is not None:
             con.execute("INSERT INTO price_history (search_id, dep, ret, origin, source, price, at) VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -264,13 +271,30 @@ def delete_search(search_id):
 
 
 def price_pairs():
-    """Najnižšia cena Kiwi a Skyscannera pre tie isté dni, z nich sa počíta zvyčajný rozdiel."""
+    """Najnižšia cena Kiwi a Skyscannera pre tie isté dni a rovnaký druh letu, z nich sa počíta zvyčajný rozdiel."""
     with connect() as con:
         return con.execute("""
             SELECT s.low AS sky, k.low AS kiwi FROM
-              (SELECT search_id, dep, ret, origin, MIN(price) AS low FROM flights WHERE source = 'skyscanner' GROUP BY 1, 2, 3, 4) s JOIN
-              (SELECT search_id, dep, ret, origin, MIN(price) AS low FROM flights WHERE source = 'kiwi'
-                 AND (out_to = in_from OR out_to IS NULL) GROUP BY 1, 2, 3, 4) k USING (search_id, dep, ret, origin)""").fetchall()
+              (SELECT search_id, dep, ret, origin, {via} AS via, MIN(price) AS low FROM flights WHERE source = 'skyscanner' AND NOT manual GROUP BY 1, 2, 3, 4, 5) s JOIN
+              (SELECT search_id, dep, ret, origin, {via} AS via, MIN(price) AS low FROM flights WHERE source = 'kiwi'
+                 AND (out_to = in_from OR out_to IS NULL) GROUP BY 1, 2, 3, 4, 5) k USING (search_id, dep, ret, origin, via)""".replace("{via}", VIA)).fetchall()
+
+
+# ---------- ceny v kalendári ----------
+def day_prices(key, first, last, newer_than):
+    with connect() as con:
+        return {r["dep"]: {"price": r["price"], "exact": r["exact"]} for r in con.execute(
+            "SELECT * FROM day_prices WHERE key = ? AND dep BETWEEN ? AND ? AND at > ?", (key, first, last, newer_than))}
+
+
+def save_day_prices(key, prices, exact):
+    """Rýchly odhad neprepíše čerstvú presnú cenu."""
+    fresh = (datetime.now() - timedelta(hours=48)).isoformat()
+    with connect(write=True) as con:
+        con.execute("DELETE FROM day_prices WHERE at < ?", ((datetime.now() - timedelta(days=5)).isoformat(),))
+        con.executemany("""INSERT INTO day_prices VALUES (?, ?, ?, ?, ?) ON CONFLICT (key, dep) DO UPDATE
+                           SET price = excluded.price, exact = excluded.exact, at = excluded.at WHERE excluded.exact OR NOT day_prices.exact OR day_prices.at < ?""",
+                        [(key, dep, price, int(exact), now(), fresh) for dep, price in prices.items()])
 
 
 # ---------- nastavenia ----------
