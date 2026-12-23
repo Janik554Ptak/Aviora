@@ -1,5 +1,7 @@
 /* Miesta odletu a príletu: našepkávač a ďalšie miesta odletu. */
 const plainText = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+let nearYou = [];  // letiská v okolí človeka, ponúknu sa v prázdnom poli „Odkiaľ“
+const loadNear = () => api('/near').then(found => { nearYou = found; }, () => {});
 const commits = {};  // potvrdenie rozpísaného miesta pred odoslaním
 
 function setupPlace(key) {
@@ -17,7 +19,7 @@ function setupPlace(key) {
     const mine = ++seq;
     typed = input.value;
     const empty = !typed.trim();
-    const found = empty && key !== 'dest' ? [] : await api(`/places?for=${key === 'dest' ? 'dest' : 'origin'}&q=${encodeURIComponent(typed)}`).catch(() => []);
+    const found = empty && key !== 'dest' ? (key === 'origin' ? nearYou : []) : await api(`/places?for=${key === 'dest' ? 'dest' : 'origin'}&q=${encodeURIComponent(typed)}`).catch(() => []);
     if (mine !== seq) return;
     items = key === 'extra' ? found.filter(p => p.type === 'airport' || p.type === 'city') : found;
     if (document.activeElement !== input) return;
@@ -28,7 +30,7 @@ function setupPlace(key) {
       input.setSelectionRange(typed.length, best.length);
     }
     list.replaceChildren(...items.map(p => el('li', { role: 'option', class: p.child ? 'child' : null, onmousedown: e => { e.preventDefault(); pick(p); } },
-      el('span', {}, p.label), el('small', {}, p.detail))));
+      el('span', {}, p.label), el('small', {}, p.km ? `${p.detail} · ${p.km} km` : p.detail))));
     if (!items.length && typed.trim()) list.replaceChildren(el('li', { class: 'nothing', 'aria-disabled': 'true' }, t('place_none')));
     active = items.length && !empty ? 0 : -1;
     mark();
@@ -70,7 +72,7 @@ function renderNearby() {
   const on = new Set(form.nearby.map(p => p.kiwi)), full = 1 + on.size >= SETTINGS.max_origins;
   $('nearby').hidden = !form.origin;
   $('add-place').hidden = full;
-  $('origins-note').textContent = full ? t('origins_max', SETTINGS.max_origins) : '';
+  $('origins-note').textContent = full ? t('origins_max', SETTINGS.max_origins) : form.around.some(p => p.you) ? t('near_note') : '';
   choices($('nearby-list'), form.around.map(p => [p.kiwi, [p.label, p.km ? el('small', {}, `${p.km} km`) : null].filter(Boolean)]), on, code => {
     form.nearby = on.has(code) ? form.nearby.filter(p => p.kiwi !== code) : [...form.nearby, form.around.find(p => p.kiwi === code)];
     renderNearby(); renderEstimate();
