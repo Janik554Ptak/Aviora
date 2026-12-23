@@ -43,7 +43,9 @@ class Calendar(AppTest):
         plan, _, task = cal._next()  # jedna požiadavka prvého mesiaca ešte beží
         self.assertEqual(task, ("quick", first, first + timedelta(6)))
         later = first + timedelta(100)
+        self.assertFalse(cal._left(plan))
         cal.view(p, later, later + timedelta(20))
+        self.assertTrue(cal._left(plan))  # čakajúca požiadavka starého mesiaca uvoľní miesto
         self.assertEqual(cal._next()[2], ("quick", later, later + timedelta(6)))
         three = ("quick", later, later + timedelta(2))
         self.assertFalse(cal._known(cal.plan, *three))
@@ -52,8 +54,6 @@ class Calendar(AppTest):
         self.assertFalse(cal._known(cal.plan, "exact", later, later))
         while cal.tasks[0][0] == "quick":
             cal.tasks.popleft()
-        self.assertIsNone(cal._next())  # presné ceny idú po jednej
-        cal.busy = 0
         self.assertEqual(cal._next()[2][0], "exact")
 
     def test_calendar_tries_again_after_failure(self):
