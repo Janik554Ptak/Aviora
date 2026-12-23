@@ -530,7 +530,7 @@
   "ac_logout_all": "Mag-sign out sa lahat",
   "ac_wipe": "Alisin din ang mga paghahanap at paborito ko sa computer na ito",
   "ac_delete": "Burahin ang account",
-  "ac_delete_text": "Mabubura ang account at lahat ng naka-save dito. Hindi na ito maibabalik. Mananatili ang nasa computer na ito.",
+  "ac_delete_text": "Mabubura ang account at lahat ng naka-save dito. Hindi na ito maibabalik.",
   "ac_deleted": "Nabura na ang account.",
   "ac_page_ok": "Tapos na. Puwede mong isara ang pahinang ito at bumalik sa Aviora.",
   "ac_page_bad": "Hindi ito gumana. Bumalik sa Aviora at subukan ulit.",
