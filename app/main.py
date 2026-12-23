@@ -111,20 +111,24 @@ def window(favorites):
 
 
 def tell_news(server, frame):
-    """Kým je okno skryté pri hodinách, Windows oznámi obľúbené lety, ktoré zlacneli."""
+    """Kým okno nie je vidieť, Windows oznámi dokončené hľadanie a obľúbené lety, ktoré zlacneli."""
     from currencies import rates
     from languages import texts
-    seen, first = {}, True
+    seen, first, states = {}, True, db.statuses()
     while True:
         try:
-            now = server.settings()
-            found = system.news([server.favorite_view(f, {}) for f in db.list_favorites()], seen, texts.load(now["lang"]), lambda euros: rates.money(euros, now["currency"]))
+            now, before, states = server.settings(), states, db.statuses()
+            words, money = texts.load(now["lang"]), lambda euros: rates.money(euros, now["currency"])
+            done = system.finished(before, states, server.search_list, words, money)
+            if done and frame.away():
+                frame.notify("Aviora", done[1], lambda address=done[0]: frame.show(address))
+            found = system.news([server.favorite_view(f, {}) for f in db.list_favorites()], seen, words, money)
             if found and not first and frame.hidden and now["background"] == "on":
-                frame.notify(*found, frame.favorites)
+                frame.notify(*found, lambda: frame.show("oblubene"))
             first = False
         except Exception:  # nabudúce to skúsi znova
             logging.exception("Obľúbené sa nedali skontrolovať")
-        time.sleep(5)
+        time.sleep(3)
 
 
 def background():
