@@ -26,6 +26,7 @@ BAGS = {"cabin": "hand_bags", "checked": "hold_bags"}
 EMPTY_WAITS = (3, 7)   # Kiwi občas na pár sekúnd vracia prázdne odpovede, preto sa „bez letu“ ešte dvakrát overí
 EMPTY_LATER = 8        # hľadanie prázdny termín overí až na konci, najskôr po toľkých sekundách
 RETRY_WAITS = (4, 12)  # sekundy pred ďalším pokusom po chybe
+LEAVE = 2              # toľko sekúnd majú začaté požiadavky na dokončenie, keď hľadanie niekto zastaví alebo predbehne
 RECHECK_HOURS = 12     # ako často sa pri zapnutej appke samy skontrolujú obľúbené
 SPEED = {"economy": 2.4, "premiumeconomy": 3, "business": 3, "first": 3}  # sekundy na termín po minutí zásoby, spresní sa meraním
 CABINS = {"economy": "M", "premiumeconomy": "W", "business": "C", "first": "F"}
@@ -54,9 +55,11 @@ class Gate:
 
     def __enter__(self):
         with self.free:
-            while self.inside >= AT_ONCE or self.left() < 1 + getattr(how, "reserve", 0):
+            while True:
                 if getattr(how, "stopped", bool)():
                     raise Stopped
+                if self.inside < AT_ONCE and self.left() >= 1 + getattr(how, "reserve", 0):
+                    break
                 self.free.wait(.2)
             self.inside += 1
             self.stock -= 1
@@ -272,7 +275,7 @@ def fetch_all(params, origin, dep, ret, start=None, pages=PAGES, direct=lambda: 
     for _ in range(pages):
         try:
             answer = _patiently(lambda: search(params, origin, dep, ret, **({"price_from": price} if price else {})))
-        except (KiwiError, Stopped):
+        except KiwiError:
             if not found:
                 raise
             break  # čo sa už našlo, sa nezahodí
@@ -383,7 +386,8 @@ class Worker(threading.Thread):
         direct = DirectDays(params)
         failed_in_row, last, width, count, started, running = 0, None, AT_ONCE, 0, time.time(), {}
         key = lambda job: (job["dep"], job["ret"], job["origin"], job["rough"])
-        with ThreadPoolExecutor(AT_ONCE) as pool:
+        pool, left = ThreadPoolExecutor(AT_ONCE), None  # left: kedy prestalo pribúdať
+        try:
             if not places_search(params):
                 self.preview(search_id, params, pool)
             while True:
@@ -392,12 +396,16 @@ class Worker(threading.Thread):
                     jobs = [j for j in db.next_jobs(search_id, width + len(running), params["stay"] if params.get("flex") else None) if key(j) not in running.values()]
                     for job in jobs[:max(0, width - len(running))]:
                         running[pool.submit(self.do, params, job, direct)] = key(job)
-                if not running:
+                elif left is None:
+                    left = time.time()
+                if not running or left is not None and time.time() - left > LEAVE:
                     break
-                for done in wait(running, return_when=FIRST_COMPLETED).done:
+                for done in wait(running, timeout=.5, return_when=FIRST_COMPLETED).done:
                     del running[done]
                     error, count = done.result(), count + 1
                     failed_in_row, last, width = (failed_in_row + 1, error, 1) if error else (0, last, AT_ONCE)
+        finally:
+            pool.shutdown(wait=False, cancel_futures=True)  # na zaseknutú odpoveď ďalšie hľadanie nečaká, uloží sa, keď príde
         if failed_in_row >= 4:
             db.set_status(search_id, "error", str(last), only_from=("running",))
         else:
@@ -421,7 +429,9 @@ class Worker(threading.Thread):
                 return  # odhad nie je nutný, presné ceny prídu aj tak
             db.save_preview(search_id, with_days(params, [f for f in flights if (f.get("in_dep") or f["out_dep"])[:10] <= params["date_to"]]))
         weeks = [days[0] + timedelta(i) for i in range(0, (days[-1] - days[0]).days + 1, WEEK)]
-        list(pool.map(load, [w for w in weeks if any(w <= d < w + timedelta(WEEK) for d in days)]))
+        loading = [pool.submit(load, w) for w in weeks if any(w <= d < w + timedelta(WEEK) for d in days)]
+        while db.get_status(search_id) == "running" and wait(loading, timeout=.5).not_done:
+            pass
 
     def do(self, params, job, direct):
         """Načíta a uloží jeden termín. Vráti chybu, ak sa to nepodarilo."""
