@@ -484,13 +484,14 @@ def delete_search(search_id):
 
 
 def price_pairs():
-    """Najnižšia cena Kiwi a Skyscannera pre tie isté dni a rovnaký druh letu, z nich sa počíta zvyčajný rozdiel."""
+    """Najnižšia cena Kiwi a Skyscannera pre tie isté dni a rovnaký druh letu, z nich sa počíta zvyčajný rozdiel. Hľadania s batožinou majú rozdiel iný."""
     with connect() as con:
         return con.execute("""
             SELECT s.low AS sky, k.low AS kiwi, s.airlines FROM
               (SELECT search_id, dep, ret, origin, {via} AS via, MIN(price) AS low, airlines FROM flights WHERE source = 'skyscanner' AND NOT manual GROUP BY 1, 2, 3, 4, 5) s JOIN
               (SELECT search_id, dep, ret, origin, {via} AS via, MIN(price) AS low FROM flights WHERE source = 'kiwi'
-                 AND (out_to = in_from OR out_to IS NULL) GROUP BY 1, 2, 3, 4, 5) k USING (search_id, dep, ret, origin, via)""".replace("{via}", VIA)).fetchall()
+                 AND (out_to = in_from OR out_to IS NULL) GROUP BY 1, 2, 3, 4, 5) k USING (search_id, dep, ret, origin, via)
+              WHERE search_id NOT IN (SELECT id FROM searches WHERE json_array_length(params, '$.bags') > 0)""".replace("{via}", VIA)).fetchall()
 
 
 # ---------- ceny v kalendári ----------
