@@ -1,4 +1,4 @@
-﻿"""Postaví Aviora-Setup.exe.
+"""Postaví Aviora-Setup.exe.
 
 python postav.py <cesta k ISCC.exe z Inno Setup> <pracovný priečinok> <kam uložiť Aviora-Setup.exe>
 Treba Python 3.13 s balíkmi z requirements.txt a s PyInstallerom."""
@@ -6,8 +6,10 @@ import os
 import subprocess
 import sys
 
-VERSION = "1.0.0"
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+from version import VERSION  # noqa: E402
+
 iscc, work, output = (os.path.abspath(p) for p in sys.argv[1:4])
 
 subprocess.run([sys.executable, "-m", "PyInstaller", os.path.join(HERE, "aviora.spec"), "--noconfirm", "--log-level", "WARN",

@@ -49,7 +49,7 @@ def window(favorites):
         import webview
         import webview.platforms.winforms as winforms
         if not winforms.is_chromium:
-            raise RuntimeError("Vo Windows chýba Microsoft Edge WebView2 Runtime. Stiahni ho zo stránky Microsoftu a spusti Aviora znova.\n\n"
+            raise RuntimeError("Vo Windows chýba Microsoft Edge WebView2 Runtime. Stiahni ho z developer.microsoft.com/microsoft-edge/webview2 a spusti Aviora znova.\n\n"
                                "Microsoft Edge WebView2 Runtime is missing.")
         import server
         from window import SIZE, SMALLEST, Frame

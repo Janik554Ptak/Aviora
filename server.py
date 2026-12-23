@@ -19,6 +19,7 @@ import dayprices
 import kiwi
 import places
 import skyscanner
+from version import VERSION
 
 MAX_ID = 2147483647
 MAX_JOBS = 800    # požiadaviek na Kiwi v jednom hľadaní, asi pol hodiny
@@ -120,7 +121,7 @@ def index():
         page = f.read()
     now = settings()
     page = page.replace('<html lang="sk" data-theme="system">', '<html lang="%s" data-theme="%s" data-window="%s">' % (now["lang"], now["theme"], now["window"] if verifier else "browser"))
-    values = dict(now, key=KEY, desktop=verifier is not None, speed=kiwi.speed(), max_jobs=MAX_JOBS, max_origins=MAX_ORIGINS,
+    values = dict(now, key=KEY, desktop=verifier is not None, speed=kiwi.speed(), version=VERSION, max_jobs=MAX_JOBS, max_origins=MAX_ORIGINS,
                   countries={e[2]: len(places.countries({"kiwi": e[2]}, {"type": "airport", "kiwi": "VIE"})) for e in places.ANYWHERE})
     return page.replace("/*SETTINGS*/{}", app.json.dumps(values).replace("<", "\\u003c"))
 

@@ -66,6 +66,7 @@ function renderSettings() {
   choices($('s-sound'), [...Object.keys(SOUNDS), 'none'].map(k => [k, t('snd_' + k)]), SETTINGS.sound, v => { change({ sound: v }); playSound(v); });
   $('set-background').hidden = $('set-forget').hidden = !SETTINGS.desktop;
   choices($('s-background'), ['off', 'on'].map(k => [k, t('bg_' + k)]), SETTINGS.background, v => change({ background: v }));
+  $('version').textContent = t('version', SETTINGS.version);
   $('s-volume').value = SETTINGS.volume;
   $('s-volume-text').textContent = SETTINGS.volume + ' %';
 }
