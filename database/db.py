@@ -13,7 +13,8 @@ DATA_DIR = os.environ.get("LETENKY_DATA") or (os.path.join(os.environ["LOCALAPPD
 _write_lock = threading.RLock()
 
 # jobs: jedna požiadavka na Kiwi. ret_to je vyplnené len pri rýchlom prechode (rough), ktorý berie viac návratov naraz.
-# Pri hľadaní „Kamkoľvek“ je v origin krajina príletu a dep a ret sú hranice celého obdobia. Cesta iba tam má ret rovnaké ako dep.
+# Pri hľadaní „Kamkoľvek“ (rough 2) je v origin krajina príletu a dep a ret sú hranice celého obdobia. Cesta iba tam má ret rovnaké ako dep.
+# Pri presných dátumoch zisťuje rough 3 ceny okolitých dní, tie sú v tabuľke around. Prázdna cena znamená, že v tie dni nič neletí.
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS searches (
   id INTEGER PRIMARY KEY, name TEXT NOT NULL, params TEXT NOT NULL,
@@ -53,6 +54,10 @@ CREATE TABLE IF NOT EXISTS favorite_prices (
 );
 CREATE TABLE IF NOT EXISTS day_prices (
   key TEXT NOT NULL, dep TEXT NOT NULL, price REAL, exact INTEGER NOT NULL, at TEXT NOT NULL, PRIMARY KEY (key, dep)
+);
+CREATE TABLE IF NOT EXISTS around (
+  search_id INTEGER NOT NULL REFERENCES searches(id) ON DELETE CASCADE,
+  dep TEXT NOT NULL, ret TEXT NOT NULL, price REAL, PRIMARY KEY (search_id, dep, ret)
 );
 """
 
@@ -132,7 +137,7 @@ def _search_row(row):
 COUNTS = """(SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id) AS total,
             (SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id AND j.status NOT IN ('pending', 'again')) AS done,
             (SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id AND j.status = 'error') AS failed,
-            (SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id AND j.rough AND j.status = 'pending') AS rough_left"""
+            (SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id AND j.rough IN (1, 2) AND j.status = 'pending') AS rough_left"""
 
 
 def list_searches():
@@ -157,7 +162,7 @@ def get_search(search_id):
         out["days"] = [dict(r) for r in con.execute("""
             SELECT dep, MIN(ret) AS ret, MAX(fetched_at) AS fetched_at,
                    CASE WHEN SUM(status = 'ok') THEN 'ok' WHEN SUM(status IN ('pending', 'again')) THEN 'pending' WHEN SUM(status = 'empty') THEN 'empty' WHEN SUM(status = 'past') THEN 'past' ELSE 'error' END AS status
-            FROM jobs WHERE search_id = ? GROUP BY dep ORDER BY dep""", (search_id,))]
+            FROM jobs WHERE search_id = ? AND rough != 3 GROUP BY dep ORDER BY dep""", (search_id,))]
     return out
 
 
@@ -196,15 +201,22 @@ def get_status(search_id):
     return row["status"] if row else None
 
 
-def next_jobs(search_id, count):
-    """Najprv rýchly prechod, potom presné ceny od najsľubnejších termínov a nakoniec overenie prázdnych (again). Časti sa nemiešajú."""
+def statuses():
+    with connect() as con:
+        return {r["id"]: r["status"] for r in con.execute("SELECT id, status FROM searches")}
+
+
+def next_jobs(search_id, count, stay=None):
+    """Najprv rýchly prechod, potom presné ceny od najsľubnejších termínov, okolité dni a nakoniec overenie prázdnych (again). Časti sa nemiešajú.
+
+    stay: táto dĺžka pobytu má prednosť pred ostatnými."""
     with connect() as con:
         rows = con.execute("""
             SELECT j.* FROM jobs j
             LEFT JOIN (SELECT dep, MIN(price) AS low FROM flights WHERE search_id = :id AND source = 'kiwi' GROUP BY dep) f ON f.dep = j.dep
             WHERE j.search_id = :id AND j.status IN ('pending', 'again')
-            ORDER BY j.status = 'again', j.rough DESC, CASE WHEN NOT j.rough THEN COALESCE(f.low, 1e9) END, j.dep, j.ret, j.rowid
-            LIMIT :count""", {"id": search_id, "count": count}).fetchall()
+            ORDER BY j.status = 'again', CASE j.rough WHEN 3 THEN -1 ELSE j.rough END DESC, :stay IS NOT NULL AND julianday(j.ret) - julianday(j.dep) != :stay, CASE WHEN NOT j.rough THEN COALESCE(f.low, 1e9) END, j.dep, j.ret, j.rowid
+            LIMIT :count""", {"id": search_id, "count": count, "stay": stay}).fetchall()
     part = lambda r: (r["rough"], r["status"] == "again")
     return [dict(r) for r in rows if part(r) == part(rows[0])]
 
@@ -243,7 +255,7 @@ def reuse(search_id, older, newer_than):
 def skip_past(search_id):
     """Dni, ktoré už prešli, Kiwi odmieta. Pri hľadaní „Kamkoľvek“ je dep iba začiatok obdobia, to sa posunie pri načítaní."""
     with connect(write=True) as con:
-        con.execute("UPDATE jobs SET status = 'past' WHERE search_id = ? AND status = 'pending' AND dep <= ? AND rough < 2", (search_id, today()))
+        con.execute("UPDATE jobs SET status = 'past' WHERE search_id = ? AND status = 'pending' AND dep <= ? AND rough != 2", (search_id, today()))
 
 
 def reset_jobs(search_id, statuses, with_rough=True):
@@ -311,6 +323,41 @@ def save_preview(search_id, flights):
     days = set(days_without_price(search_id))
     with connect(write=True) as con:
         _insert_flights(con, search_id, "kiwi", [f for f in flights if f["dep"] in days], rough=True)
+
+
+def add_flights(search_id, dep, ret, origin, flights):
+    """Ďalšie lety k termínu, ktorý už lety má."""
+    with connect(write=True) as con:
+        if con.execute("SELECT 1 FROM searches WHERE id = ?", (search_id,)).fetchone():
+            _insert_flights(con, search_id, "kiwi", [dict(f, dep=dep, ret=ret, origin=origin) for f in flights])
+
+
+def set_more(search_id, origin, price):
+    """Od akej ceny pokračuje načítanie ďalších letov z miesta odletu. None: ďalšie už nie sú."""
+    with connect(write=True) as con:
+        row = con.execute("SELECT params FROM searches WHERE id = ?", (search_id,)).fetchone()
+        if row:
+            params = json.loads(row["params"])
+            params["more"] = dict(params.get("more") or {}, **{origin: price})
+            con.execute("UPDATE searches SET params = ? WHERE id = ?", (json.dumps(params, ensure_ascii=False), search_id))
+
+
+def save_around(search_id, dep, prices):
+    """prices: deň návratu -> najnižšia cena"""
+    with connect(write=True) as con:
+        if con.execute("SELECT 1 FROM searches WHERE id = ?", (search_id,)).fetchone():
+            con.execute("DELETE FROM around WHERE search_id = ? AND dep = ?", (search_id, dep))
+            con.executemany("INSERT INTO around VALUES (?, ?, ?, ?)", [(search_id, dep, ret, price) for ret, price in prices.items()])
+
+
+def has_around(search_id, dep):
+    with connect() as con:
+        return con.execute("SELECT 1 FROM around WHERE search_id = ? AND dep = ? LIMIT 1", (search_id, dep)).fetchone() is not None
+
+
+def get_around(search_id):
+    with connect() as con:
+        return [dict(r) for r in con.execute("SELECT dep, ret, price FROM around WHERE search_id = ? ORDER BY dep, ret", (search_id,))]
 
 
 def save_places(search_id, airports, flights):
