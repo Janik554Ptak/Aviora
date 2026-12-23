@@ -10,6 +10,7 @@ You pick a place, a period and how many nights you want to stay. Aviora checks e
 - **Flexible dates** – choose whole months or an exact period, a fixed stay (also ±1 or ±3 nights) or a range of nights, and only the weekdays you can leave on
 - **Exact dates** – all flights on the chosen days and the prices up to 3 days earlier and later
 - **Price with baggage** – cabin or checked baggage can be included already when searching
+- **Travel to the airport** – tick it, choose your town and Aviora adds a bus or train there and back, so airports are compared by the whole price
 - **Airports near you** – suggested by the approximate place of your internet connection, can be turned off
 - **Up to 3 departure places** – compares them side by side, for example Vienna, Budapest and London
 - **Anywhere** – no destination in mind? It finds the cheapest places in Europe or in the whole world
@@ -17,7 +18,7 @@ You pick a place, a period and how many nights you want to stay. Aviora checks e
 - **Coloured price calendar** – green days are cheap, red days are expensive
 - **Three views** – simple cards, a sortable table with filters, and charts of price by day, length of stay, travel time and airline
 - **Price check on Skyscanner** – opens the flight on Skyscanner and saves the price shown there
-- **Watch a whole route** – set your price and Aviora checks the entire period twice a day, then tells you when something drops to it
+- **Watch a whole route** – set your price and Aviora checks the entire period twice a day, then tells you when something drops to it and checks it on Skyscanner
 - **Compare flights** – put 2 or 3 flights side by side, the best value in each row is highlighted
 - **Favourites** – saves a flight, keeps its price history and can watch it in the background
 - **Keeps running next to the clock** – closing the window only hides it, one click brings you back where you left off, and Windows tells you when a search is finished
@@ -32,6 +33,8 @@ You pick a place, a period and how many nights you want to stay. Aviora checks e
 3. Whole weeks are estimated first, so you see prices within seconds. The exact prices follow, starting with the cheapest days. Prices from the last 24 hours are reused.
 4. Everything is stored in a local SQLite database, so results appear while the search is still running and stay there after you close the app.
 5. Kiwi prices are estimates. **Verify** loads the same flight on Skyscanner in a separate window and reads the price from the page. Up to three flights are checked at once.
+
+With travel to the airport, connections that fit the flight times come from FlixBus and RegioJet. They are looked up exactly for the cheapest flights and for a flight you open. For the others the price is estimated from them and marked "about". Where no connection fits, fuel for a car is used.
 
 Prices are stored in euros. Other currencies are converted with the daily rates of the European Central Bank.
 
@@ -101,6 +104,9 @@ places/            search for countries, cities and airports
   location.py      your approximate place, to suggest airports near you
   names.json       names of cities and countries in other languages
 
+transport/         buses, trains and driving distance to the airport
+  rides.py
+
 languages/         texts of the app, one JSON file for each language
 currencies/        exchange rates of the European Central Bank
 
@@ -135,6 +141,7 @@ Comments in the code are in Slovak.
 There is no account and no analytics. Searches, favourites and settings stay in `%LOCALAPPDATA%\Aviora`, or in the `data` folder when you run the app from source.
 The app connects to Kiwi.com for flights and airline logos, to Skyscanner when you verify a price or open a link, and to GitHub to look for a new version.
 To suggest airports near you, it asks [GeoJS](https://www.geojs.io) for the approximate place of your internet connection and saves it on your computer, rounded to about 10 km. You can turn this off in the settings.
+Only if you turn on travel to the airport, the town you typed, the airport and the day are sent to FlixBus and RegioJet, and the town and the airport to [OSRM](https://project-osrm.org) for the driving distance (map data © OpenStreetMap contributors).
 If you choose another currency than the euro, it also downloads the daily rates from the European Central Bank.
 
 ## Languages
@@ -147,4 +154,4 @@ To add a language, copy `languages/en.json`, save it under the code of the langu
 - Prices change all the time. Always check the final price on the seller's website before you buy.
 - If Skyscanner changes its page, the app may stop reading prices from it until it is updated.
 - The translations were not checked by native speakers. If you find a mistake, fix it in the file of that language.
-- Aviora is a personal project. It is not connected with Kiwi.com or Skyscanner.
+- Aviora is a personal project. It is not connected with Kiwi.com, Skyscanner, FlixBus or RegioJet.
