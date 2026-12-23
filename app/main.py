@@ -27,7 +27,8 @@ SHOW_ANYWAY = 25  # ak by stránka nenahlásila, že je hotová, okno sa ukáže
 
 
 def serve(port, server):
-    from werkzeug.serving import make_server
+    from werkzeug.serving import BaseWSGIServer, make_server
+    BaseWSGIServer.allow_reuse_address = False  # Windows by inak dovolil dva servery na jednom porte
     try:
         return make_server("127.0.0.1", port, server.app, threaded=True)
     except (OSError, SystemExit):  # port je obsadený, vyberie sa voľný
@@ -109,9 +110,14 @@ def window(favorites):
 def background():
     if system.running("window") or not system.claim("tray"):
         return
+    from currencies import rates
+    from languages import texts
     from server import server
     server.start()
-    system.tray(lambda: [server.favorite_view(f, {}) for f in db.list_favorites()], lambda: server.settings()["lang"])
+    if server.settings()["currency"] != "EUR":
+        rates.current()
+    system.tray(lambda: [server.favorite_view(f, {}) for f in db.list_favorites()], lambda: texts.load(server.settings()["lang"]),
+                lambda euros: rates.money(euros, server.settings()["currency"]))
 
 
 def dev():
