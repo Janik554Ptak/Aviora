@@ -267,7 +267,7 @@ class App(unittest.TestCase):
         self.assertNotIn("ret_dtime_from", str(Favorites.check(self, [[one(50, data["flights"][0]["dep"])], []]).call_args) if self.http.post("/api/favorites/%d/check" % fid, headers=self.head) else "")
         self.http.delete("/api/favorites/%d" % fid, headers=self.head)
         self.http.delete("/api/searches/%d" % sid, headers=self.head)
-        with mock.patch.object(kiwi, "_call", return_value=[]) as call:
+        with mock.patch.object(kiwi, "_call", return_value=[]) as call, mock.patch.object(kiwi.time, "sleep"):
             p = server._with_places({"params": params(oneway=True, days=[0, 6], nights=0, nights_to=0)})["params"]
             kiwi.quick(p, "VIE", first, first + timedelta(2))
             kiwi.search(p, "VIE", first.isoformat(), first.isoformat())
@@ -436,6 +436,22 @@ class App(unittest.TestCase):
             db.set_job({"search_id": sid, "dep": day(0), "ret": ret, "origin": "VIE", "rough": 0}, "ok")
         self.assertEqual(found(), {"price": 110, "exact": 1})
         self.http.delete("/api/searches/%d" % sid, headers=self.head)
+
+    def test_empty_answer_is_checked_again(self):
+        seg = lambda a, b: {"from": a, "to": b, "departureTime": "2027-05-01T10:00:00", "arrivalTime": "2027-05-01T12:00:00", "durationSeconds": 7200, "stops": 0, "route": [a, b], "segments": [{"carrier": "FR"}]}
+        item, p = {"price": 50, "outbound": seg("VIE", "NAP"), "inbound": seg("NAP", "VIE"), "bookingUrl": "javascript:alert(1)"}, params(dest=places.find("neapol")[0])
+        ask = lambda answers: (mock.patch.object(kiwi, "_call", side_effect=answers), mock.patch.object(kiwi.time, "sleep"))
+        for answers, found in (([[], [item]], 1), ([[], [], []], 0)):  # výpadok sa prekoná, naozaj prázdny deň ostane prázdny
+            call, sleep = ask(answers)
+            with call as c, sleep:
+                got = kiwi.search(p, "VIE", "2027-05-01", "2027-05-05")
+            self.assertEqual((len(got), c.call_count), (found, len(answers)))
+        never = params(dest=places.find("tokio")[0], kinds="direct")
+        for answers in ([[], [], []], [[]]):  # kde nič nelieta, tam sa druhýkrát nečaká
+            call, sleep = ask(answers)
+            with call as c, sleep:
+                self.assertEqual((kiwi.search(never, "KSC", "2027-05-01", "2027-05-05"), c.call_count), ([], len(answers)))
+        self.assertIsNone(kiwi.to_flight(item)["url"])  # odkaz smie viesť iba na https
 
     def test_return_to_other_airport_is_not_usual(self):
         self.assertFalse(kiwi.usual(flight(1, out_from="BTS", in_to="KSC")))

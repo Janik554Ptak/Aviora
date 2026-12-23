@@ -17,6 +17,7 @@ PAUSE = 0.4
 AT_ONCE = 3            # toľko požiadaviek naraz Kiwi v skúške zvládlo bez odmietnutia
 CALM_DOWN = 60         # po odmietnutí idú toľko sekúnd iba po jednej
 FULL = 15              # viac letov Kiwi v jednej odpovedi nepošle
+EMPTY_WAITS = (3, 7)   # Kiwi občas na pár sekúnd vracia prázdne odpovede, preto sa „bez letu“ ešte dvakrát overí
 RETRY_WAITS = (4, 12)  # sekundy pred ďalším pokusom po chybe
 RECHECK_HOURS = 12     # ako často sa pri zapnutej appke samy skontrolujú obľúbené
 SPEED = {"economy": 2.6, "premiumeconomy": 5, "business": 5, "first": 5}  # sekundy na požiadavku, spresní sa meraním
@@ -140,6 +141,22 @@ def _flights(args):
     return [to_flight(i) for i in _call(args) if i.get("price") and i.get("outbound") and (i.get("inbound") or not back)]
 
 
+_flies = {}  # trasa a druh letu -> či sa na nej už niečo našlo
+
+
+def _surely(args):
+    """Lety, pri prázdnej odpovedi po overení. Trasa, na ktorej sa nikdy nič nenašlo, sa znova neoveruje."""
+    key = tuple(args.get(k) for k in ("flyFrom", "flyTo", "cabinClass", "max_sector_stopovers", "exclude_airlines", "dtime_from")) + ("returnDate" in args or "nights_in_dst_from" in args,)
+    flights = _flights(args)
+    for wait in EMPTY_WAITS:
+        if flights or _flies.get(key) is False:
+            break
+        time.sleep(wait)
+        flights = _flights(args)
+    _flies[key] = bool(flights) or _flies.get(key, False)
+    return flights
+
+
 def quick(params, origin, first, last, dest=None):
     """Najlacnejšie lety pre niekoľko dní odletu naraz. Drahší deň v odpovedi môže chýbať."""
     args = dict(_common(params), flyFrom=origin, flyTo=dest or params["dest"]["kiwi"], departureDate=first.strftime("%d/%m/%Y"), departureDateTo=last.strftime("%d/%m/%Y"))
@@ -149,7 +166,7 @@ def quick(params, origin, first, last, dest=None):
         later = places.arrives_later(params["origin"], params["dest"])  # Kiwi počíta noci od príletu, appka dni od odletu
         args.update(nights_in_dst_from=max(0, params["nights"] - later), nights_in_dst_to=max(0, params["nights_to"] - later))
     stay = lambda f: (date.fromisoformat(f["in_dep"][:10]) - date.fromisoformat(f["out_dep"][:10])).days if f.get("in_dep") else 0
-    return [f for f in _flights(args) if params["nights"] <= stay(f) <= params["nights_to"] and not (kinds(params) == "via" and is_direct(f))]
+    return [f for f in _surely(args) if params["nights"] <= stay(f) <= params["nights_to"] and not (kinds(params) == "via" and is_direct(f))]
 
 
 def search(params, origin, dep, ret, ret_to=None, dest=None, **more):
@@ -159,7 +176,7 @@ def search(params, origin, dep, ret, ret_to=None, dest=None, **more):
         args["returnDate"] = _format(ret)
         if ret_to and ret_to != ret:
             args["returnDateTo"] = _format(ret_to)
-    return _flights(args)
+    return _surely(args)
 
 
 def _patiently(ask):
