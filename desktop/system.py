@@ -123,6 +123,20 @@ def news(favorites, seen, words, money):
     return words["tray_many" if len(lines) > 1 else "tray_one"], "\n".join(lines[:3] + ([words["tray_more"].replace("{0}", str(len(lines) - 3))] if len(lines) > 3 else []))
 
 
+def finished(before, after, searches, words, money):
+    """Hľadania, ktoré od poslednej kontroly dobehli: číslo posledného a text upozornenia. before a after: číslo hľadania -> stav."""
+    done = [i for i, state in after.items() if state in ("done", "error") and before.get(i, "queued") in ("queued", "running")]
+    if not done:
+        return None
+    lines = []
+    for s in searches():
+        if s["id"] in done:
+            key = "finished_error" if s["status"] == "error" else "finished_none" if s["best"] is None else "finished"
+            name = "%s – %s" % (s["params"]["origin"]["label"], s["params"]["dest"]["label"])
+            lines.append(words[key].replace("{0}", name).replace("{1}", money(s["best"]) if s["best"] is not None else ""))
+    return max(done), "\n".join(lines[:3])
+
+
 def icon(words, leaving, show, leave):
     """Ikona pri hodinách: klik appku otvorí, pravý klik ponúkne aj ukončenie. leaving je kľúč textu na ukončenie."""
     import System.Windows.Forms as forms
