@@ -530,7 +530,7 @@
   "ac_logout_all": "Odjavi se svugdje",
   "ac_wipe": "Ukloni moja pretraživanja i favorite i s ovog računala",
   "ac_delete": "Izbriši račun",
-  "ac_delete_text": "Račun i sve što je na njemu spremljeno bit će izbrisano. To se ne može poništiti. Ono što je na ovom računalu ostaje.",
+  "ac_delete_text": "Račun i sve što je na njemu spremljeno bit će izbrisano. To se ne može poništiti.",
   "ac_deleted": "Račun je izbrisan.",
   "ac_page_ok": "Gotovo. Možeš zatvoriti ovu stranicu i vratiti se u Avioru.",
   "ac_page_bad": "Nije uspjelo. Vrati se u Avioru i pokušaj ponovno.",
