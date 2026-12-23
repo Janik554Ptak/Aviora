@@ -1,2 +1,2 @@
 """Pred každou novou inštalačkou toto číslo zvýš. Zmena tohto súboru spustí vydanie na GitHube."""
-VERSION = "2.1.2"
+VERSION = "2.1.3"
