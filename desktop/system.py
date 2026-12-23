@@ -101,17 +101,11 @@ def message(text):
 
 
 # ---------- stráženie cien ----------
-WORDS = {
-    "sk": {"open": "Otvoriť Aviora", "quit": "Ukončiť stráženie", "tip": "Aviora stráži tvoje obľúbené lety", "less": "o %d € menej", "target": "pod tvojou cenou", "more": "a ďalšie: %d",
-           "title": ("Let zlacnel", "Lety zlacneli")},
-    "en": {"open": "Open Aviora", "quit": "Stop watching", "tip": "Aviora is watching your favourite flights", "less": "€%d less", "target": "under your price", "more": "and %d more",
-           "title": ("A flight is cheaper", "Flights are cheaper")},
-}
+def news(favorites, seen, words, money):
+    """Čo zlacnelo alebo kleslo pod nastavenú cenu od poslednej kontroly. seen si pamätá čas poslednej videnej kontroly.
 
-
-def news(favorites, seen, lang):
-    """Čo zlacnelo alebo kleslo pod nastavenú cenu od poslednej kontroly. seen si pamätá čas poslednej videnej kontroly."""
-    words, lines = WORDS[lang], []
+    words sú texty v zvolenom jazyku, money spraví zo sumy v eurách cenu v zvolenej mene."""
+    lines, english = [], words["locale"].startswith("en")
     for f in favorites:
         if f["past"] or f["status"] in ("queued", "running") or seen.get(f["id"]) == f["checked_at"]:
             continue
@@ -122,19 +116,17 @@ def news(favorites, seen, lang):
         now, old = f["current"]["value"], f["previous"]["value"]
         less, reached = round(old) - round(now), f["target"] is not None and now <= f["target"] < old
         if less > 0 or reached:
-            name = f["params"]["dest"]["label_en" if lang == "en" else "label"]
-            day = "%d. %d." % (int(f["dep"][8:]), int(f["dep"][5:7])) if lang == "sk" else "%d/%d" % (int(f["dep"][8:]), int(f["dep"][5:7]))
-            price = "%d €" % round(now) if lang == "sk" else "€%d" % round(now)
-            lines.append("%s, %s: %s, %s" % (name, day, price, words["target"] if reached else words["less"] % less))
+            day = ("%d/%d" if english else "%d. %d.") % (int(f["dep"][8:]), int(f["dep"][5:7]))
+            lines.append("%s, %s: %s, %s" % (f["params"]["dest"]["label"], day, money(now), words["tray_target"] if reached else words["tray_less"].replace("{0}", money(less))))
     if not lines:
         return None
-    return words["title"][len(lines) > 1], "\n".join(lines[:3] + ([words["more"] % (len(lines) - 3)] if len(lines) > 3 else []))
+    return words["tray_many" if len(lines) > 1 else "tray_one"], "\n".join(lines[:3] + ([words["tray_more"].replace("{0}", str(len(lines) - 3))] if len(lines) > 3 else []))
 
 
-def tray(favorites, lang):
+def tray(favorites, words, money):
     """Ikona pri hodinách. Beží, kým ju používateľ neukončí alebo neotvorí appku.
 
-    favorites a lang sú funkcie, ktoré vrátia aktuálne obľúbené a jazyk."""
+    favorites a words sú funkcie, ktoré vrátia aktuálne obľúbené a texty."""
     import clr
     clr.AddReference("System.Windows.Forms")
     clr.AddReference("System.Drawing")
@@ -143,12 +135,12 @@ def tray(favorites, lang):
     from System.Threading import ApartmentState, Thread, ThreadStart
 
     seen = {}
-    news(favorites(), seen, "sk")  # od tohto stavu sa hlásia zmeny
+    news(favorites(), seen, words(), money)  # od tohto stavu sa hlásia zmeny
 
     def run():
-        words = WORDS[lang()]
+        now = words()
         icon, menu, timer = forms.NotifyIcon(), forms.ContextMenuStrip(), forms.Timer()
-        icon.Icon, icon.Text, icon.Visible, icon.ContextMenuStrip = Icon(ICON), words["tip"], True, menu
+        icon.Icon, icon.Text, icon.Visible, icon.ContextMenuStrip = Icon(ICON), now["tray_tip"][:63], True, menu
 
         def leave(*args):
             icon.Visible = False
@@ -161,12 +153,12 @@ def tray(favorites, lang):
             if quit_now.is_set():
                 leave()
                 return
-            found = news(favorites(), seen, lang())
+            found = news(favorites(), seen, words(), money)
             if found:
                 icon.ShowBalloonTip(15000, found[0], found[1], getattr(forms.ToolTipIcon, "None"))
 
-        menu.Items.Add(words["open"]).Click += lambda *_: leave([])
-        menu.Items.Add(words["quit"]).Click += lambda *_: leave()
+        menu.Items.Add(now["tray_open"]).Click += lambda *_: leave([])
+        menu.Items.Add(now["tray_quit"]).Click += lambda *_: leave()
         icon.DoubleClick += lambda *_: leave([])
         icon.BalloonTipClicked += lambda *_: leave(["--favorites"])
         timer.Interval = 1500
