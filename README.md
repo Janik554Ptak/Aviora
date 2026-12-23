@@ -7,7 +7,7 @@ You pick a place, a period and how many nights you want to stay. Aviora checks e
 
 ## Features
 
-- **Your account** – sign in on another computer and your searches, favourites, watched routes and settings are there. You can also use Aviora without an account
+- **Your account** – sign in on another computer and your searches, favourites, watched routes and settings are there. Everybody who signs in on the same computer sees only their own. You can also use Aviora without an account
 - **Flexible dates** – choose whole months or an exact period, a fixed stay (also ±1 or ±3 nights) or a range of nights, and only the weekdays you can leave on
 - **Exact dates** – all flights on the chosen days and the prices up to 3 days earlier and later
 - **Price with baggage** – cabin or checked baggage can be included already when searching
