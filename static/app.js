@@ -139,6 +139,11 @@ $('open-settings').addEventListener('click', () => $('settings').showModal());
 document.querySelectorAll('[data-dismiss]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
 document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => change({ lang: b.dataset.lang })));
+if (SETTINGS.desktop) {  // pri ukázaní okna dostane označenie prvé tlačidlo, hoci naň nikto neklikol
+  const drop = e => e.target.blur();
+  document.addEventListener('focusin', drop);
+  for (const name of ['keydown', 'pointerdown']) window.addEventListener(name, () => document.removeEventListener('focusin', drop), { capture: true, once: true });
+}
 $('forget').addEventListener('click', () => api('/window/forget', { method: 'POST' }).then(() => toast(t('forgotten')), e => toast(e.message)));
 $('s-volume').addEventListener('input', e => { $('s-volume-text').textContent = e.target.value + ' %'; });
 $('s-volume').addEventListener('change', e => { change({ volume: +e.target.value }); playSound(); });
