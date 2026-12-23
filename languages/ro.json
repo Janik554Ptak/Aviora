@@ -494,7 +494,7 @@
   "ac_man": "Bărbat",
   "ac_else": "Altul",
   "ac_unset": "Nespecificat",
-  "ac_origin": "Țara de origine",
+  "town_none": "Locul nu a fost găsit. Alege un oraș mai mare din apropiere.",
   "ac_post": "Cod poștal",
   "ac_country": "Țară",
   "ac_blank": "Poți lăsa necompletat orice câmp.",
