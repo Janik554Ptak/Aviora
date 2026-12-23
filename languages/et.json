@@ -530,7 +530,7 @@
   "ac_logout_all": "Logi kõikjal välja",
   "ac_wipe": "Eemalda minu otsingud ja lemmikud ka sellest arvutist",
   "ac_delete": "Kustuta konto",
-  "ac_delete_text": "Konto ja kõik sinna salvestatu kustutatakse. Seda ei saa tagasi võtta. Selles arvutis olev jääb alles.",
+  "ac_delete_text": "Konto ja kõik sinna salvestatu kustutatakse. Seda ei saa tagasi võtta.",
   "ac_deleted": "Konto on kustutatud.",
   "ac_page_ok": "Valmis. Võid selle lehe sulgeda ja Aviorasse naasta.",
   "ac_page_bad": "See ei õnnestunud. Naase Aviorasse ja proovi uuesti.",
