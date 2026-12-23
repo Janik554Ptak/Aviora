@@ -494,7 +494,7 @@
   "ac_man": "Vīrietis",
   "ac_else": "Cits",
   "ac_unset": "Nav norādīts",
-  "ac_origin": "Izcelsmes valsts",
+  "town_none": "Šī vieta netika atrasta. Izvēlies lielāku pilsētu tuvumā.",
   "ac_post": "Pasta indekss",
   "ac_country": "Valsts",
   "ac_blank": "Jebkuru lauku vari atstāt tukšu.",
