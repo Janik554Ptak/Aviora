@@ -134,7 +134,7 @@ def finished(before, after, searches, words, money):
     for s in searches():
         if s["id"] in done:
             key = "finished_error" if s["status"] == "error" else "finished_none" if s["best"] is None else "finished"
-            name = "%s – %s" % (s["params"]["origin"]["label"], s["params"]["dest"]["label"])
+            name = "%s – %s" % (", ".join(p["label"] for p in [s["params"]["origin"]] + s["params"].get("nearby", [])), s["params"]["dest"]["label"])
             lines.append(words[key].replace("{0}", name).replace("{1}", money(s["best"]) if s["best"] is not None else ""))
     return max(done), "\n".join(lines[:3])
 
