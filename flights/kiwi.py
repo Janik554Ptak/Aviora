@@ -27,7 +27,8 @@ EMPTY_WAITS = (3, 7)   # Kiwi občas na pár sekúnd vracia prázdne odpovede, p
 EMPTY_LATER = 8        # hľadanie prázdny termín overí až na konci, najskôr po toľkých sekundách
 RETRY_WAITS = (4, 12)  # sekundy pred ďalším pokusom po chybe
 LEAVE = 2              # toľko sekúnd majú začaté požiadavky na dokončenie, keď hľadanie niekto zastaví alebo predbehne
-RECHECK_HOURS = 12     # ako často sa pri zapnutej appke samy skontrolujú obľúbené
+RECHECK_HOURS = 12     # ako často sa pri zapnutej appke samy skontrolujú obľúbené a strážené trasy
+ROUTE_PARTS = 8        # na toľko častí sa najviac rozdelí obdobie stráženej trasy
 SPEED = {"economy": 2.4, "premiumeconomy": 3, "business": 3, "first": 3}  # sekundy na termín po minutí zásoby, spresní sa meraním
 CABINS = {"economy": "M", "premiumeconomy": "W", "business": "C", "first": "F"}
 
@@ -303,6 +304,31 @@ def fetch_around(params, origins, dep, days):
     return prices if len(flights) >= FULL else dict(dict.fromkeys(days), **prices)
 
 
+def cheapest(params, known=None):
+    """Najlacnejší let celého obdobia. Najprv odhad po častiach, potom presne najlepší termín a ten, ktorý bol najlepší minule (known)."""
+    first, last = max(date.fromisoformat(params["date_from"]), date.today() + timedelta(1)), date.fromisoformat(params["date_to"])
+    until = last - timedelta(params["nights"])
+    if until < first:
+        return None
+    origins = ",".join(",".join(sorted(places.codes_of(p["kiwi"]))) for p in [params["origin"]] + params.get("nearby", []))
+    days_of = lambda f: (f["out_dep"][:10], (f.get("in_dep") or f["out_dep"])[:10])
+    fits = lambda f: usual(f) and days_of(f)[1] <= last.isoformat() and not (kinds(params) == "via" and is_direct(f))
+    found, dates, count = [], set(), (until - first).days + 1
+    if known and first.isoformat() <= known["out_dep"][:10]:
+        dates.add(days_of(known))
+    if count == 1:
+        dates.add((first.isoformat(), (first + timedelta(params["nights"])).isoformat()))
+    size = max(WEEK, -(-count // ROUTE_PARTS))
+    for i in range(0, count if count > 1 else 0, size):
+        a, b = first + timedelta(i), min(first + timedelta(i + size - 1), until)
+        found += [f for f in _patiently(lambda: quick(params, origins, a, b)) if fits(f)]
+    if found:
+        dates.add(days_of(min(found, key=lambda f: f["price"])))
+    for dep, ret in sorted(dates):  # presná odpoveď nahradí odhad toho istého termínu
+        found = [f for f in found if days_of(f) != (dep, ret)] + [f for f in _patiently(lambda: search(params, origins, dep, ret)) if fits(f)]
+    return min(found, key=lambda f: f["price"], default=None)
+
+
 FLIGHT_KEY = ("out_dep", "out_arr", "in_dep", "in_arr", "out_from", "out_to", "in_from", "in_to")
 
 
@@ -344,7 +370,7 @@ class Worker(threading.Thread):
 
     def __init__(self):
         super().__init__(daemon=True, name="kiwi")
-        self.wake = threading.Event()
+        self.wake, self.asked = threading.Event(), threading.Event()  # asked: niekto chce skontrolovať trasu
 
     @staticmethod
     def wait_for_turn():
@@ -362,6 +388,7 @@ class Worker(threading.Thread):
     def run(self):
         self.lock_file = self.wait_for_turn()
         db.resume_interrupted()
+        threading.Thread(target=self.watch_routes, daemon=True, name="routes").start()
         rechecked = time.time()
         while True:
             self.check_favorites()
@@ -533,6 +560,33 @@ class Worker(threading.Thread):
         lowest = min(flights + ([same] if same else []), key=lambda f: f["price"], default=None)
         db.add_favorite_price(fav["id"], "kiwi", same and same["price"], lowest and lowest["price"], lowest)
         time.sleep(PAUSE)
+
+    # ---------- strážené trasy ----------
+    def watch_routes(self):
+        """Vlastné vlákno: kontrola trasy má viac otázok a nesmie zdržať hľadanie. Kiwi stráži spoločná vstupenka."""
+        how.reserve, queued = RESERVE, None
+        while True:
+            if queued is None or time.time() - queued > 1800:
+                queued = time.time()
+                db.queue_routes(RECHECK_HOURS * 60)
+            route = db.next_route()
+            if route is None:
+                self.asked.wait(5)
+                self.asked.clear()
+            else:
+                self.check_route(route)
+
+    @staticmethod
+    def check_route(route):
+        db.set_route(route["id"], status="running")
+        try:
+            last = next((p["flight"] for p in reversed(route["prices"]) if p["flight"]), None)
+            db.add_route_price(route["id"], cheapest(route["params"], last))
+            db.set_route(route["id"], status="idle", error=None, checked_at=db.now())
+        except KiwiError as e:
+            db.set_route(route["id"], status="error", error=str(e))
+        except Exception as e:  # neočakávaná chyba nesmie zastaviť ostatné trasy
+            db.set_route(route["id"], status="error", error="unexpected|%s" % e)
 
 
 def speed():
