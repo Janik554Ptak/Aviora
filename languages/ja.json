@@ -406,6 +406,12 @@
   "back_search": "検索に戻る",
   "show_results": "結果を見る",
 
+  "tray_keep": "時計の横で実行し続ける",
+  "tray_keep_hint": "閉じるボタンはウィンドウを隠すだけで、検索は続きます。時計の横のアイコンをクリックすると、元の画面に戻ります。完全に終了するには、アイコンを右クリックしてください。",
+  "tray_still": "Aviora は実行中です",
+  "tray_still_text": "このアイコンをクリックすると戻ります。右クリックで終了できます。",
+  "tray_exit": "Aviora を終了",
+  "news": "新機能",
   "tray_open": "Aviora を開く",
   "tray_quit": "追跡をやめる",
   "tray_tip": "Aviora がお気に入りの便を追跡しています",
