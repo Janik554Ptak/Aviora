@@ -406,6 +406,12 @@
   "back_search": "Tillbaka till sökningen",
   "show_results": "Visa resultat",
 
+  "tray_keep": "Låt den köra vid klockan",
+  "tray_keep_hint": "Stängknappen döljer bara fönstret och sökningen fortsätter. Klicka på ikonen vid klockan för att komma tillbaka dit du var. Högerklicka på den för att avsluta helt.",
+  "tray_still": "Aviora är fortfarande igång",
+  "tray_still_text": "Klicka på den här ikonen för att komma tillbaka. Högerklicka för att avsluta.",
+  "tray_exit": "Avsluta Aviora",
+  "news": "Nyheter",
   "tray_open": "Öppna Aviora",
   "tray_quit": "Sluta bevaka",
   "tray_tip": "Aviora bevakar dina favoritflyg",
