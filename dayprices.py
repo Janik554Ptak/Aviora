@@ -11,7 +11,7 @@ from datetime import date, datetime, timedelta
 
 from database import db
 import kiwi
-import places
+from places import places
 
 FRESH_HOURS = 48   # staršie ceny sa načítajú znova
 WINDOW = 3         # toľko dní odletu naraz berie rýchla požiadavka

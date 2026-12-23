@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 
 from database import db
-import places
+from places import places
 
 URL = "https://mcp.kiwi.com"
 PAUSE = 0.4

@@ -132,7 +132,7 @@ class Entry:
 
 
 def _build():
-    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "airports.json"), encoding="utf-8") as f:
+    with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "airports.json"), encoding="utf-8") as f:
         rows = {r[0]: r for r in json.load(f)}
     entries, metro_of, short = [], {}, {}
     size = lambda codes: math.log10(sum(rows[c][8] for c in codes if c in rows) or 1000)

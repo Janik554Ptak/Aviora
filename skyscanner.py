@@ -11,7 +11,7 @@ from collections import deque
 from datetime import date, datetime, timedelta
 
 import kiwi
-import places
+from places import places
 
 READ_PAGE = r"""
 (function () {
