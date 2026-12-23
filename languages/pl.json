@@ -406,6 +406,12 @@
   "back_search": "Wróć do wyszukiwania",
   "show_results": "Pokaż wyniki",
 
+  "tray_keep": "Pozostaw przy zegarze",
+  "tray_keep_hint": "Krzyżyk tylko ukrywa okno, a wyszukiwanie trwa dalej. Kliknięcie ikony przy zegarze wraca do miejsca, w którym skończono. Aby całkiem zamknąć aplikację, kliknij tę ikonę prawym przyciskiem.",
+  "tray_still": "Aviora nadal działa",
+  "tray_still_text": "Kliknij tę ikonę, aby wrócić. Prawy przycisk pozwala zamknąć aplikację.",
+  "tray_exit": "Zamknij Aviora",
+  "news": "Co nowego",
   "tray_open": "Otwórz Aviora",
   "tray_quit": "Zakończ śledzenie",
   "tray_tip": "Aviora śledzi twoje ulubione loty",
