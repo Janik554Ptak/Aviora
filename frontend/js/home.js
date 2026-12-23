@@ -23,7 +23,7 @@ function setupHome(prefix, change) {
     if (wanted && items.length) { wanted = false; return choose(items[0]); }
     wanted = false;
     list.replaceChildren(...(items.length ? items.map(p => el('li', { role: 'option', onmousedown: e => { e.preventDefault(); choose(p); } }, el('span', {}, p.label), el('small', {}, p.country)))
-      : [el('li', { class: 'nothing', 'aria-disabled': 'true' }, t('place_none'))]));
+      : [el('li', { class: 'nothing', 'aria-disabled': 'true' }, t('town_none'))]));
     active = items.length ? 0 : -1;
     mark();
     list.hidden = text.length < 2;
