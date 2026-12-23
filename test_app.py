@@ -545,7 +545,7 @@ class Favorites(unittest.TestCase):
 
 class Texts(unittest.TestCase):
     def test_both_languages_have_the_same_keys(self):
-        with open(os.path.join(server.app.static_folder, "i18n.js"), encoding="utf-8") as f:
+        with open(os.path.join(server.app.static_folder, "js", "i18n.js"), encoding="utf-8") as f:
             text = f.read()
         keys = [set(re.findall(r"(?:^\s*|, )([a-z]\w*): (?=['`\[(]|\w+ => )", part, re.M)) for part in text[text.index("  sk: {"):].split("  en: {")]
         self.assertGreater(len(keys[0]), 250)
