@@ -399,6 +399,13 @@
   "e_update_check": "Nepavyko patikrinti, ar yra nauja versija. Patikrink internetą ir bandyk dar kartą.",
   "e_update": "Atnaujinti nepavyko. Bandyk dar kartą.",
 
+  "near": "Oro uostai netoli tavęs",
+  "near_hint": "Aviora juos siūlo pagal apytikslę tavo interneto ryšio vietą. Tikslios vietos ji nenustato. Vietą įvertina paslauga GeoJS, ir ji saugoma tik šiame kompiuteryje.",
+  "near_note": "Atstumai yra apytiksliai nuo tavęs.",
+
+  "back_search": "Atgal į paiešką",
+  "show_results": "Rodyti rezultatus",
+
   "tray_open": "Atidaryti „Aviora“",
   "tray_quit": "Baigti stebėjimą",
   "tray_tip": "„Aviora“ stebi tavo mėgstamus skrydžius",
