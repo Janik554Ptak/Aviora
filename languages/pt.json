@@ -113,7 +113,7 @@
   "when_exact": "Datas exatas",
   "exact_hint": "Clica no dia de partida e depois no dia de regresso.",
   "cal_back": "Preço aproximado de toda a viagem com regresso nesse dia, partida {0}.",
-  "note_bags": "Os preços incluem bagagem. O Skyscanner mostra-os sem ela, por isso não podem ser verificados aqui.",
+  "note_bags": "Os preços incluem bagagem. O Skyscanner é verificado com a mesma bagagem.",
   "near_dates": "Preços dos dias próximos",
   "near_dates_sub": "As colunas são os dias de partida e as linhas os de regresso. Clica num preço para procurar todos os voos nesses dias.",
   "load_more": "Carregar mais voos",
