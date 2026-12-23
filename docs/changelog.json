@@ -1,5 +1,34 @@
 [
   {
+    "version": "1.7.1",
+    "en": {
+      "new": [
+        "My searches is now in the header next to Favourites. It shows what is running and what is waiting, and you can open, stop or continue any search from there."
+      ],
+      "changed": [
+        "The search you start last goes first. The one that was running waits and then continues by itself.",
+        "A waiting search shows what is being searched right now and has a button to go first."
+      ],
+      "fixed": [
+        "After stopping a search, the next one starts within a few seconds even if Kiwi is not answering.",
+        "Aviora no longer runs twice next to the clock when you open it right after Windows starts."
+      ]
+    },
+    "sk": {
+      "new": [
+        "Moje hľadania sú v hlavičke vedľa Obľúbených. Vidíš, čo beží a čo čaká, a každé hľadanie odtiaľ otvoríš, zastavíš alebo dokončíš."
+      ],
+      "changed": [
+        "Hľadanie, ktoré spustíš posledné, ide prvé. To, ktoré bežalo, počká a potom samo pokračuje.",
+        "Čakajúce hľadanie ukáže, čo sa práve hľadá, a tlačidlom ho pošleš dopredu."
+      ],
+      "fixed": [
+        "Po zastavení hľadania sa ďalšie rozbehne do pár sekúnd, aj keď Kiwi neodpovedá.",
+        "Aviora už pri hodinách nebeží dvakrát, keď ju otvoríš hneď po štarte Windows."
+      ]
+    }
+  },
+  {
     "version": "1.7.0",
     "en": {
       "new": [
