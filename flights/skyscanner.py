@@ -30,16 +30,21 @@ READ_PAGE = r"""
   // Bez filtra píše „Výsledky (1349)“, pri obmedzených prestupoch „4 z 1031 výsledkov“.
   var filtered = text.match(/(?:^|\n)\s*([\d\s\u00a0]*\d) z [\d\s\u00a0]+ výsledk/);
   var loading = /Načítavajú sa výsledky/.test(text);
+  // Koľko druhov batožiny je vo filtri zapnutých. Úzke okno má namiesto políčok tlačidlo „Batožina“, „1 batožina“ alebo „2 ks batožiny“.
+  var boxes = [].slice.call(document.querySelectorAll('input[name="cabinBaggage"], input[name="checkedBaggage"]'));
+  var chip = [].slice.call(document.querySelectorAll('button[title]')).filter(function (b) { return /batožin/i.test(b.title); })[0];
   return JSON.stringify({
     robot: /captcha/i.test(location.pathname),
     ready: /Výsledky \([\d\s\u00a0]+\)/.test(text) || (!!filtered && !loading),
     loading: loading,
+    bags: boxes.length ? boxes.filter(function (b) { return b.checked; }).length : chip ? parseInt(chip.title, 10) || 0 : null,
     prices: (text.match(/\d[\s\u00a0]*€/g) || []).length,
     empty: /nenašli sme|Žiadne lety|0 výsledkov/i.test(text) || (!!filtered && !loading && +filtered[1].replace(/\D/g, '') === 0),
     cards: cards
   });
 })()
 """
+BAGS = {"cabin": "cabin-bag", "checked": "checked-bag"}  # náš názov -> názov vo filtri Skyscannera
 AT_ONCE = 3          # najviac toľko okien Skyscannera naraz
 LOADING_LIMIT = 75   # po toľkých sekundách sa zoberú aj neúplné výsledky (označia sa)
 TOTAL_LIMIT = 240    # čas aj na prípadnú kontrolu „nie som robot“
@@ -63,6 +68,8 @@ def build_url(params, dep, ret, origin_airport=None, dest_airport=None):
     hidden = ["oneStop", "twoPlusStops"] if kind == "direct" else (["direct"] if kind == "via" else []) + (["twoPlusStops"] if params.get("max_stops") == 1 else [])
     if hidden:
         url += "&stops=" + ",".join("!" + h for h in hidden)
+    if params.get("bags"):
+        url += "&fare-attributes=" + ",".join(BAGS[b] for b in params["bags"])
     return url
 
 
@@ -116,6 +123,12 @@ def parse_page(page, dep, ret, url):
         except (AttributeError, StopIteration, IndexError, ValueError):
             continue  # reklama alebo karta v inom tvare
     return flights
+
+
+def bags_on(page, url):
+    """Či je zapnutý filter batožiny, ktorý žiada adresa. Bez neho by sa cena bez kufra uložila ako cena s kufrom."""
+    wanted = re.search(r"fare-attributes=([\w,-]+)", url)
+    return not wanted or page.get("bags") == len(wanted[1].split(","))
 
 
 class Verifier:
@@ -193,7 +206,7 @@ class Verifier:
                 late = time.time() - started > LOADING_LIMIT
                 if page["ready"] or (late and page["loading"]):
                     flights = parse_page(page, dep, ret, url)
-                    if flights:
+                    if flights and bags_on(page, url):
                         return flights, not page["ready"]
                     empty_reads += page["empty"]
                     if empty_reads >= 3:  # nula sa môže na chvíľu ukázať aj počas načítavania
