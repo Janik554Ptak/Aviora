@@ -23,12 +23,17 @@ function heart(f) {
 /* ---------- načítanie a stráženie kontrol ---------- */
 async function loadFavorites() {
   clearTimeout(loadFavorites.timer);
-  const before = new Map(favorites.map(v => [v.id, v]));
-  try { favorites = await api('/favorites'); } catch (e) { loadFavorites.timer = setTimeout(loadFavorites, 4000); return; }
-  const count = favorites.filter(v => !v.past).length;
+  const before = new Map(favorites.map(v => [v.id, v])), beforeRoutes = new Map(routes.map(r => [r.id, r])), mine = loadFavorites.seq = (loadFavorites.seq || 0) + 1;
+  try {
+    const found = await Promise.all([api('/favorites'), api('/routes')]);
+    if (mine !== loadFavorites.seq) return;  // medzitým sa pýtalo znova
+    [favorites, routes] = found;
+  } catch (e) { loadFavorites.timer = setTimeout(loadFavorites, 4000); return; }
+  const count = [...favorites, ...routes].filter(v => !v.past).length;
   $('fav-count').hidden = !count;
   $('fav-count').textContent = count;
   renderFavorites();
+  tellRoutes(beforeRoutes);
 
   // Po automatickej kontrole jedna správa o všetkom, čo zlacnelo. Ručná kontrola má svoje okienko.
   const busy = favorites.some(checking);
@@ -44,7 +49,7 @@ async function loadFavorites() {
     if (hit.length) toast(t('fav_hit', hit.length)); else if (lower.length) toast(t('fav_lower', lower.length));
     if (hit.length || lower.length) playSound();
   }
-  if (busy) loadFavorites.timer = setTimeout(loadFavorites, 1200);
+  loadFavorites.timer = setTimeout(loadFavorites, busy || routes.some(checking) ? 1200 : 5 * 60e3);  // pomaly aj bez práce, ceny sa kontrolujú aj samy
 }
 
 /* ---------- zmena ceny ---------- */
@@ -81,14 +86,17 @@ function favoriteCard(v) {
       el('button', { type: 'button', onclick: () => showFavorite(v.id) }, t('fav_open'))));
 }
 function renderFavorites() {
-  $('fav-list').replaceChildren(...(favorites.length ? [...favorites].sort((a, b) => a.past - b.past).map(favoriteCard) : [el('p', { class: 'hint' }, t('fav_empty'))]));
-  $('check-all').hidden = !favorites.some(v => !v.past);
-  $('check-all').disabled = favorites.some(v => v.status === 'queued' || v.status === 'running');
-  const top = favorites.filter(v => !v.past).sort((a, b) => change1(a) - change1(b)).slice(0, 5);
+  $('fav-list').replaceChildren(...(favorites.length ? [...favorites].sort((a, b) => a.past - b.past).map(favoriteCard) : routes.length ? [] : [emptyFavorites()]));
+  renderRoutes();
+  $('check-all').hidden = ![...favorites, ...routes].some(v => !v.past);
+  $('check-all').disabled = [...favorites, ...routes].some(v => v.status === 'queued' || v.status === 'running');
+  const now = list => list.filter(v => !v.past).sort((a, b) => reached(b) - reached(a) || change1(a) - change1(b));
+  const top = [...now(routes), ...now(favorites)].slice(0, 5);
   $('home-favorites').hidden = !top.length;
-  $('home-fav-list').replaceChildren(...top.map(favoriteCard));
+  $('home-fav-list').replaceChildren(...top.map(v => v.route ? routeCard(v) : favoriteCard(v)));
   if (openFavorite != null) renderFavorite();
 }
+const emptyFavorites = () => el('div', { class: 'card empty-page' }, icon('heart'), el('p', {}, t('fav_empty')), el('button', { type: 'button', class: 'primary', onclick: () => { location.hash = ''; setTimeout(() => $(form.origin ? 'dest' : 'origin').focus(), 60); } }, t('search')));
 async function removeFavorite(v) {
   await api('/favorites/' + v.id, { method: 'DELETE' }).catch(e => toast(e.message));
   if (openFavorite === v.id) $('fav').close();
