@@ -530,7 +530,7 @@
   "ac_logout_all": "Atsijungti visur",
   "ac_wipe": "Pašalinti mano paieškas ir mėgstamus ir iš šio kompiuterio",
   "ac_delete": "Ištrinti paskyrą",
-  "ac_delete_text": "Paskyra ir viskas, kas joje išsaugota, bus ištrinta. To atšaukti negalima. Tai, kas yra šiame kompiuteryje, liks.",
+  "ac_delete_text": "Paskyra ir viskas, kas joje išsaugota, bus ištrinta. To atšaukti negalima.",
   "ac_deleted": "Paskyra ištrinta.",
   "ac_page_ok": "Atlikta. Gali uždaryti šį puslapį ir grįžti į „Aviora“.",
   "ac_page_bad": "Nepavyko. Grįžk į „Aviora“ ir bandyk dar kartą.",
