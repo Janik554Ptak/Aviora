@@ -1,5 +1,30 @@
 [
   {
+    "version": "1.9.1",
+    "en": {
+      "changed": [
+        "Prices for nearby days say when they are without travel to the airport."
+      ],
+      "fixed": [
+        "Aviora starts even if its data file gets damaged. It saves what can be read and keeps the original file.",
+        "Driving to an airport across the sea is no longer offered.",
+        "Windows such as Watch route close when you go to another search, and filtering while switching searches no longer causes an error.",
+        "The logo has its right description again."
+      ]
+    },
+    "sk": {
+      "changed": [
+        "Pri cenách okolitých dní je napísané, keď sú bez cesty na letisko."
+      ],
+      "fixed": [
+        "Aviora sa spustí, aj keď sa jej súbor s údajmi poškodí. Zachráni, čo sa dá prečítať, a pôvodný súbor nechá.",
+        "Cesta autom na letisko za morom sa už neponúka.",
+        "Okná ako Strážiť trasu sa zavrú, keď prejdeš na iné hľadanie, a filtrovanie počas prepínania hľadaní už nespôsobí chybu.",
+        "Logo má opäť správny popis."
+      ]
+    }
+  },
+  {
     "version": "1.9.0",
     "en": {
       "new": [
