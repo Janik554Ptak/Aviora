@@ -68,9 +68,9 @@ def fire(signal):
 
 def quit_all(seconds=10):
     """Zavrie okno aj stráženie. Volá to inštalačka pred aktualizáciou a odinštalovaním."""
-    fire("window-quit"), fire("tray-quit")
     until = time.time() + seconds
     while time.time() < until and (running("window") or running("tray")):
+        fire("window-quit"), fire("tray-quit")  # opakovane, práve štartujúca appka prvý signál ešte nepočuje
         time.sleep(.2)
 
 
@@ -162,6 +162,8 @@ def tray(favorites, words, money):
 
     seen = {}
     news(favorites(), seen, words(), money)  # od tohto stavu sa hlásia zmeny
+    if running("window"):  # človek otvoril appku, kým stráženie štartovalo
+        return
 
     def run():
         now = words()
@@ -175,7 +177,7 @@ def tray(favorites, words, money):
             forms.Application.Exit()
 
         def tick(*_):
-            if quit_now.is_set():
+            if quit_now.is_set() or running("window"):  # okno stráži samo, dve ikony netreba
                 leave()
                 return
             found = news(favorites(), seen, words(), money)
