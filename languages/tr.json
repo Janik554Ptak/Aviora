@@ -267,13 +267,16 @@
   "no_times": "Bu uçuşların yolculuk süresi bilinmiyor.",
 
   "k_low": "En düşük fiyat",
-  "k_avg": "Kiwi ortalaması",
   "k_checked": "Doğrulanan tarihler",
   "k_diff": "Skyscanner ortalama %{0} daha ucuz (Kiwi’ye göre)",
   "k_diff_up": "Skyscanner ortalama %{0} daha pahalı (Kiwi’ye göre)",
   "k_nodiff": "Farkı görmek için birkaç tarihi doğrula",
-  "k_avg_sub": "her kalkış gününün en düşük fiyatlarından",
 
+  "g_scatter": "Fiyat ve yolculuk süresi",
+  "g_scatter_sub": "Belirgin noktaları hem fiyat hem sürede geçen başka uçuş yok. Uçuşu açmak için bir noktaya tıkla.",
+  "g_grid": "Gidiş ve gece sayısına göre fiyat",
+  "k_usual": "Olağan fiyat",
+  "k_usual_sub": "gidiş günlerinin yarısı bu aralıkta",
   "g_line": "Kalkış gününe göre en düşük fiyat",
   "g_line_aria": "Kalkış gününe göre en düşük fiyat. Oklarla günler arasında geç, Enter ile tarihi aç.",
   "g_cal": "Fiyat takvimi",
