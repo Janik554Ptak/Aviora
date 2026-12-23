@@ -54,7 +54,7 @@ class Updates(AppTest):
                 news.read(bad)
 
     def test_news_are_shown_once_after_update(self):
-        with mock.patch.object(server.worker, "start"), mock.patch.object(server.calendar, "start"):
+        with mock.patch.object(server.worker, "start"), mock.patch.object(server.calendar, "start"), mock.patch.object(server.travel, "start"):
             for before, shown in ((None, []), (updates.VERSION, []), ("1.3.0", [v["version"] for v in news.since(news.saved(), "1.3.0")])):
                 server.fresh = []
                 updates.db.save_settings({"version": before})
