@@ -29,7 +29,7 @@ function renderSimple() {
   $('near-box').hidden = !around;
   if (around) {
     const low = Math.min(...nearPrices().values());
-    $('near-title').textContent = t('near_dates') + (isFinite(low) ? ` · ${t('from_price')} ${money(low)}` : '');
+    $('near-title').textContent = t('near_dates') + (isFinite(low) ? ` · ${t('from_price')} ${money(low)}${state.data.rides ? ` (${t('near_fare')})` : ''}` : '');
     drawNear($('near-grid'), $('near-sub'));
   }
 
