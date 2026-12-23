@@ -406,6 +406,12 @@
   "back_search": "Retour à la recherche",
   "show_results": "Voir les résultats",
 
+  "tray_keep": "Laisser ouverte près de l’horloge",
+  "tray_keep_hint": "Le bouton de fermeture masque seulement la fenêtre et la recherche continue. Cliquez sur l’icône près de l’horloge pour revenir où vous étiez. Pour quitter complètement, faites un clic droit dessus.",
+  "tray_still": "Aviora est toujours active",
+  "tray_still_text": "Cliquez sur cette icône pour revenir. Clic droit pour quitter.",
+  "tray_exit": "Quitter Aviora",
+  "news": "Nouveautés",
   "tray_open": "Ouvrir Aviora",
   "tray_quit": "Arrêter la surveillance",
   "tray_tip": "Aviora surveille vos vols favoris",
