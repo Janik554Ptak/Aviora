@@ -399,6 +399,13 @@
   "e_update_check": "Novou verzi se nepodařilo zjistit. Zkontroluj internet a zkus to znovu.",
   "e_update": "Aktualizace se nepodařila. Zkus to znovu.",
 
+  "near": "Letiště ve tvém okolí",
+  "near_hint": "Aviora je nabídne podle přibližného místa tvého internetového připojení. Přesnou polohu nezjišťuje. Místo odhaduje služba GeoJS a ukládá se jen v tomto počítači.",
+  "near_note": "Vzdálenosti jsou přibližně od tebe.",
+
+  "back_search": "Zpět na hledání",
+  "show_results": "Zobrazit výsledky",
+
   "tray_open": "Otevřít Aviora",
   "tray_quit": "Ukončit hlídání",
   "tray_tip": "Aviora hlídá tvé oblíbené lety",
