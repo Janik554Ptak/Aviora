@@ -15,7 +15,7 @@ class Calendar(AppTest):
         day = lambda i: (first + timedelta(i)).isoformat()
         p = server._with_places({"params": params(nights=5, nights_to=5, nearby=[])})["params"]
         view = cal.view(p, first, first + timedelta(5))
-        self.assertEqual((view["days"], view["left"]), ({}, 2 + 6))  # dve trojice rýchlo, potom šesť dní presne
+        self.assertEqual((view["days"], view["left"]), ({}, 1 + 2 + 6))  # týždeň a dve trojice rýchlo, potom šesť dní presne
         self.assertEqual(server.dayprices.DayPrices().view(dict(p, days=[first.weekday()]), first, first + timedelta(5))["left"], 1 + 1)
         with mock.patch.object(kiwi, "quick", return_value=[flight(300, day(1), day(6)), flight(350, day(1), day(6))]):
             cal.load(cal.plan[0], p, "quick", first, first + timedelta(2))
@@ -28,13 +28,33 @@ class Calendar(AppTest):
         sid = self.create(nights=5, date_from=day(3), date_to=day(8)).get_json()["id"]
         self.run_worker(sid, lambda p, o, dep, ret, ret_to=None: [flight(210, dep, ret)])
         view = server.dayprices.DayPrices().view(p, first, first + timedelta(5))
-        self.assertEqual((view["days"][day(3)]["price"], view["left"]), (210, 2 + 3))  # hotové hľadanie sa využije
+        self.assertEqual((view["days"][day(3)]["price"], view["left"]), (210, 1 + 2 + 3))  # hotové hľadanie sa využije
         body = dict(params(nights=5), **{"from": day(0), "to": day(5)})
         self.assertEqual(self.http.post("/api/calendar", json=body, headers=self.head).status_code, 200)
         self.assertEqual(self.http.post("/api/calendar", json=dict(body, dest=None), headers=self.head).get_json()["error"], "pick_dest")
         self.http.delete("/api/searches/%d" % sid, headers=self.head)
         far = lambda c: places.arrives_later(places.known({"type": "airport", "kiwi": "VIE"}), places.known({"type": "country", "kiwi": c}))
         self.assertEqual([far(c) for c in ("JP", "TH", "GB", "US", "AE")], [1, 1, 0, 0, 0])
+
+    def test_other_month_does_not_wait(self):
+        cal, first = server.dayprices.DayPrices(), date.today() + timedelta(40)
+        p = server._with_places({"params": params(nights=6, nights_to=6)})["params"]
+        cal.view(p, first, first + timedelta(20))
+        plan, _, task = cal._next()  # jedna požiadavka prvého mesiaca ešte beží
+        self.assertEqual(task, ("quick", first, first + timedelta(6)))
+        later = first + timedelta(100)
+        cal.view(p, later, later + timedelta(20))
+        self.assertEqual(cal._next()[2], ("quick", later, later + timedelta(6)))
+        three = ("quick", later, later + timedelta(2))
+        self.assertFalse(cal._known(cal.plan, *three))
+        db.save_day_prices(cal.plan[0], {(later + timedelta(i)).isoformat(): 100 for i in range(3)}, exact=False)
+        self.assertTrue(cal._known(cal.plan, *three))
+        self.assertFalse(cal._known(cal.plan, "exact", later, later))
+        while cal.tasks[0][0] == "quick":
+            cal.tasks.popleft()
+        self.assertIsNone(cal._next())  # presné ceny idú po jednej
+        cal.busy = 0
+        self.assertEqual(cal._next()[2][0], "exact")
 
     def test_calendar_tries_again_after_failure(self):
         cal, first = server.dayprices.DayPrices(), date.today() + timedelta(90)
