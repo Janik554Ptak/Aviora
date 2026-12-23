@@ -123,6 +123,19 @@ def news(favorites, seen, words, money):
     return words["tray_many" if len(lines) > 1 else "tray_one"], "\n".join(lines[:3] + ([words["tray_more"].replace("{0}", str(len(lines) - 3))] if len(lines) > 3 else []))
 
 
+def icon(words, leaving, show, leave):
+    """Ikona pri hodinách: klik appku otvorí, pravý klik ponúkne aj ukončenie. leaving je kľúč textu na ukončenie."""
+    import System.Windows.Forms as forms
+    from System.Drawing import Icon
+    made, menu = forms.NotifyIcon(), forms.ContextMenuStrip()
+    menu.Items.Add(words["tray_open"]).Click += lambda *_: show()
+    menu.Items.Add(words[leaving]).Click += lambda *_: leave()
+    made.Icon, made.Text, made.ContextMenuStrip = Icon(ICON), "Aviora", menu
+    made.MouseClick += lambda _, e: show() if e.Button == forms.MouseButtons.Left else None
+    made.Visible = True
+    return made
+
+
 def tray(favorites, words, money):
     """Ikona pri hodinách. Beží, kým ju používateľ neukončí alebo neotvorí appku.
 
@@ -131,7 +144,6 @@ def tray(favorites, words, money):
     clr.AddReference("System.Windows.Forms")
     clr.AddReference("System.Drawing")
     import System.Windows.Forms as forms
-    from System.Drawing import Icon
     from System.Threading import ApartmentState, Thread, ThreadStart
 
     seen = {}
@@ -139,11 +151,10 @@ def tray(favorites, words, money):
 
     def run():
         now = words()
-        icon, menu, timer = forms.NotifyIcon(), forms.ContextMenuStrip(), forms.Timer()
-        icon.Icon, icon.Text, icon.Visible, icon.ContextMenuStrip = Icon(ICON), now["tray_tip"][:63], True, menu
+        timer = forms.Timer()
 
         def leave(*args):
-            icon.Visible = False
+            shown.Visible = False
             if args:
                 release("tray")
                 spawn(*args[0])
@@ -155,12 +166,11 @@ def tray(favorites, words, money):
                 return
             found = news(favorites(), seen, words(), money)
             if found:
-                icon.ShowBalloonTip(15000, found[0], found[1], getattr(forms.ToolTipIcon, "None"))
+                shown.ShowBalloonTip(15000, found[0], found[1], getattr(forms.ToolTipIcon, "None"))
 
-        menu.Items.Add(now["tray_open"]).Click += lambda *_: leave([])
-        menu.Items.Add(now["tray_quit"]).Click += lambda *_: leave()
-        icon.DoubleClick += lambda *_: leave([])
-        icon.BalloonTipClicked += lambda *_: leave(["--favorites"])
+        shown = icon(now, "tray_quit", lambda: leave([]), leave)
+        shown.Text = now["tray_tip"][:63]
+        shown.BalloonTipClicked += lambda *_: leave(["--favorites"])
         timer.Interval = 1500
         timer.Tick += tick
         timer.Start()
