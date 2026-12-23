@@ -403,6 +403,7 @@ def new_search():
         older = [s["id"] for s in map(_with_places, db.list_searches()) if s["id"] != search_id and trip(s["params"]) == trip(params)]
         db.reuse(search_id, older, (datetime.now() - timedelta(hours=REUSE_HOURS)).isoformat())
     calendar.stop()
+    db.go_first(search_id)
     worker.wake.set()
     return jsonify(id=search_id), 201
 
@@ -460,6 +461,15 @@ def stop(search_id):
     return jsonify(ok=True)
 
 
+@app.post("/api/searches/<int(max=2147483647):search_id>/first")
+def first(search_id):
+    """Čakajúce hľadanie predbehne ostatné."""
+    if db.get_status(search_id) == "queued":
+        db.go_first(search_id)
+        worker.wake.set()
+    return jsonify(ok=True)
+
+
 @app.post("/api/searches/<int(max=2147483647):search_id>/continue")
 def resume(search_id):
     """Dokončí chýbajúce termíny."""
@@ -468,6 +478,7 @@ def resume(search_id):
     if db.get_status(search_id) not in ("queued", "running"):
         db.reset_jobs(search_id, ("error",))
         db.set_status(search_id, "queued")
+        db.go_first(search_id)
         worker.wake.set()
     return jsonify(ok=True)
 
@@ -480,6 +491,7 @@ def refresh(search_id):
     if db.get_status(search_id) not in ("queued", "running"):
         db.reset_jobs(search_id, ("ok", "empty", "error"), with_rough=not db.has_exact(search_id))
         db.set_status(search_id, "queued")
+        db.go_first(search_id)
         worker.wake.set()
     return jsonify(ok=True)
 
