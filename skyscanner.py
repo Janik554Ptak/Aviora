@@ -10,7 +10,7 @@ import time
 from collections import deque
 from datetime import date, datetime, timedelta
 
-import kiwi
+from flights import kiwi
 from places import places
 
 READ_PAGE = r"""

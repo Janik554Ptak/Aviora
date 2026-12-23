@@ -16,7 +16,7 @@ from werkzeug.exceptions import HTTPException
 
 from database import db
 import dayprices
-import kiwi
+from flights import kiwi
 from places import places
 import skyscanner
 from version import VERSION

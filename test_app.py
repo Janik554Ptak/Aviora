@@ -10,7 +10,7 @@ from unittest import mock
 os.environ["LETENKY_DATA"] = tempfile.mkdtemp()
 from database import db
 from desktop import system
-import kiwi
+from flights import kiwi
 from places import places
 import server
 import skyscanner

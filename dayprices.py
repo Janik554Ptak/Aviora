@@ -10,7 +10,7 @@ from collections import deque
 from datetime import date, datetime, timedelta
 
 from database import db
-import kiwi
+from flights import kiwi
 from places import places
 
 FRESH_HOURS = 48   # staršie ceny sa načítajú znova
