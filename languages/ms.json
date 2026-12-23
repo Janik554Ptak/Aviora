@@ -406,6 +406,12 @@
   "back_search": "Kembali ke carian",
   "show_results": "Lihat hasil",
 
+  "tray_keep": "Terus berjalan di sebelah jam",
+  "tray_keep_hint": "Butang tutup hanya menyembunyikan tetingkap dan carian diteruskan. Klik ikon di sebelah jam untuk kembali ke tempat terakhir. Untuk keluar sepenuhnya, klik kanan ikon itu.",
+  "tray_still": "Aviora masih berjalan",
+  "tray_still_text": "Klik ikon ini untuk kembali. Klik kanan untuk keluar.",
+  "tray_exit": "Keluar dari Aviora",
+  "news": "Apa yang baharu",
   "tray_open": "Buka Aviora",
   "tray_quit": "Berhenti memantau",
   "tray_tip": "Aviora memantau penerbangan kegemaran anda",
