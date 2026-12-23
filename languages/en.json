@@ -533,7 +533,7 @@
   "ac_logout_all": "Sign out everywhere",
   "ac_wipe": "Also remove my searches and favourites from this computer",
   "ac_delete": "Delete account",
-  "ac_delete_text": "The account and everything saved in it will be deleted. This cannot be undone. What is on this computer stays.",
+  "ac_delete_text": "The account and everything saved in it will be deleted. This cannot be undone.",
   "ac_deleted": "The account is deleted.",
   "ac_page_ok": "Done. You can close this page and return to Aviora.",
   "ac_page_bad": "That did not work. Return to Aviora and try again.",
