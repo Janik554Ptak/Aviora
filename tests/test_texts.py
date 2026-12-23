@@ -14,8 +14,16 @@ FORMS = {"sk": 3, "cs": 3, "pl": 3, "ru": 3, "uk": 3, "hr": 3, "sr": 3, "ro": 3,
 PARTS = re.compile(r"\{(\d)(?:([:;])([^}]*))?\}")
 
 
+def once(pairs):
+    """Text zapísaný dvakrát by potichu prepísal ten prvý."""
+    twice = {k for k, _ in pairs if [x for x, _ in pairs].count(k) > 1}
+    if twice:
+        raise ValueError("dvakrát: %s" % twice)
+    return dict(pairs)
+
+
 def read(code):
-    return json.loads(Path(texts.FOLDER, code + ".json").read_text(encoding="utf-8"))
+    return json.loads(Path(texts.FOLDER, code + ".json").read_text(encoding="utf-8"), object_pairs_hook=once)
 
 
 class Texts(unittest.TestCase):
