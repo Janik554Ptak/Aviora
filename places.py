@@ -1,172 +1,242 @@
-"""Našepkávač miest: krajiny, mestá s viacerými letiskami a jednotlivé letiská."""
+"""Vyhľadávač miest: krajiny, oblasti, mestá s viacerými letiskami a jednotlivé letiská.
+
+Letiská sú v airports.json (len tie s pravidelnými letmi). Názvy a počty cestujúcich sú z Wikidata,
+zoznam letísk z OurAirports, oboje sú voľne použiteľné údaje. Poradie v našepkávači určuje zhoda s textom,
+veľkosť letiska a pri odlete aj blízkosť k Slovensku.
+"""
+import json
+import math
+import os
+import re
 import unicodedata
+from difflib import SequenceMatcher
 
-import airportsdata
+from country_names import COUNTRIES, COUNTRIES_EN
 
-# Skyscanner kód je overený otvorením stránky. None = použije sa letisko z najlepšieho letu.
+# Skyscanner kód mesta je overený otvorením stránky. None = použije sa letisko konkrétneho letu.
 METROS = [
-    # názov, názov pre Kiwi, krajina, kód Skyscannera, letiská
-    ("Tokio", "Tokyo", "JP", "tyoa", "HND NRT"),
-    ("Osaka", "Osaka", "JP", "osaa", "KIX ITM UKB"),
-    ("Londýn", "London", "GB", "lond", "LHR LGW STN LTN LCY SEN"),
-    ("Paríž", "Paris", "FR", "pari", "CDG ORY BVA"),
-    ("New York", "New York", "US", "nyca", "JFK EWR LGA"),
-    ("Miláno", "Milan", "IT", "mila", "MXP LIN BGY"),
-    ("Rím", "Rome", "IT", "rome", "FCO CIA"),
-    ("Soul", "Seoul", "KR", "sela", "ICN GMP"),
-    ("Bangkok", "Bangkok", "TH", "bkkt", "BKK DMK"),
-    ("Istanbul", "Istanbul", "TR", None, "IST SAW"),
-    ("Peking", "Beijing", "CN", None, "PEK PKX"),
-    ("Šanghaj", "Shanghai", "CN", None, "PVG SHA"),
-    ("Dubaj", "Dubai", "AE", None, "DXB DWC"),
-    ("Brusel", "Brussels", "BE", None, "BRU CRL"),
-    ("Štokholm", "Stockholm", "SE", None, "ARN NYO BMA"),
-    ("Oslo", "Oslo", "NO", None, "OSL TRF"),
-    ("Varšava", "Warsaw", "PL", None, "WAW WMI"),
-    ("Chicago", "Chicago", "US", None, "ORD MDW"),
-    ("Washington", "Washington", "US", None, "IAD DCA BWI"),
-    ("Toronto", "Toronto", "CA", None, "YYZ YTZ"),
-    ("Buenos Aires", "Buenos Aires", "AR", None, "EZE AEP"),
-    ("São Paulo", "Sao Paulo", "BR", None, "GRU CGH VCP"),
-    ("Rio de Janeiro", "Rio de Janeiro", "BR", None, "GIG SDU"),
-    ("Jakarta", "Jakarta", "ID", None, "CGK HLP"),
-    ("Kuala Lumpur", "Kuala Lumpur", "MY", None, "KUL SZB"),
-    ("Tchaj-pej", "Taipei", "TW", None, "TPE TSA"),
+    # názov, názov pre Kiwi, krajina, kód Skyscannera, letiská s krátkym menom
+    ("Tokio", "Tokyo", "JP", "tyoa", "HND Haneda, NRT Narita"),
+    ("Osaka", "Osaka", "JP", "osaa", "KIX Kansai, ITM Itami, UKB Kobe"),
+    ("Londýn", "London", "GB", "lond", "LHR Heathrow, LGW Gatwick, STN Stansted, LTN Luton, LCY City, SEN Southend"),
+    ("Paríž", "Paris", "FR", "pari", "CDG Charles de Gaulle, ORY Orly, BVA Beauvais"),
+    ("New York", "New York", "US", "nyca", "JFK Kennedy, EWR Newark, LGA LaGuardia"),
+    ("Miláno", "Milan", "IT", "mila", "MXP Malpensa, LIN Linate, BGY Bergamo"),
+    ("Rím", "Rome", "IT", "rome", "FCO Fiumicino, CIA Ciampino"),
+    ("Soul", "Seoul", "KR", "sela", "ICN Incheon, GMP Gimpo"),
+    ("Bangkok", "Bangkok", "TH", "bkkt", "BKK Suvarnabhumi, DMK Don Mueang"),
+    ("Istanbul", "Istanbul", "TR", None, "IST, SAW Sabiha Gökçen"),
+    ("Peking", "Beijing", "CN", None, "PEK Capital, PKX Daxing"),
+    ("Šanghaj", "Shanghai", "CN", None, "PVG Pudong, SHA Hongqiao"),
+    ("Dubaj", "Dubai", "AE", None, "DXB, DWC Al Maktoum"),
+    ("Brusel", "Brussels", "BE", None, "BRU Zaventem, CRL Charleroi"),
+    ("Štokholm", "Stockholm", "SE", None, "ARN Arlanda, NYO Skavsta, BMA Bromma"),
+    ("Oslo", "Oslo", "NO", None, "OSL Gardermoen, TRF Torp"),
+    ("Varšava", "Warsaw", "PL", None, "WAW Chopin, WMI Modlin"),
+    ("Chicago", "Chicago", "US", None, "ORD O'Hare, MDW Midway"),
+    ("Washington", "Washington", "US", None, "IAD Dulles, DCA Reagan, BWI Baltimore"),
+    ("Toronto", "Toronto", "CA", None, "YYZ Pearson, YTZ Billy Bishop"),
+    ("Buenos Aires", "Buenos Aires", "AR", None, "EZE Ezeiza, AEP Aeroparque"),
+    ("São Paulo", "Sao Paulo", "BR", None, "GRU Guarulhos, CGH Congonhas, VCP Viracopos"),
+    ("Rio de Janeiro", "Rio de Janeiro", "BR", None, "GIG Galeão, SDU Santos Dumont"),
+    ("Jakarta", "Jakarta", "ID", None, "CGK Soekarno-Hatta, HLP Halim"),
+    ("Kuala Lumpur", "Kuala Lumpur", "MY", None, "KUL, SZB Subang"),
+    ("Tchaj-pej", "Taipei", "TW", None, "TPE Taoyuan, TSA Songshan"),
+]
+REGIONS = [
+    # názov, anglický názov (rozumie mu aj Kiwi, kde nie je hviezdička), krajina, letiská
+    ("Kréta", "Crete", "GR", "HER CHQ JSH"),
+    ("Sicília", "Sicily", "IT", "CTA PMO TPS CIY"),
+    ("Sardínia", "Sardinia", "IT", "CAG OLB AHO"),
+    ("Korzika", "Corsica*", "FR", "AJA BIA FSC CLY"),
+    ("Kanárske ostrovy", "Canary Islands", "ES", "TFS TFN LPA ACE FUE SPC"),
+    ("Tenerife", "Tenerife*", "ES", "TFS TFN"),
+    ("Baleáry", "Balearic Islands*", "ES", "PMI IBZ MAH"),
+    ("Andalúzia", "Andalusia*", "ES", "AGP SVQ GRX XRY LEI"),
+    ("Toskánsko", "Tuscany*", "IT", "PSA FLR"),
+    ("Apúlia", "Apulia*", "IT", "BRI BDS"),
+    ("Dalmácia", "Dalmatia*", "HR", "SPU ZAD DBV"),
+    ("Azory", "Azores*", "PT", "PDL TER HOR"),
+    ("Anglicko", "England*", "GB", "LHR LGW STN LTN LCY SEN MAN BHX BRS LPL NCL LBA EMA"),
+    ("Škótsko", "Scotland*", "GB", "EDI GLA PIK ABZ INV"),
+    ("Havaj", "Hawaii*", "US", "HNL OGG KOA LIH"),
+    ("Florida", "Florida*", "US", "MIA FLL MCO TPA PBI RSW JAX"),
+    ("Kalifornia", "California*", "US", "LAX SFO SAN SJC OAK SMF BUR SNA ONT LGB"),
 ]
 
-# Slovenské názvy miest, ktoré sa líšia od anglických.
+# Názvy, ktoré sa v slovenčine alebo v bežnej reči líšia od údajov z Wikidata.
 CITY_SK = {
-    "VIE": "Viedeň", "PRG": "Praha", "BUD": "Budapešť", "KSC": "Košice", "TAT": "Poprad", "KRK": "Krakov",
-    "KTW": "Katovice", "MUC": "Mníchov", "FRA": "Frankfurt", "BER": "Berlín", "HAM": "Hamburg", "CGN": "Kolín",
-    "ZRH": "Zürich", "GVA": "Ženeva", "CPH": "Kodaň", "ATH": "Atény", "SKG": "Solún", "LIS": "Lisabon",
-    "VCE": "Benátky", "NAP": "Neapol", "FLR": "Florencia", "BLQ": "Bologna", "OTP": "Bukurešť", "SOF": "Sofia",
-    "BEG": "Belehrad", "ZAG": "Záhreb", "LJU": "Ľubľana", "SPU": "Split", "DBV": "Dubrovník", "KEF": "Reykjavík",
-    "HEL": "Helsinki", "CAI": "Káhira", "TLV": "Tel Aviv", "DEL": "Dillí", "BOM": "Bombaj", "SIN": "Singapur",
-    "HKG": "Hongkong", "SGN": "Hočiminovo Mesto", "HAN": "Hanoj", "DPS": "Bali (Denpasar)", "KTM": "Káthmandu",
-    "MLE": "Malé (Maldivy)", "CMB": "Kolombo", "HAV": "Havana", "MEX": "Mexiko", "LAX": "Los Angeles",
-    "SFO": "San Francisco", "CPT": "Kapské Mesto", "ZNZ": "Zanzibar", "LCA": "Larnaka", "PFO": "Pafos",
-    "KBP": "Kyjev", "RIX": "Riga", "TLL": "Tallinn", "VNO": "Vilnius", "GDN": "Gdansk", "WRO": "Vroclav",
-    "BRQ": "Brno", "OKA": "Okinawa", "CTS": "Sapporo", "FUK": "Fukuoka", "NGO": "Nagoja", "PMI": "Malorka",
-    "AUH": "Abú Zabí", "DOH": "Dauha", "TFS": "Tenerife juh", "TFN": "Tenerife sever", "LPA": "Gran Canaria",
+    "FRA": "Frankfurt", "CGN": "Kolín nad Rýnom", "SKG": "Solún", "KEF": "Reykjavík", "DEL": "Dillí", "DPS": "Bali (Denpasar)",
+    "MLE": "Malé (Maldivy)", "OKA": "Okinawa", "CTS": "Sapporo", "PMI": "Malorka", "TFS": "Tenerife juh", "TFN": "Tenerife sever",
+    "LPA": "Gran Canaria", "ACE": "Lanzarote", "FUE": "Fuerteventura", "FNC": "Madeira (Funchal)", "ZNZ": "Zanzibar", "DFW": "Dallas",
+    "GOI": "Goa", "GOX": "Goa Mopa", "NCE": "Nice", "GDN": "Gdansk", "WRO": "Vroclav", "KLU": "Klagenfurt", "HRG": "Hurghada", "RMF": "Marsa Alam",
+    "SSH": "Šarm aš-Šajch", "CFU": "Korfu", "RHO": "Rodos", "KGS": "Kos", "HER": "Kréta (Heraklion)", "CHQ": "Kréta (Chania)", "USM": "Ko Samui",
+    "HKT": "Phuket", "KBV": "Krabi", "PQC": "Phu Quoc", "MRU": "Maurícius", "SEZ": "Seychely (Mahé)", "PUJ": "Punta Cana", "MLA": "Malta",
 }
-BIG = set("BTS VIE BUD PRG KSC MAD BCN AGP ALC VLC SVQ PMI IBZ OPO DUB EDI MAN AMS MUC FRA BER DUS HAM ZRH GVA CPH HEL ATH "
-          "HER RHO CFU SKG LIS FCO VCE NAP CTA PMO LCA AYT DOH AUH TLV CAI HRG RMF SSH TUN CMN RAK NBO JNB CPT ADD DEL BOM MLE "
-          "CMB SIN HKG SGN HAN DPS MNL CTS FUK NGO OKA PUS SYD MEL BNE PER AKL LAX SFO SEA LAS MIA BOS DFW ATL DEN YVR YUL CUN "
-          "MEX HAV PUJ BOG LIM SCL KEF KTM TBS EVN MLA TFS LPA FNC".split())
-
-COUNTRIES = {
-    "SK": "Slovensko", "CZ": "Česko", "AT": "Rakúsko", "HU": "Maďarsko", "PL": "Poľsko", "UA": "Ukrajina", "DE": "Nemecko",
-    "CH": "Švajčiarsko", "SI": "Slovinsko", "HR": "Chorvátsko", "RS": "Srbsko", "BA": "Bosna a Hercegovina", "ME": "Čierna Hora",
-    "MK": "Severné Macedónsko", "AL": "Albánsko", "XK": "Kosovo", "GR": "Grécko", "BG": "Bulharsko", "RO": "Rumunsko", "MD": "Moldavsko",
-    "TR": "Turecko", "CY": "Cyprus", "MT": "Malta", "IT": "Taliansko", "FR": "Francúzsko", "ES": "Španielsko", "PT": "Portugalsko",
-    "GB": "Spojené kráľovstvo", "IE": "Írsko", "BE": "Belgicko", "NL": "Holandsko", "LU": "Luxembursko", "DK": "Dánsko", "NO": "Nórsko",
-    "SE": "Švédsko", "FI": "Fínsko", "IS": "Island", "EE": "Estónsko", "LV": "Lotyšsko", "LT": "Litva", "GE": "Gruzínsko", "AM": "Arménsko",
-    "AZ": "Azerbajdžan", "KZ": "Kazachstan", "UZ": "Uzbekistan", "KG": "Kirgizsko", "TJ": "Tadžikistan", "MN": "Mongolsko",
-    "IL": "Izrael", "JO": "Jordánsko", "LB": "Libanon", "SA": "Saudská Arábia", "AE": "Spojené arabské emiráty", "QA": "Katar",
-    "BH": "Bahrajn", "KW": "Kuvajt", "OM": "Omán", "EG": "Egypt", "TN": "Tunisko", "MA": "Maroko", "DZ": "Alžírsko", "SN": "Senegal",
-    "CV": "Kapverdy", "GH": "Ghana", "NG": "Nigéria", "ET": "Etiópia", "KE": "Keňa", "TZ": "Tanzánia", "UG": "Uganda", "RW": "Rwanda",
-    "ZM": "Zambia", "ZW": "Zimbabwe", "BW": "Botswana", "NA": "Namíbia", "ZA": "Južná Afrika", "MG": "Madagaskar", "MU": "Maurícius",
-    "SC": "Seychely", "RE": "Réunion", "IN": "India", "NP": "Nepál", "LK": "Srí Lanka", "MV": "Maldivy", "BD": "Bangladéš", "PK": "Pakistan",
-    "TH": "Thajsko", "VN": "Vietnam", "KH": "Kambodža", "LA": "Laos", "MM": "Mjanmarsko", "MY": "Malajzia", "SG": "Singapur", "ID": "Indonézia",
-    "PH": "Filipíny", "BN": "Brunej", "CN": "Čína", "HK": "Hongkong", "MO": "Macao", "TW": "Taiwan", "KR": "Južná Kórea", "JP": "Japonsko",
-    "AU": "Austrália", "NZ": "Nový Zéland", "FJ": "Fidži", "PF": "Francúzska Polynézia", "US": "Spojené štáty (USA)", "CA": "Kanada",
-    "MX": "Mexiko", "CU": "Kuba", "DO": "Dominikánska republika", "JM": "Jamajka", "BS": "Bahamy", "BB": "Barbados", "PR": "Portoriko",
-    "GT": "Guatemala", "BZ": "Belize", "HN": "Honduras", "SV": "Salvádor", "NI": "Nikaragua", "CR": "Kostarika", "PA": "Panama",
-    "CO": "Kolumbia", "VE": "Venezuela", "EC": "Ekvádor", "PE": "Peru", "BO": "Bolívia", "BR": "Brazília", "PY": "Paraguaj", "UY": "Uruguaj",
-    "AR": "Argentína", "CL": "Čile", "GL": "Grónsko", "FO": "Faerské ostrovy",
-}
-
-
-COUNTRIES_EN = {
-    "SK": "Slovakia", "CZ": "Czechia", "AT": "Austria", "HU": "Hungary", "PL": "Poland", "UA": "Ukraine", "DE": "Germany",
-    "CH": "Switzerland", "SI": "Slovenia", "HR": "Croatia", "RS": "Serbia", "BA": "Bosnia and Herzegovina", "ME": "Montenegro",
-    "MK": "North Macedonia", "AL": "Albania", "XK": "Kosovo", "GR": "Greece", "BG": "Bulgaria", "RO": "Romania", "MD": "Moldova",
-    "TR": "Turkey", "CY": "Cyprus", "MT": "Malta", "IT": "Italy", "FR": "France", "ES": "Spain", "PT": "Portugal",
-    "GB": "United Kingdom", "IE": "Ireland", "BE": "Belgium", "NL": "Netherlands", "LU": "Luxembourg", "DK": "Denmark", "NO": "Norway",
-    "SE": "Sweden", "FI": "Finland", "IS": "Iceland", "EE": "Estonia", "LV": "Latvia", "LT": "Lithuania", "GE": "Georgia",
-    "AM": "Armenia", "AZ": "Azerbaijan", "KZ": "Kazakhstan", "UZ": "Uzbekistan", "KG": "Kyrgyzstan", "TJ": "Tajikistan",
-    "MN": "Mongolia", "IL": "Israel", "JO": "Jordan", "LB": "Lebanon", "SA": "Saudi Arabia", "AE": "United Arab Emirates",
-    "QA": "Qatar", "BH": "Bahrain", "KW": "Kuwait", "OM": "Oman", "EG": "Egypt", "TN": "Tunisia", "MA": "Morocco", "DZ": "Algeria",
-    "SN": "Senegal", "CV": "Cape Verde", "GH": "Ghana", "NG": "Nigeria", "ET": "Ethiopia", "KE": "Kenya", "TZ": "Tanzania",
-    "UG": "Uganda", "RW": "Rwanda", "ZM": "Zambia", "ZW": "Zimbabwe", "BW": "Botswana", "NA": "Namibia", "ZA": "South Africa",
-    "MG": "Madagascar", "MU": "Mauritius", "SC": "Seychelles", "RE": "Réunion", "IN": "India", "NP": "Nepal", "LK": "Sri Lanka",
-    "MV": "Maldives", "BD": "Bangladesh", "PK": "Pakistan", "TH": "Thailand", "VN": "Vietnam", "KH": "Cambodia", "LA": "Laos",
-    "MM": "Myanmar", "MY": "Malaysia", "SG": "Singapore", "ID": "Indonesia", "PH": "Philippines", "BN": "Brunei", "CN": "China",
-    "HK": "Hong Kong", "MO": "Macao", "TW": "Taiwan", "KR": "South Korea", "JP": "Japan", "AU": "Australia", "NZ": "New Zealand",
-    "FJ": "Fiji", "PF": "French Polynesia", "US": "United States (USA)", "CA": "Canada", "MX": "Mexico", "CU": "Cuba",
-    "DO": "Dominican Republic", "JM": "Jamaica", "BS": "Bahamas", "BB": "Barbados", "PR": "Puerto Rico", "GT": "Guatemala",
-    "BZ": "Belize", "HN": "Honduras", "SV": "El Salvador", "NI": "Nicaragua", "CR": "Costa Rica", "PA": "Panama", "CO": "Colombia",
-    "VE": "Venezuela", "EC": "Ecuador", "PE": "Peru", "BO": "Bolivia", "BR": "Brazil", "PY": "Paraguay", "UY": "Uruguay",
-    "AR": "Argentina", "CL": "Chile", "GL": "Greenland", "FO": "Faroe Islands",
-}
-# Anglické názvy tam, kde databáza letísk uvádza iné mesto, než ľudia hľadajú.
 CITY_EN = {
-    "DPS": "Bali (Denpasar)", "MLE": "Malé (Maldives)", "TFS": "Tenerife South", "TFN": "Tenerife North", "PMI": "Mallorca",
-    "OKA": "Okinawa", "LPA": "Gran Canaria", "CTS": "Sapporo", "KEF": "Reykjavik", "ZNZ": "Zanzibar", "PRG": "Prague", "VIE": "Vienna",
-    "SGN": "Ho Chi Minh City", "KRK": "Krakow", "FNC": "Madeira (Funchal)",
+    "FRA": "Frankfurt", "KEF": "Reykjavik", "DEL": "Delhi", "DPS": "Bali (Denpasar)", "MLE": "Malé (Maldives)", "OKA": "Okinawa", "CTS": "Sapporo",
+    "PMI": "Mallorca", "TFS": "Tenerife South", "TFN": "Tenerife North", "LPA": "Gran Canaria", "ACE": "Lanzarote", "FUE": "Fuerteventura",
+    "FNC": "Madeira (Funchal)", "ZNZ": "Zanzibar", "DFW": "Dallas", "GOI": "Goa", "GOX": "Goa Mopa", "KRK": "Krakow", "KLU": "Klagenfurt",
+    "HRG": "Hurghada", "RMF": "Marsa Alam", "SSH": "Sharm El Sheikh", "CFU": "Corfu", "RHO": "Rhodes", "KGS": "Kos", "HER": "Crete (Heraklion)",
+    "CHQ": "Crete (Chania)", "USM": "Koh Samui", "HKT": "Phuket", "KBV": "Krabi", "PQC": "Phu Quoc", "MRU": "Mauritius", "SEZ": "Seychelles (Mahé)",
+    "PUJ": "Punta Cana", "MLA": "Malta",
 }
+ALIASES = {  # ďalšie zaužívané mená: kód krajiny, anglický názov mesta alebo kód letiska
+    "US": "usa, amerika, america, spojene staty americke, united states of america", "GB": "uk, velka britania, great britain, britania",
+    "CZ": "ceska republika, czech republic, cechy", "NL": "nizozemsko, holland", "AE": "emiraty, uae, sae, emirates", "KR": "korea, juzna korea",
+    "TR": "turkiye", "MM": "barma, burma", "CV": "kapverdske ostrovy", "FO": "faroe", "London": "lon", "New York": "nyc", "Tokyo": "tyo",
+    "Paris": "par", "Milan": "mil", "Rome": "rom, roma", "Osaka": "osa", "Seoul": "sel", "Stockholm": "sto", "Washington": "was", "Chicago": "chi",
+    "Beijing": "bjs", "Istanbul": "carihrad, konstantinopol", "BTS": "blava", "VIE": "schwechat", "KSC": "kosice", "PMI": "mallorca, palma",
+    "HRG": "egypt hurgada, hurgada", "SGN": "saigon", "DBV": "dubrovnik", "SPU": "split", "BER": "berlin", "CGN": "koln, cologne",
+}
+HOME = {"SK": 1.0, "AT": .5, "CZ": .5, "HU": .4, "PL": .3}  # pri odlete sa uprednostnia letiská v okolí
+COUNTRY_SIZE = 7.6  # krajina je v poradí ako letisko so 40 miliónmi cestujúcich
+_ISOLATE = {"ł": "l", "ø": "o", "đ": "d", "ð": "d", "þ": "th", "æ": "ae", "œ": "oe", "ß": "ss", "ı": "i", "’": "'"}
 
 
 def plain(text):
-    text = unicodedata.normalize("NFKD", text.lower())
-    return "".join(c for c in text if not unicodedata.combining(c)).strip()
+    """Malé písmená bez diakritiky a s jednoduchými medzerami, napr. „Kuala-Lumpur“ aj „kuala lumpur“."""
+    text = "".join(_ISOLATE.get(c, c) for c in unicodedata.normalize("NFKD", text.lower()) if not unicodedata.combining(c))
+    return re.sub(r"[\s\-–,/()]+", " ", text).strip()
+
+
+def _names(*texts):
+    return [n for n in dict.fromkeys(plain(t) for t in texts if t) if n]
+
+
+class Entry:
+    """Miesto a to, podľa čoho sa hľadá. main sú názvy, other vedľajšie zhody (názov letiska)."""
+    def __init__(self, place, main, other, size, country, codes):
+        self.place, self.main, self.other, self.size, self.country, self.codes = place, main, other, size, country, codes
+        self.accented = [place["label"].lower(), place["label_en"].lower()]
 
 
 def _build():
-    """Každé miesto má slovenský aj anglický názov, hľadať sa dá podľa oboch."""
-    entries, metro_of = [], {}
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "airports.json"), encoding="utf-8") as f:
+        rows = {r[0]: r for r in json.load(f)}
+    entries, metro_of, short = [], {}, {}
+    size = lambda codes: math.log10(sum(rows[c][8] for c in codes if c in rows) or 1000)
+    alias = lambda key: [a.strip() for a in ALIASES.get(key, "").split(",")]
+
     for code, name in COUNTRIES.items():
         english = COUNTRIES_EN[code]
-        entries.append(({"type": "country", "kiwi": code, "sky": None, "label": name, "detail": "krajina, všetky letiská",
-                         "label_en": english, "detail_en": "country, all airports"}, [plain(name), plain(english)], 0))
-    for name, english, country, sky, codes in METROS:
-        codes = codes.split()
-        metro_of.update({c: (name, sky, english) for c in codes})
-        entries.append(({"type": "city", "kiwi": english, "sky": sky, "label": name, "label_en": english,
-                         "detail": "%s, všetky letiská (%s)" % (COUNTRIES[country], ", ".join(codes)),
-                         "detail_en": "%s, all airports (%s)" % (COUNTRIES_EN[country], ", ".join(codes))}, [plain(name), plain(english)], 0))
-    for code, a in airportsdata.load("IATA").items():
-        if not a["city"] or not a["name"]:
-            continue
+        codes = frozenset(r[0] for r in rows.values() if r[1] == code)
+        entries.append(Entry({"type": "country", "kiwi": code, "sky": None, "label": name, "label_en": english,
+                              "detail": "krajina, všetky letiská", "detail_en": "country, all airports"},
+                             _names(name, english, *alias(code)), [], COUNTRY_SIZE if len(codes) > 2 else size(codes) - .2, code, codes))
+    for name, english, country, codes in REGIONS:
+        codes = [c for c in codes.split() if c in rows]
+        kiwi = ",".join(codes) if english.endswith("*") else english
+        english = english.rstrip("*")
+        entries.append(Entry({"type": "region", "kiwi": kiwi, "sky": None, "label": name, "label_en": english,
+                              "detail": "%s, všetky letiská (%s)" % (COUNTRIES[country], ", ".join(codes)),
+                              "detail_en": "%s, all airports (%s)" % (COUNTRIES_EN[country], ", ".join(codes))},
+                             _names(name, english), [], size(codes) + .3, country, frozenset(codes)))
+    for name, english, country, sky, parts in METROS:
+        codes = []
+        for part in parts.split(", "):
+            code, _, nick = part.partition(" ")
+            codes.append(code)
+            metro_of[code], short[code] = (name, sky, english), nick
+        entries.append(Entry({"type": "city", "kiwi": english, "sky": sky, "label": name, "label_en": english,
+                              "detail": "%s, všetky letiská (%s)" % (COUNTRIES[country], ", ".join(codes)),
+                              "detail_en": "%s, all airports (%s)" % (COUNTRIES_EN[country], ", ".join(codes))},
+                             _names(name, english, *alias(english), *(rows[codes[0]][9] if codes[0] in rows else [])), [], size(codes) + .3, country, frozenset(codes)))
+    for code, country, sk, en, airport_sk, airport_en, lat, lon, pax, other in rows.values():
         metro = metro_of.get(code)
-        city = CITY_SK.get(code) or (metro[0] if metro else a["city"])
-        english = CITY_EN.get(code) or (metro[2] if metro else a["city"])
-        known = code in BIG or code in CITY_SK or code in metro_of
-        entries.append(({"type": "airport", "kiwi": code, "sky": code.lower(), "label": "%s (%s)" % (city, code), "label_en": "%s (%s)" % (english, code),
-                         "detail": "%s, %s" % (a["name"], COUNTRIES.get(a["country"], a["country"])),
-                         "detail_en": "%s, %s" % (a["name"], COUNTRIES_EN.get(a["country"], a["country"]))},
-                        [plain(city), plain(english), plain(a["city"]), plain(a["name"]), code.lower()], 1 if known else 3))
-    return entries, metro_of
+        city, english = (metro[0], metro[2]) if metro else (CITY_SK.get(code, sk), CITY_EN.get(code, en))
+        nick = " " + short[code] if short.get(code) and short[code] != city else ""
+        entries.append(Entry({"type": "airport", "kiwi": code, "sky": code.lower(), "label": "%s%s (%s)" % (city, nick, code), "label_en": "%s%s (%s)" % (english, nick, code),
+                              "detail": "%s, %s" % (airport_sk or airport_en, COUNTRIES.get(country, country)),
+                              "detail_en": "%s, %s" % (airport_en, COUNTRIES_EN.get(country, country))},
+                             _names(city + nick, english + nick, sk, en, *other, *alias(code)), _names(airport_sk, airport_en, nick), math.log10(pax), country, frozenset([code])))
+    return entries, metro_of, {code: (r[6], r[7], r[8]) for code, r in rows.items()}
 
 
-ENTRIES, METRO_OF = _build()
-BY_KEY = {(p["type"], p["kiwi"]): p for p, _, _ in ENTRIES}
+ENTRIES, METRO_OF, WHERE = _build()
+BY_KEY = {(e.place["type"], e.place["kiwi"]): e for e in ENTRIES}
 
 
 def known(place):
     """Úplný záznam miesta podľa typu a kódu, alebo None."""
-    return BY_KEY.get((place.get("type"), place.get("kiwi"))) if isinstance(place, dict) else None
+    entry = BY_KEY.get((place.get("type"), place.get("kiwi"))) if isinstance(place, dict) else None
+    return entry.place if entry else None
 
 
-def find(query, limit=8):
-    q = plain(query)
-    if len(q) < 2:
+def overlap(a, b):
+    """Či je jedno miesto celé v druhom (Tokio a Tokio Haneda). Let vnútri krajiny je v poriadku."""
+    a, b = BY_KEY[(a["type"], a["kiwi"])], BY_KEY[(b["type"], b["kiwi"])]
+    if a is b:
+        return True
+    return "country" not in (a.place["type"], b.place["type"]) and (a.codes <= b.codes or b.codes <= a.codes)
+
+
+def _match(entry, q, typed):
+    """Sila zhody, alebo None. Zhoda na začiatku názvu je viac než slovo uprostred či názov letiska."""
+    if q in entry.main:
+        score = 3
+    elif len(q) == 3 and entry.place["type"] == "airport" and entry.place["kiwi"].lower() == q:
+        score = 2.6
+    elif any(n.startswith(q) for n in entry.main):
+        score = 2
+    elif len(q) >= 3 and any((" " + q) in n for n in entry.main):
+        score = 1
+    elif len(q) >= 3 and any(n.startswith(q) or (" " + q) in n for n in entry.other):
+        score = 0
+    else:
+        return None
+    # „koš“ s dĺžňom alebo mäkčeňom musí sedieť presne, preto Košice predbehnú ostrov Kos.
+    if typed != q and any(n.startswith(typed) for n in entry.accented):
+        score += 2
+    return score
+
+
+def find(query, origin=False, limit=8):
+    """Miesta zoradené podľa toho, čo človek najskôr myslel. weak = iba vzdialená zhoda alebo preklep."""
+    q, typed = plain(query), " ".join(query.lower().split())
+    if not q:
         return []
     hits = []
-    for place, names, weight in ENTRIES:
-        if len(q) == 3 and place["type"] == "airport" and names[-1] == q:
-            score = -1 if weight == 1 else 1.6  # presný kód, malé letiská až za známymi mestami
-        elif q in names:
-            score = weight
-        elif any(n.startswith(q) for n in names):
-            score = weight + 0.5
-        elif len(q) >= 3 and any((" " + q) in n for n in names):
-            score = weight + 1.5
-        else:
+    for e in ENTRIES:
+        score = _match(e, q, typed)
+        if score is not None:
+            hits.append((score + e.size + HOME.get(e.country, 0) * (2 if origin else .5), score, e))
+    if not hits and len(q) >= 4:  # preklep, napríklad „barcelna“
+        for e in ENTRIES:
+            ratio = max(SequenceMatcher(None, q, n).ratio() if abs(len(n) - len(q)) < 4 and n[0] == q[0] else 0 for n in e.main)
+            if ratio >= .75:
+                hits.append((ratio * 10 + e.size, 0, e))
+    hits.sort(key=lambda h: (-h[0], h[2].place["label"]))
+    out, seen = [], set()
+    for _, score, e in hits:
+        if len(out) >= limit:
+            break
+        group = [e]
+        if e.place["type"] == "city":  # letiská mesta idú hneď pod ním
+            group += sorted((x for x in ENTRIES if x.place["type"] == "airport" and x.codes <= e.codes), key=lambda x: -x.size)
+        for x in group:
+            key = (x.place["type"], x.place["kiwi"])
+            if key not in seen:
+                seen.add(key)
+                out.append(dict(x.place, weak=score < 1, child=x is not e))
+    return out[:limit]
+
+
+def nearby(place, limit=4, km=280):
+    """Väčšie letiská v okolí letiska alebo mesta, od najbližšieho."""
+    entry = BY_KEY[(place["type"], place["kiwi"])]
+    if place["type"] not in ("airport", "city"):
+        return []
+    here = next((WHERE[c] for c in sorted(entry.codes) if c in WHERE), None)
+    out = []
+    for code, (lat, lon, pax) in WHERE.items():
+        if here is None or code in entry.codes or pax < 400000 or abs(lat - here[0]) > 3:
             continue
-        hits.append((score, len(place["label"]), place["label"], place))
-    hits.sort(key=lambda h: h[:3])
-    return [h[3] for h in hits[:limit]]
+        x = math.radians(lon - here[1]) * math.cos(math.radians((lat + here[0]) / 2))
+        far = 6371 * math.hypot(x, math.radians(lat - here[0]))
+        if far <= km:
+            out.append((round(far), code))
+    return [dict(BY_KEY[("airport", code)].place, km=far) for far, code in sorted(out)[:limit]]
 
 
 def same_city(a, b):
@@ -175,7 +245,7 @@ def same_city(a, b):
 
 
 def sky_code(place, airport):
-    """Kód pre adresu Skyscannera. Pri krajine sa berie mesto letiska z najlepšieho letu."""
+    """Kód pre adresu Skyscannera. Pri krajine a oblasti sa berie mesto letiska z konkrétneho letu."""
     if place.get("sky"):
         return place["sky"]
     if not airport:
