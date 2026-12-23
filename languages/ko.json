@@ -406,6 +406,12 @@
   "back_search": "검색으로 돌아가기",
   "show_results": "결과 보기",
 
+  "tray_keep": "시계 옆에서 계속 실행",
+  "tray_keep_hint": "닫기 버튼은 창만 숨기고 검색은 계속됩니다. 시계 옆 아이콘을 클릭하면 보던 화면으로 돌아갑니다. 완전히 종료하려면 아이콘을 오른쪽 클릭하세요.",
+  "tray_still": "Aviora가 계속 실행 중입니다",
+  "tray_still_text": "이 아이콘을 클릭하면 돌아갑니다. 오른쪽 클릭하면 종료할 수 있습니다.",
+  "tray_exit": "Aviora 종료",
+  "news": "새로운 기능",
   "tray_open": "Aviora 열기",
   "tray_quit": "추적 중지",
   "tray_tip": "Aviora가 즐겨찾는 항공편을 추적하고 있습니다",
