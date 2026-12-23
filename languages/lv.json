@@ -267,13 +267,16 @@
   "no_times": "Šo lidojumu ceļa ilgums nav zināms.",
 
   "k_low": "Zemākā cena",
-  "k_avg": "Vidēji Kiwi",
   "k_checked": "Pārbaudītie datumi",
   "k_diff": "Skyscanner ir vidēji par {0}% lētāks nekā Kiwi",
   "k_diff_up": "Skyscanner ir vidēji par {0}% dārgāks nekā Kiwi",
   "k_nodiff": "Pārbaudi dažus datumus, lai redzētu atšķirību",
-  "k_avg_sub": "no katras izlidošanas dienas zemākajām cenām",
 
+  "g_scatter": "Cena un ceļojuma ilgums",
+  "g_scatter_sub": "Izceltos punktus neviens cits lidojums nepārspēj gan cenā, gan laikā. Noklikšķini uz punkta, lai atvērtu lidojumu.",
+  "g_grid": "Cena pēc izlidošanas un nakšu skaita",
+  "k_usual": "Ierastā cena",
+  "k_usual_sub": "šajā diapazonā ir puse izlidošanas dienu",
   "g_line": "Zemākā cena pēc izlidošanas dienas",
   "g_line_aria": "Zemākā cena pēc izlidošanas dienas. Ar bultiņām maini dienas, Enter atver datumu.",
   "g_cal": "Cenu kalendārs",
