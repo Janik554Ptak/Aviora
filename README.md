@@ -15,7 +15,7 @@ You pick a place, a period and how many nights you want to stay. Aviora checks e
 - **Three views** – simple cards, a sortable table with filters, and charts
 - **Price check on Skyscanner** – opens the flight on Skyscanner and saves the price shown there
 - **Favourites** – saves a flight, keeps its price history and can watch it in the background with Windows notifications
-- **Slovak and English**, light and dark theme, several window modes
+- **37 languages and 30 currencies**, light and dark theme, several window modes
 
 ![Charts by departure place](docs/charts.png)
 
@@ -26,6 +26,8 @@ You pick a place, a period and how many nights you want to stay. Aviora checks e
 3. For a range of nights, a quick pass finds rough prices first. The exact prices follow, starting with the cheapest days.
 4. Everything is stored in a local SQLite database, so results appear while the search is still running and stay there after you close the app.
 5. Kiwi prices are estimates. **Verify** loads the same flight on Skyscanner in a separate window and reads the price from the page.
+
+Prices are stored in euros. Other currencies are converted with the daily rates of the European Central Bank.
 
 The interface is a web page shown in a desktop window. A small server inside the app connects it with the Python code. The server listens only on your own computer and needs a random key that changes at every start.
 
@@ -82,6 +84,10 @@ flights/           flight prices
 places/            search for countries, cities and airports
   places.py
   country_names.py, airports.json
+  names.json       names of cities and countries in other languages
+
+languages/         texts of the app, one JSON file for each language
+currencies/        exchange rates of the European Central Bank
 
 database/          SQLite database
 server/            local web server and API
@@ -108,9 +114,16 @@ Comments in the code are in Slovak.
 
 There is no account and no analytics. Searches, favourites and settings stay in `%LOCALAPPDATA%\Aviora`, or in the `data` folder when you run the app from source.
 The app connects to Kiwi.com for flights and airline logos, and to Skyscanner when you verify a price or open a link.
+If you choose another currency than the euro, it also downloads the daily rates from the European Central Bank.
+
+## Languages
+
+The app starts in the language and currency of your Windows. You can change both in the settings.
+To add a language, copy `languages/en.json`, save it under the code of the language and translate the texts. City and country names come from Wikidata and Unicode CLDR.
 
 ## Good to know
 
 - Prices change all the time. Always check the final price on the seller's website before you buy.
 - If Skyscanner changes its page, the app may stop reading prices from it until it is updated.
+- The translations were not checked by native speakers. If you find a mistake, fix it in the file of that language.
 - Aviora is a personal project. It is not connected with Kiwi.com or Skyscanner.
