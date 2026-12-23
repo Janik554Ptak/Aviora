@@ -1,11 +1,12 @@
 """SQLite databáza: hľadania, požiadavky na Kiwi, lety, vývoj cien, obľúbené a strážené trasy."""
 import json
+import logging
 import os
 import sqlite3
 import sys
 import threading
 import time
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from datetime import datetime, timedelta
 
 # Nainštalovaná appka má údaje v profile používateľa, aby prežili aktualizáciu aj odinštalovanie.
@@ -107,11 +108,61 @@ def connect(write=False):
             _write_lock.release()
 
 
+class Damaged(Exception):
+    """Súbor databázy je poškodený."""
+
+
 def init():
+    try:
+        _prepare()
+    except (sqlite3.DatabaseError, Damaged) as e:
+        if isinstance(e, sqlite3.Error) and getattr(e, "sqlite_errorcode", 0) & 0xFF not in (sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_NOTADB):
+            raise  # plný disk či zamknutý súbor nie je poškodenie
+        logging.exception("Databáza je poškodená, zakladá sa nová")
+        _repair()
+
+
+def _prepare():
     with connect(write=True) as con:
         con.execute("PRAGMA journal_mode = WAL")
         con.executescript(SCHEMA)
         _upgrade(con)
+        if con.execute("PRAGMA quick_check(1)").fetchone()[0] != "ok":
+            raise Damaged
+
+
+def _repair():
+    """Poškodený súbor odloží bokom, založí nový a presunie doň všetko, čo sa ešte dá prečítať."""
+    path, aside = os.path.join(DATA_DIR, "letenky.db"), os.path.join(DATA_DIR, "letenky-poskodena-%s.db" % datetime.now().strftime("%Y%m%d-%H%M%S"))
+    for tail in ("", "-wal", "-shm"):
+        if os.path.exists(path + tail):
+            os.replace(path + tail, aside + tail)
+    _prepare()
+    with closing(sqlite3.connect(aside)) as old, connect(write=True) as con:
+        con.execute("PRAGMA foreign_keys = OFF")
+        for table in [r["name"] for r in con.execute("SELECT name FROM sqlite_master WHERE type = 'table'")]:
+            try:
+                _rescue(old, con, table)
+            except sqlite3.DatabaseError as e:  # zvyšok tabuľky sa prečítať nedá
+                logging.warning("Tabuľka %s je zachránená iba sčasti: %s", table, e)
+        for table, row, *_ in con.execute("PRAGMA foreign_key_check").fetchall():  # lety bez hľadania, ku ktorému patrili
+            con.execute("DELETE FROM %s WHERE rowid = ?" % table, (row,))
+    save_settings({"repaired": True})
+
+
+def _rescue(old, con, table):
+    ours = {r["name"] for r in con.execute("PRAGMA table_info(%s)" % table)}
+    columns = [r[1] for r in old.execute("PRAGMA table_info(%s)" % table) if r[1] in ours]
+    if not columns:
+        return
+    for row in old.execute("SELECT %s FROM %s" % (", ".join(columns), table)):
+        try:
+            for name, value in zip(columns, row):
+                if value is not None and name in ("params", "flight", "lowest_flight", "data", "value", "sky"):
+                    json.loads(value)
+            con.execute("INSERT OR IGNORE INTO %s (%s) VALUES (%s)" % (table, ", ".join(columns), ", ".join("?" * len(columns))), row)
+        except (ValueError, TypeError):
+            pass  # poškodený riadok
 
 
 def _upgrade(con):
