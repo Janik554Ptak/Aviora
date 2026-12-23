@@ -399,6 +399,13 @@
   "e_update_check": "Yeni sürüm denetlenemedi. İnternetini kontrol et ve yeniden dene.",
   "e_update": "Güncelleme başarısız oldu. Yeniden dene.",
 
+  "near": "Yakınındaki havalimanları",
+  "near_hint": "Aviora bunları internet bağlantının yaklaşık yerine göre önerir. Tam konumunu bulmaz. Yer, GeoJS hizmeti tarafından tahmin edilir ve yalnızca bu bilgisayarda saklanır.",
+  "near_note": "Uzaklıklar yaklaşık olarak sana göredir.",
+
+  "back_search": "Aramaya dön",
+  "show_results": "Sonuçları göster",
+
   "tray_open": "Aviora’yı aç",
   "tray_quit": "İzlemeyi durdur",
   "tray_tip": "Aviora favori uçuşlarını izliyor",
