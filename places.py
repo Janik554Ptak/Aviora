@@ -244,7 +244,7 @@ def find(query, origin=False, limit=8):
 
 
 def nearby(place, limit=5, km=280):
-    """Väčšie letiská v okolí letiska alebo mesta, od najbližšieho."""
+    """Letiská v okolí letiska alebo mesta, od najbližšieho. Veľké letisko sa oplatí aj z väčšej diaľky."""
     entry = BY_KEY[(place["type"], place["kiwi"])]
     if place["type"] not in ("airport", "city"):
         return []
@@ -256,8 +256,8 @@ def nearby(place, limit=5, km=280):
         x = math.radians(lon - here[1]) * math.cos(math.radians((lat + here[0]) / 2))
         far = 6371 * math.hypot(x, math.radians(lat - here[0]))
         if far <= km:
-            out.append((round(far), code))
-    return [dict(BY_KEY[("airport", code)].place, km=far) for far, code in sorted(out)[:limit]]
+            out.append((far - 100 * math.log10(pax), round(far), code))
+    return [dict(BY_KEY[("airport", code)].place, km=far) for far, code in sorted(o[1:] for o in sorted(out)[:limit])]
 
 
 def same_city(a, b):
