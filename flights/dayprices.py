@@ -1,6 +1,6 @@
 """Orientačné ceny do kalendára, v ktorom sa vyberá obdobie.
 
-Najprv idú rýchle požiadavky po troch dňoch (farby sú hneď), potom presná cena každého dňa.
+Najprv idú rýchle požiadavky na celé týždne (farby sú hneď), potom na trojice dní, v ktorých niečo chýba, a nakoniec presná cena každého dňa.
 Všetko je z Kiwi, rovnako ako výsledky hľadania, takže farby a výsledky k sebe sedia.
 """
 import json
@@ -14,7 +14,7 @@ from flights import kiwi
 from places import places
 
 FRESH_HOURS = 48   # staršie ceny sa načítajú znova
-WINDOW = 3         # toľko dní odletu naraz berie rýchla požiadavka
+WINDOWS = (7, 3)   # toľko dní odletu naraz berú rýchle požiadavky
 RETRY = 20         # po toľkých sekundách sa skúsia znova dni, ktoré sa nepodarilo načítať
 FORGET = 12        # keď sa kalendár toľko sekúnd nepýta, je zavretý a načítavanie sa zastaví
 BASE = ("adults", "children", "infants", "cabin", "max_stops")
@@ -54,9 +54,10 @@ class DayPrices:
         plan = (key, tuple(wanted))
         with self.lock:
             self.asked = time.time()
-            if plan != self.plan:
-                self.plan, self.params, self.errors, self.error, self.built = plan, params, 0, None, 0
-            if not self.tasks and not self.busy and time.time() - self.built > RETRY:
+            other = plan != self.plan
+            if other:
+                self.plan, self.params, self.errors, self.error = plan, params, 0, None
+            if other or not self.tasks and not self.busy and time.time() - self.built > RETRY:  # iný mesiac nečaká na dni predošlého
                 # Prvé načítanie, alebo znova to, čo zlyhalo či medzitým zostarlo.
                 self.tasks, self.built = deque(self._tasks(wanted, days)), time.time()
                 if self.tasks:
@@ -67,10 +68,11 @@ class DayPrices:
 
     @staticmethod
     def _tasks(every, days):
-        for i in range(0, len(every), WINDOW):
-            group = every[i:i + WINDOW]
-            if any(d.isoformat() not in days for d in group):
-                yield "quick", group[0], group[-1]
+        for size in WINDOWS:
+            for i in range(0, len(every), size):
+                group = every[i:i + size]
+                if any(d.isoformat() not in days for d in group) and (size == WINDOWS[-1] or len(group) > WINDOWS[-1]):
+                    yield "quick", group[0], group[-1]
         for d in every:
             if not days.get(d.isoformat(), {}).get("exact"):
                 yield "exact", d, d
@@ -101,8 +103,19 @@ class DayPrices:
                 self.tasks.clear()
                 self.plan = None  # po otvorení kalendára sa pokračuje tam, kde sa skončilo
                 return None
+            if self.tasks[0][0] == "exact" and self.busy:
+                return None  # presné ceny idú po jednej, inak by Kiwi odmietalo aj rýchle farby ďalšieho mesiaca
             self.busy += 1
             return self.plan, self.params, self.tasks.popleft()
+
+    @staticmethod
+    def _known(plan, kind, first, last):
+        """Trojica dní, ktoré už doplnila odpoveď na celý týždeň, sa nežiada znova."""
+        if kind != "quick" or (last - first).days >= WINDOWS[-1]:
+            return False
+        limit = (datetime.now() - timedelta(hours=FRESH_HOURS)).isoformat()
+        found = db.day_prices(plan[0], first.isoformat(), last.isoformat(), limit)
+        return all(d.isoformat() in found for d in plan[1] if first <= d <= last)
 
     def _run(self):
         while True:
@@ -113,7 +126,8 @@ class DayPrices:
                 continue
             plan, params, task = job
             try:
-                self.load(plan[0], params, *task)
+                if not self._known(plan, *task):
+                    self.load(plan[0], params, *task)
                 failed = None
             except kiwi.KiwiError as e:
                 failed = str(e)
