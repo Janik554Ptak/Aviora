@@ -5,6 +5,8 @@
 .progress { display: grid; gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 20px 16px; font-size: 14px; color: var(--ink-2); }
 
 /* lietadlo na trase */
+.progress-text { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
+.progress-text .link { text-align: left; }
 .fly { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 26px; align-items: center; height: 44px; }
 .fly > b { font-weight: 600; font-size: 16px; color: var(--ink); }
 .fly-track { position: relative; height: 2px; background: repeating-linear-gradient(90deg, var(--axis) 0 6px, transparent 6px 14px); }
