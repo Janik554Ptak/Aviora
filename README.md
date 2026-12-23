@@ -24,8 +24,8 @@ You pick a place, a period and how many nights you want to stay. Aviora checks e
 ## How it works
 
 1. The search is split into small jobs, one for each departure day, length of stay and departure place.
-2. A background worker sends them to the public flight search of Kiwi.com, a few at a time. If the service is busy, it slows down and tries again.
-3. For a range of nights, a quick pass finds rough prices first. The exact prices follow, starting with the cheapest days.
+2. A background worker sends them to the public flight search of Kiwi.com at a steady pace the service allows. If it is busy, the worker slows down and tries again.
+3. Whole weeks are estimated first, so you see prices within seconds. The exact prices follow, starting with the cheapest days. Prices from the last 24 hours are reused.
 4. Everything is stored in a local SQLite database, so results appear while the search is still running and stay there after you close the app.
 5. Kiwi prices are estimates. **Verify** loads the same flight on Skyscanner in a separate window and reads the price from the page. Up to three flights are checked at once.
 
