@@ -50,8 +50,7 @@ class Search(AppTest):
         data = self.run_worker(sid, lambda p, o, dep, ret, ret_to=None: [flight(900, dep, ret), flight(800, dep, ret)])
         self.assertEqual((data["status"], len(data["days"]), len(data["flights"])), ("done", 6, 12))
         dep = data["days"][0]["dep"]
-        fid = data["flights"][0]["id"]
-        self.assertEqual(data["flights"][0]["dep"], dep)
+        fid = next(f["id"] for f in data["flights"] if f["dep"] == dep)  # termíny sa načítavajú naraz, prvý v zozname môže byť hociktorý
         self.assertEqual(self.http.post("/api/flights/%d/manual" % fid, json={"price": 700}, headers=self.head).status_code, 200)
         self.http.post("/api/searches/%d/refresh" % sid, headers=self.head)
         data = self.run_worker(sid, lambda p, o, dep, ret, ret_to=None: [flight(850, dep, ret)])
