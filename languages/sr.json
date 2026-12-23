@@ -113,7 +113,7 @@
   "when_exact": "Tačni datumi",
   "exact_hint": "Klikni na dan polaska, a zatim na dan povratka.",
   "cal_back": "Okvirna cena celog putovanja uz povratak tog dana, polazak {0}.",
-  "note_bags": "Cene uključuju prtljag. Skyscanner ih prikazuje bez njega, pa se ovde ne mogu proveriti.",
+  "note_bags": "Cene uključuju prtljag. Skyscanner se proverava sa istim prtljagom.",
   "near_dates": "Cene okolnih dana",
   "near_dates_sub": "Kolona je dan polaska, red dan povratka. Klikom na cenu tražiš sve letove tih dana.",
   "load_more": "Učitaj još letova",
