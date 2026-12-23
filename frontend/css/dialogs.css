@@ -19,6 +19,11 @@ dialog .button { justify-self: start; }
 .dropdown .options { position: relative; margin-top: 6px; max-width: none; max-height: 264px; border: 1px solid var(--line); border-radius: 10px; width: 100%; }
 .dropdown .options li { display: flex; gap: 10px; align-items: baseline; }
 .update-line { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.news { display: grid; gap: 8px; max-height: min(52vh, 460px); overflow-y: auto; }
+.news h4 { margin-top: 8px; }
+.news b { font-size: 13px; color: var(--ink-2); }
+.news ul { margin: 0; padding-left: 20px; display: grid; gap: 5px; }
+#news { width: min(560px, calc(100vw - 24px)); }
 #update progress { width: 100%; height: 8px; accent-color: var(--accent); }
 
 /* pásik späť k hľadaniu */
