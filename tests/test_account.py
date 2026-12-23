@@ -155,7 +155,7 @@ class Account(AppTest):
         self.signed()
         kosice = {"label": "Košice", "lat": 48.72, "lon": 21.26}
         with mock.patch("places.location._download") as asked:
-            self.assertEqual(self.post("profile", first_name="  Jana  ", last_name=NASTY, town=kosice)["profile"], {"first_name": "Jana", "last_name": NASTY[:60], "town": kosice, "birth_year": None, "gender": "", "origin": "", "postal_code": "", "country": ""})
+            self.assertEqual(self.post("profile", first_name="  Jana  ", last_name=NASTY, town=kosice)["profile"], {"first_name": "Jana", "last_name": NASTY[:60], "town": kosice, "birth_year": None, "gender": "", "postal_code": "", "country": ""})
             near = self.http.get("/api/near").get_json()
             self.assertFalse(asked.called)  # odhad podľa internetu netreba
         self.assertTrue({"KSC", "BUD", "KRK"} <= {p["kiwi"] for p in near})
@@ -165,12 +165,12 @@ class Account(AppTest):
 
     def test_whole_profile(self):
         self.signed()
-        full = {"first_name": "Jana", "last_name": "Nová", "birth_year": 2001, "gender": "woman", "origin": "CZ", "town": None, "postal_code": "040 01", "country": "SK"}
-        self.assertEqual(self.post("profile", **full)["profile"], full)
+        full = {"first_name": "Jana", "last_name": "Nová", "birth_year": 2001, "gender": "woman", "town": None, "postal_code": "040 01", "country": "SK"}
+        self.assertEqual(self.post("profile", **dict(full, origin="CZ"))["profile"], full)  # krajina pôvodu sa už neukladá
         self.post("logout")
         self.assertIsNone(account.profile())
         self.assertEqual(self.signed()["profile"], full)  # načíta sa z účtu
-        for wrong in ({"birth_year": "2001"}, {"birth_year": True}, {"birth_year": 1850}, {"birth_year": 9999}, {"gender": "x"}, {"gender": ["man"]}, {"origin": "sk"}, {"country": NASTY}, {"country": {}}, {"postal_code": 5}):
+        for wrong in ({"birth_year": "2001"}, {"birth_year": True}, {"birth_year": 1850}, {"birth_year": 9999}, {"gender": "x"}, {"gender": ["man"]}, {"country": "sk"}, {"country": NASTY}, {"country": {}}, {"postal_code": 5}):
             with self.subTest(wrong):
                 key = next(iter(wrong))
                 self.assertFalse(self.post("profile", **dict(full, **wrong))["profile"][key])
