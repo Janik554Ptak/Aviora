@@ -267,13 +267,16 @@
   "no_times": "Trajanje puta za ove letove nije poznato.",
 
   "k_low": "Najniža cijena",
-  "k_avg": "Prosjek na Kiwiju",
   "k_checked": "Provjereni termini",
   "k_diff": "Skyscanner je prosječno {0} % jeftiniji od Kiwija",
   "k_diff_up": "Skyscanner je prosječno {0} % skuplji od Kiwija",
   "k_nodiff": "Provjeri nekoliko termina da vidiš razliku",
-  "k_avg_sub": "od najnižih cijena svakog dana polaska",
 
+  "g_scatter": "Cijena i trajanje puta",
+  "g_scatter_sub": "Istaknute točke nijedan drugi let ne nadmašuje istodobno cijenom i vremenom. Klikni točku za otvaranje leta.",
+  "g_grid": "Cijena prema polasku i broju noći",
+  "k_usual": "Uobičajena cijena",
+  "k_usual_sub": "u tom je rasponu polovica dana polaska",
   "g_line": "Najniža cijena po danu polaska",
   "g_line_aria": "Najniža cijena po danu polaska. Strelicama mijenjaš dane, Enter otvara termin.",
   "g_cal": "Kalendar cijena",
