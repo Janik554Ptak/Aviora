@@ -494,7 +494,7 @@
   "ac_man": "Man",
   "ac_else": "Annat",
   "ac_unset": "Ej angivet",
-  "ac_origin": "Ursprungsland",
+  "town_none": "Platsen hittades inte. Välj en större stad i närheten.",
   "ac_post": "Postnummer",
   "ac_country": "Land",
   "ac_blank": "Du kan lämna vad som helst tomt.",
