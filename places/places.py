@@ -1,7 +1,7 @@
 """Vyhľadávač miest: krajiny, oblasti, mestá s viacerými letiskami a jednotlivé letiská.
 
 Letiská sú v airports.json (len tie s pravidelnými letmi). Názvy a počty cestujúcich sú z Wikidata,
-zoznam letísk z OurAirports, oboje sú voľne použiteľné údaje. Poradie v našepkávači určuje zhoda s textom,
+zoznam letísk z OurAirports, oboje sú voľne použiteľné údaje. Kam sa z letiska lieta (reach.json), je z Eurostatu za rok 2024. Poradie v našepkávači určuje zhoda s textom,
 veľkosť letiska a pri odlete aj blízkosť k človeku.
 
 Mená krajín a miest v ďalších jazykoch sú v names.json (Unicode CLDR a Wikidata). Hľadať sa dá vždy aj po slovensky a po anglicky.
@@ -11,6 +11,7 @@ import math
 import os
 import re
 import unicodedata
+from collections import Counter
 from difflib import SequenceMatcher
 
 from languages import texts
@@ -305,22 +306,52 @@ def main_airport(kiwi):
     return max((c for c in codes_of(kiwi) if c in WHERE), key=lambda c: WHERE[c][2], default=None)
 
 
-def around(here, skip=(), limit=5, km=280):
-    """Letiská v okolí bodu, od najbližšieho. Veľké letisko sa oplatí aj z väčšej diaľky."""
-    out = []
-    for code, (lat, lon, pax) in WHERE.items():
-        far = _far(here, (lat, lon))
-        if far <= km and pax >= 400000 and code not in skip:
-            out.append((far - 100 * math.log10(pax), round(far), code))
-    return [dict(BY_KEY[("airport", code)].place, km=far) for far, code in sorted(o[1:] for o in sorted(out)[:limit])]
+def _load_reach():
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "reach.json"), encoding="utf-8") as f:
+        return {code: frozenset(to.split()) for code, to in json.load(f).items()}
+
+
+REACH = _load_reach()  # letisko -> kam sa z neho lieta priamo
+OFTEN = [code for code, _ in Counter(c for to in REACH.values() for c in sorted(to)).most_common()]  # najčastejšie ciele
+REPORTED = set("AT BE BG CH CY DE DK EE GR ES FI FR HR HU IE IS IT LT LU LV MT NL NO PL PT RO RS SE SI SK TR".split())  # inde sú známe len trasy do týchto krajín, počet miest by klamal
+AROUND_KM, FADE, AT_HOME = 300, 150, 30  # ako ďaleko sa hľadá, ako rýchlo klesá cena vzdialenosti a letisko, ktoré sa neskryje nikdy
+
+
+def goes_to(code):
+    """Miesta, kam sa z letiska lieta. Kde ich nepoznáme, odhadnú sa z počtu cestujúcich: Viedeň má 33 miliónov a asi 140 miest."""
+    guess = max(1, round(4.6 * (WHERE[code][2] / 1e6) ** .95 + 3))
+    return REACH[code] if len(REACH.get(code, ())) >= guess / 3 else frozenset(OFTEN[:guess])
+
+
+def around(here, skip=(), limit=5, km=AROUND_KM):
+    """Letiská v okolí bodu, najužitočnejšie prvé.
+
+    Najprv sa vezmú všetky do km. Potom sa vyberá po jednom to, ktoré k už vybraným pridá najviac miest, kam sa dá letieť priamo. Miesto má tým menšiu váhu, čím je letisko ďalej,
+    preto sa blízke malé letisko nestratí a dve rovnaké vedľa seba sa neponúknu."""
+    far = {code: _far(here, w[:2]) for code, w in WHERE.items() if code not in skip}
+    left = {code: (goes_to(code), math.exp(-d / FADE)) for code, d in far.items() if d <= km}
+    out, best = [], {}
+    while left and len(out) < limit:
+        gain = {code: sum(max(0, near - best.get(c, 0)) for c in to) for code, (to, near) in left.items()}
+        code = max(gain, key=lambda c: (gain[c], -far[c]))
+        if gain[code] < .5 and out:
+            break
+        to, near = left.pop(code)
+        best.update({c: max(near, best.get(c, 0)) for c in to})
+        out.append(code)
+    home = min((c for c in far if far[c] <= AT_HOME), key=far.get, default=None)
+    if home and home not in out:
+        out = out[:limit - 1] + [home]
+    count = lambda code: len(REACH[code]) if code in REACH and BY_KEY[("airport", code)].country in REPORTED else None
+    return [dict(BY_KEY[("airport", code)].place, km=round(far[code]), reach=count(code)) for code in out]
 
 
 def near_you(you, skip=(), limit=5):
-    """Letiská v okolí človeka. Kde ich je málo, hľadá sa ďalej. Vzdialenosť je iba približná, preto sa zaokrúhli na desiatky."""
+    """Letiská v okolí človeka. Kde do 300 km nie je nič, hľadá sa ďalej. Vzdialenosť je iba približná, preto sa zaokrúhli na desiatky."""
     found = []
-    for km in (280, 600, 1500):
+    for km in (AROUND_KM, 600, 1500):
         found = around(you, skip, limit, km)
-        if len(found) >= 3:
+        if any(len(goes_to(p["kiwi"])) >= 5 for p in found):  # jediné letisko s dvomi linkami nestačí
             break
     return [dict(p, km=max(10, round(p["km"], -1)), you=True) for p in found]
 
