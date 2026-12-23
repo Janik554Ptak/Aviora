@@ -10,7 +10,7 @@ const maxStops = f => f.out_stops == null ? null : Math.max(f.out_stops, f.in_st
 const longest = f => f.out_min == null ? null : Math.max(f.out_min, f.in_min || 0);
 const isPlaces = () => anywhere(state.data.params.dest), isOneway = () => state.data.params.oneway;
 const isExact = () => state.data.params.exact && !isPlaces();
-const withBags = () => state.data.params.bags.length > 0;  // Skyscanner ukazuje ceny bez batožiny, také lety sa overiť nedajú
+const withBags = () => state.data.params.bags.length > 0;
 const placeOf = f => (state.data.places || {})[f.out_to] || { type: 'airport', kiwi: f.out_to, label: f.out_to, unknown: true };
 const stayOf = f => daysBetween(f.dep, f.ret);
 const names = f => (f.airlines || '').split(', ').filter(Boolean);
@@ -26,7 +26,7 @@ function filtered() {
     (!filter.verified || f.source === 'skyscanner') &&
     (filter.price == null || f.price <= filter.price) &&
     ofKind(f, filter.stops) &&
-    (!filter.bags || (f.source === 'kiwi' && (filter.bags === 'checked' ? f.checked_bags : f.cabin_bags || f.checked_bags) > 0)) &&
+    (!filter.bags || (filter.bags === 'checked' ? f.checked_bags : f.cabin_bags || f.checked_bags) > 0) &&
     (filter.hours == null || (longest(f) != null && longest(f) <= filter.hours * 60)) &&
     (!filter.times.size || filter.times.has(timeOf(f.out_dep))) &&
     (!filter.back.size || filter.back.has(timeOf(f.in_dep))) &&
