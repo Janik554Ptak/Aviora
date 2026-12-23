@@ -14,6 +14,9 @@
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol>
   <symbol id="i-left" viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7"/></symbol>
   <symbol id="i-right" viewBox="0 0 24 24"><path d="m9.5 5 7 7-7 7"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.500-4.700-7.500-10.200A4.300 4.300 0 0 1 12 7.200a4.300 4.300 0 0 1 7.500 2.600C19.500 15.300 12 20 12 20z"/></symbol>
+  <symbol id="i-plane" viewBox="0 0 24 24"><path d="M21 12c0-.9-.7-1.500-1.500-1.500H14L9 2.500H7l2.500 8H4.500L3 8.500H1.500L2.500 12l-1 3.500H3l1.500-2h5l-2.500 8h2l5-8h5.500c.8 0 1.500-.6 1.500-1.500z"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
   <symbol id="i-pen" viewBox="0 0 24 24"><path d="m4 20 1-4.5L16 4.5l3.5 3.5L8.500 19z"/></symbol>
 </svg>
 
@@ -22,6 +25,7 @@
     <button type="button" class="logo" id="logo" data-t-label="home">
       <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 24 17.500 4l3.500 12.500z" fill="#38BDF8"/><path d="m21 16.500 8 7.500-14-2.500z" fill="#2563EB"/></svg>Aviora</button>
     <div class="top-tools">
+      <button type="button" class="icon-btn" id="open-favorites"><svg><use href="#i-heart"/></svg><span data-t="favorites"></span><b id="fav-count" hidden></b></button>
       <div class="lang" role="group" data-t-label="language"><button type="button" data-lang="sk">SK</button><button type="button" data-lang="en">EN</button></div>
       <button type="button" class="icon-btn" id="open-settings"><svg><use href="#i-gear"/></svg><span data-t="settings"></span></button>
     </div>
@@ -30,7 +34,6 @@
   <section class="hero">
     <svg class="route" viewBox="0 0 1200 260" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><path d="M430 250C600 40 930-10 1165 92"/><circle cx="1165" cy="92" r="5"/></svg>
     <div class="hero-text"><h1 data-t="hero"></h1><p data-t="hero_sub"></p></div>
-    <button type="button" class="summary" id="summary"><svg><use href="#i-search"/></svg><span id="summary-text"></span><span class="edit"><svg><use href="#i-pen"/></svg><span data-t="edit"></span></span></button>
     <form id="form" novalidate>
       <div class="searchbar">
         <div class="seg place"><label for="origin" data-t="from"></label><input id="origin" autocomplete="off" data-t-ph="from_ph" role="combobox" aria-expanded="false" aria-controls="origin-options"><ul class="pop options" id="origin-options" role="listbox" hidden></ul></div>
@@ -44,7 +47,13 @@
             <div class="cal-grid" id="cal"></div>
             <div class="pop-end"><span class="hint" id="cal-text"></span><button type="button" class="primary" data-close data-t="done"></button></div>
           </div></div>
-        <div class="seg stay"><label for="nights" data-t="nights"></label><div class="with-unit"><input type="number" id="nights" min="1" max="180" value="20"><span data-t="days_unit"></span></div></div>
+        <div class="seg stay"><button type="button" class="seg-btn" id="stay-btn" aria-expanded="false"><small data-t="nights"></small><span id="stay-text"></span></button>
+          <div class="pop stay-pop" id="stay-pop" hidden>
+            <div class="choices" id="stay-mode"></div>
+            <div class="stay-inputs"><label><small id="stay-from-label"></small><input type="number" id="nights" min="1" max="180"></label><label id="stay-to"><small data-t="stay_to"></small><input type="number" id="nights-to" min="1" max="180"></label></div>
+            <div class="choices slim" id="stay-presets"></div>
+            <div class="pop-end"><span></span><button type="button" class="primary" data-close data-t="done"></button></div>
+          </div></div>
         <div class="seg who"><button type="button" class="seg-btn" id="who-btn" aria-expanded="false"><small data-t="travellers"></small><span id="who-text"></span></button>
           <div class="pop people" id="who-pop" hidden>
             <div id="steppers"></div>
@@ -53,6 +62,7 @@
           </div></div>
         <button class="primary go-search" type="submit" id="submit"><svg><use href="#i-search"/></svg><span data-t="search"></span></button>
       </div>
+      <div class="extras" id="nearby" hidden><div class="extra"><span data-t="nearby"></span><div class="choices slim" id="nearby-list"></div></div></div>
       <div class="extras">
         <div class="extra"><span data-t="stops"></span><div class="choices slim" id="stops"></div></div>
         <label class="tick"><input type="checkbox" id="self-transfer"><span><span data-t="self_transfer"></span></span></label>
@@ -64,11 +74,18 @@
 </div>
 
 <main>
-  <section id="home-view"><h2 data-t="my_searches"></h2><div id="search-list"></div></section>
+  <section id="home-view">
+    <div class="section" id="home-favorites" hidden><div class="section-head"><h2 data-t="favorites"></h2><button type="button" class="link" id="all-favorites" data-t="show_all"></button></div><div class="fav-list" id="home-fav-list"></div></div>
+    <div class="section"><h2 data-t="my_searches"></h2><div id="search-list"></div></div>
+  </section>
+  <section id="favorites-view" class="section" hidden>
+    <div class="section-head"><div><h2 data-t="favorites"></h2><p class="hint" data-t="fav_hint"></p></div><button type="button" id="check-all" data-t="check_all"></button></div>
+    <div class="fav-list" id="fav-list"></div>
+  </section>
 
   <section id="result-view" hidden>
     <header class="result-head"><div><h2 id="r-title"></h2><p id="r-sub" class="hint"></p></div><div class="actions" id="r-actions"></div></header>
-    <div class="progress" id="r-progress" hidden><div class="bar"><i></i></div><span></span></div>
+    <div class="progress" id="r-progress" hidden><div class="fly" id="r-fly"></div><p></p></div>
     <p class="notice" id="r-notice" hidden></p>
 
     <div class="view-bar">
@@ -82,17 +99,19 @@
 
     <div id="view-simple" role="tabpanel" aria-labelledby="tab-simple">
       <div class="sorts" id="sorts" role="group"></div>
-      <p class="hint" id="price-note"></p>
+      <div class="note-row"><p class="hint" id="price-note"></p><button type="button" id="verify-top" hidden></button></div>
       <div class="cards" id="cards"></div>
       <button type="button" class="more" id="more" hidden></button>
     </div>
 
     <div id="view-advanced" role="tabpanel" aria-labelledby="tab-advanced" hidden>
-      <aside class="filters" data-t-label="filters">
+      <button type="button" class="filter-toggle" id="filter-toggle" aria-expanded="false" aria-controls="filters"><svg><use href="#i-filter"/></svg><span></span></button>
+      <aside class="filters" id="filters" data-t-label="filters">
         <div class="filter-head"><h3 data-t="filters"></h3><button type="button" class="link" data-clear id="clear" hidden data-t="clear"></button></div>
         <div class="filter"><h4 data-t="stops"></h4><div class="choices slim" id="f-stops"></div></div>
         <div class="filter"><label for="f-price"><span data-t="f_price"></span><b id="f-price-text"></b></label><input type="range" id="f-price"></div>
         <div class="filter"><label for="f-hours"><span data-t="f_hours"></span><b id="f-hours-text"></b></label><input type="range" id="f-hours"></div>
+        <div class="filter"><h4 data-t="f_bags"></h4><div class="choices slim" id="f-bags"></div></div>
         <div class="filter"><h4 data-t="f_time"></h4><div class="choices slim times" id="f-times"></div></div>
         <div class="filter"><label class="tick"><input type="checkbox" id="f-verified"><span data-t="f_verified"></span></label>
           <label class="tick" id="jaw-label"><input type="checkbox" id="f-jaw"><span><span data-t="f_jaw"></span><small data-t="f_jaw_hint"></small></span></label></div>
@@ -101,6 +120,7 @@
       <div class="table-side">
         <div class="choices scope" id="scope" role="group" data-t-label="table_scope"></div>
         <div class="table-wrap"><table><thead><tr id="thead"></tr></thead><tbody id="tbody"></tbody></table></div>
+        <p class="hint" id="no-flight-days" hidden></p>
         <button type="button" class="more" id="more-rows" hidden></button>
       </div>
     </div>
@@ -110,7 +130,8 @@
       <figure class="card wide"><figcaption><span data-t="g_line"></span><span class="legend"><span><i class="line"></i><span data-t="l_kiwi"></span></span><span><i class="dot sky"></i><span data-t="l_sky"></span></span></span></figcaption><div class="plot" id="g-line"></div></figure>
       <figure class="card wide"><figcaption><span><span data-t="g_cal"></span><small data-t="g_cal_sub"></small></span><span class="legend scale"><span data-t="g_cheap"></span><i class="h5"></i><i class="h4"></i><i class="h3"></i><i class="h2"></i><i class="h1"></i><span data-t="g_dear"></span></span></figcaption><div class="heat" id="g-cal"></div></figure>
       <figure class="card"><figcaption><span data-t="g_air"></span></figcaption><div class="hbars" id="g-air"></div></figure>
-      <figure class="card"><figcaption><span data-t="g_week"></span></figcaption><div class="hbars" id="g-week"></div></figure>
+      <figure class="card" id="f-length"><figcaption><span data-t="g_length"></span></figcaption><div class="hbars" id="g-length"></div></figure>
+      <figure class="card" id="f-week"><figcaption><span data-t="g_week"></span></figcaption><div class="hbars" id="g-week"></div></figure>
       <figure class="card wide"><figcaption><span><span data-t="g_scatter"></span><small data-t="g_scatter_sub"></small></span><span class="legend"><span><i class="dot"></i><span data-t="l_kiwi"></span></span><span><i class="dot sky"></i><span data-t="l_sky"></span></span></span></figcaption><div class="plot tall" id="g-scatter"></div></figure>
     </div>
   </section>
@@ -122,6 +143,10 @@
   <div class="setting"><h4 data-t="language"></h4><div class="choices"><button type="button" data-lang="sk">Slovenčina</button><button type="button" data-lang="en">English</button></div></div>
   <div class="setting"><h4 data-t="sound"></h4><p class="hint" data-t="sound_hint"></p><div class="choices sounds" id="s-sound"></div>
     <label class="volume" for="s-volume"><span data-t="volume"></span><input type="range" id="s-volume" min="0" max="100" step="5"><b id="s-volume-text"></b></label></div>
+</dialog>
+<dialog id="fav" aria-labelledby="fav-title">
+  <div class="dialog-head"><h3 id="fav-title"></h3><button type="button" data-dismiss data-t="close"></button></div>
+  <div id="fav-body"></div>
 </dialog>
 <dialog id="manual"><form method="dialog">
   <h3 data-t="m_title"></h3><p data-t="m_text"></p>
@@ -143,6 +168,7 @@
 <script src="/static/charts.js"></script>
 <script src="/static/form.js"></script>
 <script src="/static/results.js"></script>
+<script src="/static/favorites.js"></script>
 <script src="/static/app.js"></script>
 </body>
 </html>

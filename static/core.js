@@ -1,6 +1,5 @@
 /* Spoločné pomôcky: prvky stránky, volanie servera, formátovanie. */
 const $ = id => document.getElementById(id);
-const SECONDS_PER_DATE = 1.2;  // namerané: 64 termínov za 77 sekúnd
 
 function el(tag, props, ...children) {
   const node = document.createElement(tag);
@@ -37,9 +36,19 @@ function toast(text) {
   $('toast').textContent = text;
   $('toast').hidden = false;
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => { $('toast').hidden = true; }, 6000);
+  toast.timer = setTimeout(() => { $('toast').hidden = true; }, 7000);
 }
 
+/* Lietadlo letí po trase, poloha ukazuje, koľko je hotové. */
+function flyScene(from, to, share) {
+  return [el('b', {}, from), el('div', { class: 'fly-track' }, el('i', { style: `width: ${100 * share}%` }),
+    el('span', { class: 'plane', style: `left: ${100 * share}%` }, icon('plane'))), el('b', {}, to)];
+}
+function icon(name) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+  use.setAttribute('href', '#i-' + name); svg.append(use); svg.setAttribute('aria-hidden', 'true');
+  return svg;
+}
 const euro = v => SETTINGS.lang === 'en' ? '€' + Math.round(v).toLocaleString('en-GB') : Math.round(v).toLocaleString('sk-SK') + ' €';
 const pad = n => String(n).padStart(2, '0');
 const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -58,6 +67,7 @@ const stopsText = n => n == null ? '–' : n === 0 ? t('direct') : t('n_stops', 
 const placeName = p => (SETTINGS.lang === 'en' && p.label_en) || p.label;
 const placeDetail = p => (SETTINGS.lang === 'en' && p.detail_en) || p.detail;
 const searchName = p => `${placeName(p.origin)} – ${placeName(p.dest)}`;
+const placeCode = p => p.type === 'airport' ? p.kiwi : placeName(p);
 const persons = p => p.adults + p.children + p.infants;
 
 function duration(seconds) {
@@ -80,7 +90,7 @@ const AIRLINE_CODES = {
   'Emirates': 'EK', 'Ethiopian Airlines': 'ET', 'Etihad Airways': 'EY', 'Eurowings': 'EW', 'EVA Air': 'BR', 'Finnair': 'AY', 'flydubai': 'FZ', 'Hainan Airlines': 'HU', 'Hong Kong Airlines': 'HX', 'Iberia': 'IB', 'IndiGo': '6E',
   'ITA Airways': 'AZ', 'Japan Airlines': 'JL', 'KLM Royal Dutch Airlines': 'KL', 'KLM': 'KL', 'Korean Air': 'KE', 'LOT Polish Airlines': 'LO', 'LOT': 'LO', 'Lufthansa': 'LH', 'Malaysia Airlines': 'MH', 'Norwegian': 'DY', 'Oman Air': 'WY', 'Peach': 'MM', 'Pegasus': 'PC', 'Pegasus Airlines': 'PC',
   'Qantas': 'QF', 'Qatar Airways': 'QR', 'Ryanair': 'FR', 'SAS': 'SK', 'Scandinavian Airlines': 'SK', 'Saudia': 'SV', 'Scoot': 'TR', 'Shenzhen Airlines': 'ZH', 'Sichuan Airlines': '3U', 'Singapore Airlines': 'SQ', 'STARLUX Airlines': 'JX', 'Starlux Airlines': 'JX',
-  'Swiss International Air Lines': 'LX', 'SWISS': 'LX', 'TAP Air Portugal': 'TP', 'TAP Portugal': 'TP', 'Thai Airways': 'TG', 'THAI': 'TG', 'Turkish Airlines': 'TK', 'United Airlines': 'UA', 'United': 'UA', 'Vietnam Airlines': 'VN', 'Virgin Atlantic': 'VS', 'Volotea': 'V7', 'Vueling': 'VY', 'Vueling Airlines': 'VY', 'Wizz Air': 'W6', 'Wizz Air Malta': 'W4', 'XiamenAir': 'MF', 'ZIPAIR': 'ZG',
+  'Swiss International Air Lines': 'LX', 'SWISS': 'LX', 'TAP Air Portugal': 'TP', 'TAP Portugal': 'TP', 'Thai Airways': 'TG', 'THAI': 'TG', 'Turkish Airlines': 'TK', 'United Airlines': 'UA', 'United': 'UA', 'Vietnam Airlines': 'VN', 'Virgin Atlantic': 'VS', 'Volotea': 'V7', 'Vueling': 'VY', 'Vueling Airlines': 'VY', 'Wizz Air': 'W6', 'Wizz Air Malta': 'W6', 'Wizz Air UK': 'W6', 'Wizz Air Abu Dhabi': 'W6', 'Buzz': 'FR', 'Malta Air': 'FR', 'Lauda Europe': 'FR', 'Ryanair UK': 'FR', 'easyJet Europe': 'U2', 'easyJet Switzerland': 'U2', 'Eurowings Europe': 'EW', 'Pobeda': 'DP', 'AJet': 'VF', 'Transavia': 'HV', 'Transavia France': 'TO', 'Air Arabia': 'G9', 'Air Serbia': 'JU', 'Icelandair': 'FI', 'PLAY': 'OG', 'SunExpress': 'XQ', 'Smartwings': 'QS', 'Croatia Airlines': 'OU', 'Royal Jordanian': 'RJ', 'Egyptair': 'MS', 'Royal Air Maroc': 'AT', 'Jetstar': 'JQ', 'AirAsia': 'AK', 'AirAsia X': 'D7', 'Batik Air Malaysia': 'OD', 'VietJet Air': 'VJ', 'JetBlue': 'B6', 'Air New Zealand': 'NZ', 'Virgin Australia': 'VA', 'XiamenAir': 'MF', 'ZIPAIR': 'ZG',
 };
 /* Kiwi a Skyscanner píšu tú istú aerolinku rôzne, v appke má jeden názov (prvý v zozname vyššie). */
 const AIRLINE_NAMES = {};
