@@ -406,6 +406,12 @@
   "back_search": "Torna alla ricerca",
   "show_results": "Mostra risultati",
 
+  "tray_keep": "Lascia in esecuzione vicino all’orologio",
+  "tray_keep_hint": "Il pulsante di chiusura nasconde solo la finestra e la ricerca continua. Fai clic sull’icona vicino all’orologio per tornare dove eri rimasto. Per uscire del tutto, fai clic destro sull’icona.",
+  "tray_still": "Aviora è ancora in esecuzione",
+  "tray_still_text": "Fai clic su questa icona per tornare. Clic destro per uscire.",
+  "tray_exit": "Esci da Aviora",
+  "news": "Novità",
   "tray_open": "Apri Aviora",
   "tray_quit": "Interrompi il controllo",
   "tray_tip": "Aviora controlla i tuoi voli preferiti",
