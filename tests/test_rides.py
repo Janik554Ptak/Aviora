@@ -151,10 +151,27 @@ class Whole(AppTest):
         again = rides.Rides()  # po reštarte appky sa nájdené spoje nestratia
         self.assertEqual(len(again.get(*item)), 1)
 
+    def test_every_town(self):
+        """Aj obec, kam nejde autobus ani vlak. Čo nie je obec, sa nepočíta a to isté mesto je v zozname raz."""
+        place = lambda name, country, lat, lon, kind="PPL", people=None: {"name": name, "country_code": country, "latitude": lat, "longitude": lon, "feature_code": kind, "population": people}
+        answer = {"results": [place("Kosice", "BA", 44.27, 18.52, "MT"), place("Košice", "CZ", 49.33, 14.75, people=690), place("Košice", "SK", 48.8, 21.2, "PPLA", 225044), place("Košická Belá", "SK", 48.73, 21.27), place("Košičany", "SK", 48.4, 21.9)]}
+        flix = [{"id": "ke", "name": "Košice", "country": "SK", "at": [48.721, 21.258]}]
+        with mock.patch.object(rides, "_flix_towns", return_value=flix), mock.patch.object(rides, "_regio_stations", return_value=[]), mock.patch.object(rides, "_ask", return_value=answer) as asked:
+            self.assertEqual([(t["label"], t["code"], t["lat"]) for t in self.http.get("/api/towns?q=Košic").get_json()], [("Košice", "SK", 48.72), ("Košice", "CZ", 49.33), ("Košičany", "SK", 48.4)])
+            self.assertIn("name=Ko%C5%A1ic&", asked.call_args[0][0])
+        answer = {"results": [dict(place("Wien", "US", 44.9, -90.3), admin1="Wisconsin"), dict(place("Wien", "US", 39.8, -92.9), admin1="Missouri"), place("Wien", "AT", 48.3, 16.5, "PPLX")]}
+        flix = [{"id": "v", "name": "Vienna", "country": "AT", "at": [48.2, 16.37]}, {"id": "x", "name": "Wittenberg", "country": "DE", "at": [51.87, 12.64]}]
+        with mock.patch.object(rides, "_flix_towns", return_value=flix), mock.patch.object(rides, "_regio_stations", return_value=[]), mock.patch.object(rides, "_ask", return_value=answer):
+            found = self.http.get("/api/towns?q=wien").get_json()  # mesto pod iným názvom je prvé, rovnomenné obce rozlíši kraj
+            self.assertEqual([(t["label"], t["code"]) for t in found], [("Vienna", "AT"), ("Wien", "US"), ("Wien", "US"), ("Wittenberg", "DE")])
+            self.assertEqual([t["country"].split(", ")[1:] for t in found], [[], ["Wisconsin"], ["Missouri"], []])
+        with mock.patch.object(rides, "_flix_towns", side_effect=OSError), mock.patch.object(rides, "_regio_stations", side_effect=OSError), mock.patch.object(rides, "_ask", return_value={"generationtime_ms": 1}):
+            self.assertEqual(self.http.get("/api/towns?q=nikde").get_json(), [])
+
     def test_towns(self):
         found = [{"id": "ke", "name": "Košice", "country": "SK", "at": [48.721, 21.258]}, {"id": "a", "name": "Košice Airport", "country": "SK", "at": [48.66, 21.24]}]
         with mock.patch.object(rides, "_flix_towns", return_value=found), mock.patch.object(rides, "_regio_stations", return_value=[{"town": "Košice", "country": "SK", "at": [48.72, 21.26]}, {"town": "Kolín", "country": "CZ", "at": [50, 15.2]}]):
             self.assertEqual(self.http.get("/api/towns?q=ko").get_json(), [{"label": "Košice", "country": "Slovensko", "code": "SK", "lat": 48.72, "lon": 21.26}, {"label": "Kolín", "country": "Česko", "code": "CZ", "lat": 50, "lon": 15.2}])
             self.assertEqual(self.http.get("/api/towns?q=k").get_json(), [])
-        with mock.patch.object(rides, "_flix_towns", side_effect=OSError), mock.patch.object(rides, "_remember", side_effect=OSError):
-            self.assertEqual(self.http.get("/api/towns?q=ko").status_code, 502)
+        with mock.patch.object(rides, "_ask", side_effect=OSError), mock.patch.object(rides, "_remember", side_effect=OSError):
+            self.assertEqual(self.http.get("/api/towns?q=kos").status_code, 502)
