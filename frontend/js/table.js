@@ -41,7 +41,7 @@ function flightRow(f, scale) {
     onkeydown: e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(); } } },
     ...[el('td', { class: 'price' }, el('span', { class: level }, money(f.price)), el('small', {}, more > 0 ? `+${money(more)}` : t('cheapest'))),
     isPlaces() ? el('td', { class: 'wrap' }, placeOf(f).label, el('small', {}, country(placeOf(f)))) : null,
-    el('td', { class: 'go' }, el('div', {}, badge(f)), el('div', {}, isPlaces() ? thereButton(f) : withBags() ? null : el('button', { type: 'button', disabled: working(f), title: t('verify_tip'), onclick: e => { e.stopPropagation(); verify(f); } }, t(f.source === 'skyscanner' ? 'again' : 'verify_short')), heart(f))),
+    el('td', { class: 'go' }, el('div', {}, badge(f)), el('div', {}, isPlaces() ? thereButton(f) : withBags() ? null : el('button', { type: 'button', disabled: working(f), title: t('verify_tip'), onclick: e => { e.stopPropagation(); verify(f); } }, t(f.source === 'skyscanner' ? 'again' : 'verify_short')), heart(f), compareButton(f, true))),
     flight('out_', f.dep), isOneway() ? null : flight('in_', f.ret, isRange() ? t('days', stayOf(f)) : ''), el('td', {}, hours(total(f))),
     el('td', { class: 'wrap' }, el('span', { class: 'with-logo' }, airlineLogo(f.airlines), f.airlines || '–'))].filter(Boolean));
 }
