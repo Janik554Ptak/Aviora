@@ -267,13 +267,16 @@
   "no_times": "Nende lendude reisiaeg pole teada.",
 
   "k_low": "Madalaim hind",
-  "k_avg": "Kiwi keskmine",
   "k_checked": "Kontrollitud kuupäevad",
   "k_diff": "Skyscanner on keskmiselt {0}% odavam kui Kiwi",
   "k_diff_up": "Skyscanner on keskmiselt {0}% kallim kui Kiwi",
   "k_nodiff": "Kontrolli mõnda kuupäeva, et näha erinevust",
-  "k_avg_sub": "iga väljumispäeva madalaimatest hindadest",
 
+  "g_scatter": "Hind ja reisiaeg",
+  "g_scatter_sub": "Esiletõstetud punkte ei ületa ükski teine lend korraga hinna ja aja poolest. Lennu avamiseks klõpsa punktil.",
+  "g_grid": "Hind väljalennu ja ööde arvu järgi",
+  "k_usual": "Tavaline hind",
+  "k_usual_sub": "pooled väljalennupäevad jäävad sellesse vahemikku",
   "g_line": "Madalaim hind väljumispäeva järgi",
   "g_line_aria": "Madalaim hind väljumispäeva järgi. Nooltega vahetad päeva, Enter avab kuupäeva.",
   "g_cal": "Hinnakalender",
