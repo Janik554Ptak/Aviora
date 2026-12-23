@@ -13,6 +13,9 @@ function renderCharts() {
   const d = state.data, flights = filtered(), best = flights.length ? pickPerDate(flights, 'cheapest') : [], series = chartSeries(flights), many = series.length > 1;
   const focus = many && series.some(s => s.key === state.focus) ? state.focus : null, mean = list => list.reduce((a, b) => a + b, 0) / list.length;
 
+  // Obvyklá cena: stredná polovica dní odletu.
+  const known = many ? [] : best.map(f => f.price).sort((a, b) => a - b), usual = known.length >= 8 ? [.25, .75].map(share => known[Math.round(share * (known.length - 1))]) : null;
+  $('l-usual').hidden = !usual || isPlaces();
   $('g-cal-sub').textContent = t('g_cal_sub') + (many ? ' ' + t('g_cal_dot') : '');
   $('view-charts').classList.toggle('many', d.params.nearby.length > 0);
   $('kpis').classList.toggle('origins-bar', many);
@@ -21,12 +24,11 @@ function renderCharts() {
       el('span', {}, el('i', { style: `background: var(${s.color})` }), s.name), el('b', {}, s.best.length ? money(s.best[0].price) : '–'), el('small', {}, s.best.length ? datesText(s.best[0]) : t('no_flight')))), el('p', { class: 'hint' }, focus == null ? t('focus_hint') : t('focus_off')));
   } else {
     const tile = (label, value, sub) => el('div', { class: 'card kpi' }, el('span', {}, label), el('b', {}, value), el('small', {}, sub || ' '));
-    const average = series[0].kiwi.size ? mean([...series[0].kiwi.values()]) : null;
     const stays = [...groupBy(flights.filter(f => !f.open_jaw), stayKey).values()], pairs = [...groupBy(flights.filter(f => !f.open_jaw && maxStops(f) != null), f => stayKey(f) + (maxStops(f) > 0)).values()].map(list => ['skyscanner', 'kiwi'].map(src => Math.min(...list.filter(f => f.source === src).map(f => f.price)))).filter(p => p.every(isFinite));
     const checked = stays.filter(list => list.some(f => f.source === 'skyscanner')).length, diff = pairs.length ? Math.round(100 * mean(pairs.map(([a, b]) => 1 - a / b))) : null;
     $('kpis').replaceChildren(
       tile(t('k_low'), best.length ? money(best[0].price) : '–', best.length ? datesText(best[0]) : ''),
-      tile(t('k_avg'), average == null ? '–' : money(average), t('k_avg_sub')),
+      tile(t('k_usual'), usual ? `${money(usual[0])} – ${money(usual[1])}` : '–', isPlaces() ? '' : t('k_usual_sub')),
       isPlaces() ? tile(t('k_places'), best.length.toLocaleString(LOCALE()), t('k_places_sub')) : tile(t('k_checked'), checked.toLocaleString(LOCALE()), diff == null ? t('k_nodiff') : diff >= 0 ? t('k_diff', diff) : t('k_diff_up', -diff)));
   }
 
@@ -35,21 +37,28 @@ function renderCharts() {
   const days = isPlaces() ? [...Array(Math.max(0, lastDay + 1))].map((_, i) => ({ dep: addDays(d.params.date_from, i) })).filter(x => !d.params.days.length || d.params.days.includes((parseDay(x.dep).getDay() + 6) % 7)) : d.days;
   const points = days.map(x => ({ dep: x.dep, label: onlyDeparture ? dayText(x.dep) : `${dayText(x.dep)} – ${dayText((chosen.get(x.dep) || x).ret)}`, short: dayShort(x.dep) }));
   const open = dep => openDate(dep, focus);
-  drawLine($('g-line'), points, series, focus, open);
+  drawLine($('g-line'), points, series, focus, isPlaces() ? null : usual, open);
   drawHeat($('g-cal'), points, series, focus, open);
+
+  const seen = focus == null ? flights : flights.filter(f => f.origin === focus), originColor = f => (series.find(s => s.key === f.origin) || series[0]).color;
+  const timed = ['cheapest', 'best', 'fastest'].flatMap(order => seen.length ? pickPerDate(seen, order) : []).filter(f => total(f) != null);
+  drawScatter($('g-scatter'), [...new Map(timed.map(f => [f.id, f])).values()], originColor, openFlight);
+  $('f-grid').hidden = !isRange() || isPlaces();
+  if (!$('f-grid').hidden) drawGrid($('g-grid'), pickPerStay(seen.filter(f => !f.open_jaw)), d.days.map(x => x.dep), many ? originColor : null, openFlight);
 
   // Stĺpce: pre každý riadok cena z každého miesta odletu. label -> { miesto: cena }
   const bars = (box, rows) => drawBars(box, rows.map(([label, prices]) => ({ label, values: series.filter(s => prices.has(s.key)).map(s => [s, prices.get(s.key)]) })), series, focus);
   const byOrigin = groups => { const rows = new Map(); for (const s of series) for (const [label, value] of groups(s)) { if (!rows.has(label)) rows.set(label, new Map()); const m = rows.get(label); if (!(m.get(s.key) <= value)) m.set(s.key, value); } return [...rows]; };
   bars($('g-air'), byOrigin(s => s.flights.flatMap(f => names(f).map(n => [n, f.price]))).sort((a, b) => Math.min(...a[1].values()) - Math.min(...b[1].values())).slice(0, many ? 7 : 10));
-  // Dni v týždni majú zmysel, až keď je z každého aspoň niekoľko.
-  $('f-week').hidden = best.length < 21 || isPlaces();
   $('f-length').hidden = !isRange();
   if (isRange()) bars($('g-length'), byOrigin(s => pickPerStay(s.flights).map(f => [stayOf(f), f.price])).sort((a, b) => a[0] - b[0]).map(([n, prices]) => [t('days', n), prices]));
-  $('g-air').parentElement.classList.toggle('wide', $('f-week').hidden && $('f-length').hidden);
   $('g-week-title').textContent = t(many ? 'g_week_low' : 'g_week');
   const weekdayOf = f => (parseDay(f.dep).getDay() + 6) % 7;
   const week = many ? byOrigin(s => s.best.map(f => [weekdayOf(f), f.price])) : [...groupBy(best, weekdayOf)].map(([i, list]) => [i, new Map([[series[0].key, mean(list.map(f => f.price))]])]);
+  // Dni v týždni majú zmysel, až keď je z každého aspoň niekoľko a ceny sa naozaj líšia.
+  const weekly = week.flatMap(([, prices]) => [...prices.values()]);
+  $('f-week').hidden = best.length < 21 || isPlaces() || Math.max(...weekly) < 1.05 * Math.min(...weekly);
+  $('g-air').parentElement.classList.toggle('wide', $('f-week').hidden === $('f-length').hidden);
   bars($('g-week'), week.sort((a, b) => a[0] - b[0]).map(([i, prices]) => [new Date(2024, 0, i + 1).toLocaleDateString(LOCALE(), { weekday: 'long' }), prices]));
 }
 
