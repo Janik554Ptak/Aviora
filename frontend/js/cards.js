@@ -18,7 +18,7 @@ function renderSimple() {
   // Najbližšie na overenie: najlacnejšie ešte neoverené termíny.
   const dates = isExact() && flights.length ? pickPerDate(flights, 'cheapest') : picks.cheapest;  // overuje sa celý termín naraz
   const open = dates.filter(f => f.source === 'kiwi' && !f.open_jaw), next = open.slice(0, 3), checked = dates.find(f => f.source === 'skyscanner');
-  const better = checked ? open.filter(f => f.price * (1 - gapOf(f).typical) < checked.price).length : 0;
+  const better = checked ? open.filter(f => f.price - f.fare * gapOf(f).typical < checked.price).length : 0;
   $('price-note').textContent = (n > 1 ? t('note_all') + ' ' : '') + (isPlaces() ? t('note_places') : withBags() ? t('note_bags') : better ? t('note_better', better) : t('note_kiwi'));
   $('verify-top').hidden = !SETTINGS.desktop || isPlaces() || withBags() || !next.length || isBusy(state.data);
   $('verify-top').textContent = t((checked ? 'verify_next' : 'verify_top') + (next.length === 1 ? '_one' : ''), next.length);
@@ -69,7 +69,7 @@ function card(f) {
       bagText(f) ? el('p', { class: 'hint' }, `${t('bags')}: ${bagText(f)}`) : null),
     el('div', { class: 'card-price' },
       el('div', { class: 'state' }, badge(f), heart(f)),
-      el('strong', {}, money(f.price)), n > 1 ? el('small', {}, t('total_for', n)) : null, otherPrice(f),
+      el('strong', {}, money(f.price)), rideText(f), n > 1 ? el('small', {}, t('total_for', n)) : null, otherPrice(f),
       isPlaces() ? thereButton(f, true) : verified ? link(skyUrl(f), '', t('open_sky'), true) : withBags() ? link(kiwiUrl, '', t('open_kiwi'), true)
         : el('button', { type: 'button', class: 'primary', disabled: working(f), title: t('verify_tip'), onclick: () => verify(f) }, t('verify')),
       el('div', { class: 'buy' }, verified || f.open_jaw ? null : link(skyUrl(f), 'Skyscanner', t('open_sky')), withBags() && !isPlaces() ? null : link(kiwiUrl, 'Kiwi', t('open_kiwi'))),
@@ -81,7 +81,7 @@ function card(f) {
 function otherPrice(f) {
   if (f.source === 'kiwi') return f.open_jaw || ceiling(f) == null ? null : el('small', { title: t('ceiling_tip') }, t('ceiling', money(ceiling(f))));
   const kiwi = cheapestKiwi(f);
-  return kiwi ? el('small', { class: kiwi.price < f.price ? 'good' : null }, t(kiwi.price < f.price ? 'kiwi_less' : 'kiwi_price', money(kiwi.price))) : null;
+  return kiwi ? el('small', { class: kiwi.fare < f.fare ? 'good' : null }, t(kiwi.fare < f.fare ? 'kiwi_less' : 'kiwi_price', money(kiwi.fare))) : null;
 }
 
 /* ---------- podrobnosti letu, spoločné pre karty aj tabuľku ---------- */
@@ -97,7 +97,7 @@ function details(f, onCard) {
     .catch(() => history.replaceChildren(el('li', { class: 'hint' }, t('history_fail'))));
   const kiwiUrl = (f.source === 'kiwi' ? f : cheapestKiwi(f) || {}).url;
   const bags = bagText(f);
-  return el('div', { class: 'detail-grid' }, ...[leg(t('c_out'), 'out_'), f.in_dep || !isOneway() ? leg(t('c_in'), 'in_') : null,
+  return el('div', { class: 'detail-grid' }, ...[rideDetails(f), leg(t('c_out'), 'out_'), f.in_dep || !isOneway() ? leg(t('c_in'), 'in_') : null,
     isPlaces() ? null : el('div', {}, el('h4', {}, t('history')), history),
     el('div', {}, bags ? [el('h4', {}, t('bags')), el('p', {}, bags)] : null, el('div', { class: 'links' },
       f.source === 'skyscanner' ? el('button', { type: 'button', disabled: working(f), onclick: () => verify(f) }, t('verify_again')) : null,
