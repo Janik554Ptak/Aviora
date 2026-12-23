@@ -1,0 +1,12 @@
+# saved searches and settings
+data/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# builds
+build/
+dist/
+*.exe
