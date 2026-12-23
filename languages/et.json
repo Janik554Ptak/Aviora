@@ -399,6 +399,13 @@
   "e_update_check": "Uut versiooni ei õnnestunud kontrollida. Kontrolli internetti ja proovi uuesti.",
   "e_update": "Uuendamine ei õnnestunud. Proovi uuesti.",
 
+  "near": "Lennujaamad sinu lähedal",
+  "near_hint": "Aviora pakub neid sinu internetiühenduse ligikaudse koha järgi. Täpset asukohta ei tuvastata. Koha hindab teenus GeoJS ja see salvestatakse ainult selles arvutis.",
+  "near_note": "Kaugused on ligikaudu sinust.",
+
+  "back_search": "Tagasi otsingu juurde",
+  "show_results": "Näita tulemusi",
+
   "tray_open": "Ava Aviora",
   "tray_quit": "Lõpeta jälgimine",
   "tray_tip": "Aviora jälgib sinu lemmiklende",
