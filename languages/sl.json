@@ -530,7 +530,7 @@
   "ac_logout_all": "Odjava povsod",
   "ac_wipe": "Odstrani moja iskanja in priljubljene tudi iz tega računalnika",
   "ac_delete": "Izbriši račun",
-  "ac_delete_text": "Račun in vse, kar je v njem shranjeno, bo izbrisano. Tega ni mogoče razveljaviti. Kar je v tem računalniku, ostane.",
+  "ac_delete_text": "Račun in vse, kar je v njem shranjeno, bo izbrisano. Tega ni mogoče razveljaviti.",
   "ac_deleted": "Račun je izbrisan.",
   "ac_page_ok": "Končano. To stran lahko zapreš in se vrneš v Avioro.",
   "ac_page_bad": "Ni uspelo. Vrni se v Avioro in poskusi znova.",
