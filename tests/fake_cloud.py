@@ -18,6 +18,14 @@ class FakeCloud:
         self.users[email] = {"id": "00000000-0000-0000-0000-%012d" % number, "email": email, "password": password, "confirmed": confirmed, "challenge": None}
         return self.users[email]
 
+    def remove(self, email):
+        """Účet zmazal správca. Vydané prístupové kľúče ešte platia, tak ako v Supabase."""
+        user = self.users.pop(email)
+        self.refresh = {k: v for k, v in self.refresh.items() if v != email}
+        for table in self.tables.values():
+            for key in [k for k, r in table.items() if r["user_id"] == user["id"]]:
+                del table[key]
+
     def session(self, user):
         number = next(self.count)
         self.access["access-%d" % number] = self.refresh["refresh-%d" % number] = user["email"]
@@ -34,7 +42,7 @@ class FakeCloud:
         if parts.path.startswith("/rest/v1/"):
             if token not in self.access:
                 raise reason("bad_jwt", "", 401)
-            return self.rest(method, parts.path[9:], data, query, self.users[self.access[token]], prefer)
+            return self.rest(method, parts.path[9:], data, query, self.users.get(self.access[token]) or {"id": None}, prefer)
         return getattr(self, "auth_" + parts.path[9:])(data, query, token)
 
     def auth_settings(self, data, query, token):
@@ -84,7 +92,13 @@ class FakeCloud:
     auth_resend = auth_recover
 
     def auth_user(self, data, query, token):
-        user = self.users[self.access[token]]
+        if token not in self.access:
+            raise reason("session_not_found", "", 403)
+        user = self.users.get(self.access[token])
+        if not user:
+            raise reason("user_not_found", "", 403)
+        if data is None:
+            return {"id": user["id"], "email": user["email"]}
         if data["password"] == user["password"]:
             raise reason("same_password", "", 422)
         user["password"] = data["password"]
@@ -108,6 +122,8 @@ class FakeCloud:
         if method == "POST":
             key = data[query["on_conflict"]]
             old = table.get(key, {})
+            if user["id"] is None:
+                raise reason("23503", "violates foreign key constraint", 409)
             if data["user_id"] != user["id"] or old and old["user_id"] != user["id"]:
                 raise reason("42501", "new row violates row-level security policy", 403)
             table[key] = dict(old, **data, updated_at="2027-01-01T00:00:00.%06d+00:00" % next(self.count))
