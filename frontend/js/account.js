@@ -3,6 +3,12 @@ let account = SETTINGS.account, gateView = '', gateTimer;
 const GATE_POLL = 1500, ACCOUNT_POLL = 5000;
 const accountCall = (action, body = {}) => api('/account/' + action, { method: 'POST', body });
 
+/* Z adresy vidno iba posledné písmená, zvyšok nemá čo robiť na obrazovke, na ktorú sa pozerá aj niekto iný. */
+function masked(email) {
+  const at = email.lastIndexOf('@'), name = email.slice(0, at), seen = name.length > 5 ? 3 : name.length > 3 ? 2 : name.length > 1 ? 1 : 0;
+  return '•••••' + (seen ? name.slice(-seen) : '') + email.slice(at);
+}
+
 /* ---------- polia ---------- */
 function textField(name, label, props = {}, note) {
   const id = 'ac-' + name;
@@ -14,7 +20,26 @@ function passwordField(name, label, fresh) {
   field.append(el('label', { class: 'tick' }, el('input', { type: 'checkbox', onchange: e => { field.querySelector('input').type = e.target.checked ? 'text' : 'password'; } }), el('span', {}, t('ac_show'))));
   return field;
 }
-/* Mesto z rovnakého zoznamu ako pri ceste na letisko. Zapamätá sa v input.town. */
+function selectField(name, label, options, value) {
+  const id = 'ac-' + name, select = el('select', { id, name }, options.map(([key, text]) => el('option', { value: key }, text)));
+  select.value = value;
+  return el('div', { class: 'field' }, el('label', { for: id }, t(label)), select);
+}
+/* Krajiny posiela server v jazyku appky. Kým prídu, drží sa aspoň kód uloženej. */
+function countryField(name, label, value) {
+  const none = ['', t('ac_unset')], field = selectField(name, label, value ? [none, [value, value]] : [none], value), select = field.querySelector('select');
+  api('/countries').then(list => {
+    const now = select.value;
+    select.replaceChildren(...[none, ...list.sort((a, b) => a[1].localeCompare(b[1], LOCALE()))].map(([key, text]) => el('option', { value: key }, text)));
+    select.value = select.wanted || now;
+  }, () => {});
+  return field;
+}
+function setCountry(input, code) {
+  const select = input.closest('form').querySelector('#ac-country');
+  select.value = select.wanted = code;
+}
+/* Mesto z rovnakého zoznamu ako pri ceste na letisko. Zapamätá sa v input.town a krajina sa doplní podľa neho. */
 function townField(town) {
   const input = el('input', { id: 'ac-town', autocomplete: 'off', role: 'combobox', 'aria-expanded': 'false', 'aria-controls': 'ac-town-options', value: town ? town.label : null });
   const list = el('ul', { class: 'pop options', id: 'ac-town-options', role: 'listbox', hidden: true });
@@ -22,7 +47,7 @@ function townField(town) {
   input.town = town || null;
   const close = () => { list.hidden = true; input.setAttribute('aria-expanded', 'false'); };
   const mark = () => [...list.children].forEach((li, i) => li.setAttribute('aria-selected', i === active));
-  const pick = p => { input.town = { label: p.label, lat: p.lat, lon: p.lon }; input.value = p.label; seq++; close(); };
+  const pick = p => { input.town = { label: p.label, lat: p.lat, lon: p.lon }; input.value = p.label; setCountry(input, p.code); seq++; close(); };
   const load = async () => {
     const mine = ++seq, text = input.value.trim(), found = text.length < 2 ? [] : await api('/towns?q=' + encodeURIComponent(text)).catch(e => { toast(e.message); return []; });
     if (mine !== seq || document.activeElement !== input) return;
@@ -40,7 +65,17 @@ function townField(town) {
   });
   return el('div', { class: 'field' }, el('label', { for: 'ac-town' }, t('ac_town')), el('div', { class: 'add-place' }, input, list), el('small', {}, t('ac_town_hint')));
 }
-const profileFields = p => [el('div', { class: 'field-pair' }, textField('first_name', 'ac_first', { autocomplete: 'given-name', maxlength: 60, value: p.first_name || null }), textField('last_name', 'ac_last', { autocomplete: 'family-name', maxlength: 60, value: p.last_name || null })), townField(p.town)];
+const pair = (...fields) => el('div', { class: 'field-pair' }, fields);
+function profileFields(p) {
+  const year = new Date().getFullYear(), years = Array.from({ length: 100 }, (_, i) => [String(year - 8 - i), String(year - 8 - i)]);
+  return [el('p', { class: 'hint' }, t('ac_blank')),
+    pair(textField('first_name', 'ac_first', { autocomplete: 'given-name', maxlength: 60, value: p.first_name || null }), textField('last_name', 'ac_last', { autocomplete: 'family-name', maxlength: 60, value: p.last_name || null })),
+    pair(selectField('birth_year', 'ac_birth', [['', t('ac_unset')], ...years], p.birth_year ? String(p.birth_year) : ''),
+      selectField('gender', 'ac_gender', [['', t('ac_unset')], ['woman', t('ac_woman')], ['man', t('ac_man')], ['other', t('ac_else')]], p.gender || '')),
+    countryField('origin', 'ac_origin', p.origin || ''),
+    townField(p.town),
+    pair(textField('postal_code', 'ac_post', { autocomplete: 'postal-code', maxlength: 12, value: p.postal_code || null }), countryField('country', 'ac_country', p.country || ''))];
+}
 /* Kto mesto napísal a hneď uložil, dostane prvé, ktoré sedí. Neznáme mesto sa neprehltne. */
 async function profileValues(box) {
   const input = box.querySelector('#ac-town'), text = input.value.trim();
@@ -49,17 +84,19 @@ async function profileValues(box) {
     if (!p) throw new Error(t('place_none'));
     input.town = { label: p.label, lat: p.lat, lon: p.lon };
     input.value = p.label;
+    setCountry(input, p.code);
   }
-  return { first_name: box.querySelector('#ac-first_name').value, last_name: box.querySelector('#ac-last_name').value, town: input.town };
+  const value = name => box.querySelector('#ac-' + name).value;
+  return { ...Object.fromEntries(['first_name', 'last_name', 'gender', 'origin', 'postal_code', 'country'].map(name => [name, value(name)])), birth_year: +value('birth_year') || null, town: input.town };
 }
 
 /* ---------- prihlasovacia obrazovka ---------- */
 const link = (label, action) => el('button', { type: 'button', class: 'link', onclick: action }, t(label));
 const GATE = {
   login: { title: 'ac_login', send: 'login', button: 'ac_login', fields: () => [emailField(), passwordField('password', 'ac_password')], more: () => [link('ac_forgot', () => showGate('forgot'))] },
-  register: { title: 'ac_register', send: 'register', button: 'ac_register', fields: () => [emailField(), passwordField('password', 'ac_password', true), el('p', { class: 'hint' }, t('ac_privacy'))] },
+  register: { title: 'ac_register', send: 'register', button: 'ac_register', fields: () => [emailField(), passwordField('password', 'ac_password', true), el('p', { class: 'hint' }, t('ac_agree')), el('p', { class: 'hint' }, t('ac_privacy'))], more: () => [link('terms', showTerms)] },
   forgot: { title: 'ac_forgot_title', text: 'ac_forgot_text', send: 'forgot', button: 'ac_send', fields: () => [emailField()], more: () => [link('back', () => showGate('login'))] },
-  code: { title: 'ac_code_title', send: 'confirm', button: 'ac_confirm', fields: () => [el('p', {}, t('ac_code_text', account.waiting.email)), textField('code', 'ac_code', { inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 12 })],
+  code: { title: 'ac_code_title', send: 'confirm', button: 'ac_confirm', fields: () => [el('p', {}, t('ac_code_text', masked(account.waiting.email))), textField('code', 'ac_code', { inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 12 })],
     more: () => [link('ac_resend', resendCode), link('back', leaveWaiting)] },
   browser: { title: 'ac_google', fields: () => [el('p', {}, t('ac_browser'))], more: () => [link('back', leaveWaiting)] },
   password: { title: 'ac_new_title', send: 'password', button: 'save', fields: () => [passwordField('password', 'ac_new', true)] },
@@ -73,7 +110,7 @@ function showGate(name) {
   clearTimeout(gateTimer);
   $('gate').hidden = !name;
   document.body.toggleAttribute('data-gate', !!name);
-  if (!name) return;
+  if (!name) return $('gate-form').replaceChildren();  // rovnaké polia sú aj v nastaveniach
   const view = GATE[name], entry = name === 'login' || name === 'register', box = $('gate-form');
   box.replaceChildren(...[
     entry ? el('div', { class: 'choices', role: 'group' }, ['login', 'register'].map(k => el('button', { type: 'button', 'aria-pressed': String(k === name), onclick: () => showGate(k) }, t('ac_' + k)))) : el('h2', {}, t(view.title)),
@@ -83,6 +120,7 @@ function showGate(name) {
     view.button ? el('button', { type: 'submit', class: 'primary', id: 'gate-send' }, t(view.button)) : null,
     el('div', { class: 'gate-more' }, view.more ? view.more() : null),
     account.user ? null : el('div', { class: 'gate-skip' }, link('ac_skip', skipAccount), el('small', {}, t('ac_skip_hint')))].flat(3).filter(Boolean));
+  scrollTo(0, 0);
   const first = box.querySelector('input:not([type=checkbox])');
   if (first) first.focus();
   if (name === 'code' || name === 'browser') gateTimer = setTimeout(pollGate, GATE_POLL);
@@ -173,7 +211,9 @@ function renderSync() {
 }
 function renderAccount() {
   const p = account.profile || {}, box = $('part-account');
-  $('account-name').textContent = account.user ? p.first_name || t('account') : t('ac_login');
+  $('account-name').textContent = account.user && p.first_name || t('menu');
+  $('menu-account').textContent = t(account.user ? 'my_profile' : 'ac_login');
+  $('menu-logout').hidden = !account.user;
   if (!account.user) {
     box.replaceChildren(el('div', { class: 'setting' }, el('p', {}, t('ac_why')), el('div', {}, el('button', { type: 'button', class: 'primary', onclick: () => { $('settings').close(); openAccount(); } }, t('ac_login')))));
     return;
@@ -181,7 +221,7 @@ function renderAccount() {
   const saved = el('span', { class: 'hint', role: 'status' });
   const profile = el('form', { class: 'setting', novalidate: true, onsubmit: async e => {
     e.preventDefault();
-    try { account = await accountCall('profile', await profileValues(profile)); $('account-name').textContent = account.profile.first_name || t('account'); saved.textContent = t('ac_saved'); reloadData(); } catch (error) { saved.textContent = error.message; }
+    try { account = await accountCall('profile', await profileValues(profile)); $('account-name').textContent = account.profile.first_name || t('menu'); saved.textContent = t('ac_saved'); reloadData(); } catch (error) { saved.textContent = error.message; }
   } }, el('h4', {}, t('ac_profile')), profileFields(p), el('div', { class: 'update-line' }, el('button', { type: 'submit' }, t('save')), saved));
   const state = el('span', { class: 'hint', role: 'status' });
   const change = account.user.google ? null : el('form', { class: 'setting', novalidate: true, onsubmit: async e => {
@@ -190,16 +230,17 @@ function renderAccount() {
     try { account = await accountCall('password', { current, password }); change.reset(); state.textContent = t('ac_changed'); } catch (error) { state.textContent = error.message; }
   } }, el('h4', {}, t('ac_change')), passwordField('current', 'ac_current'), passwordField('password', 'ac_new', true), el('div', { class: 'update-line' }, el('button', { type: 'submit' }, t('ac_change')), state));
   box.replaceChildren(...[
-    el('div', { class: 'setting' }, el('p', {}, t('ac_signed', account.user.email)), el('p', { class: 'hint', id: 'ac-sync', role: 'status' }), el('div', { class: 'update-line' },
+    el('div', { class: 'setting' }, el('p', {}, t('ac_signed', masked(account.user.email))), el('p', { class: 'hint', id: 'ac-sync', role: 'status' }), el('div', { class: 'update-line' },
       el('button', { type: 'button', onclick: async () => { try { account = await accountCall('sync'); } catch (e) { toast(e.message); } renderSync(); } }, t('ac_sync_now')),
       el('button', { type: 'button', onclick: async () => { try { toast(t('ac_exported', (await accountCall('export')).path), 12e3); } catch (e) { toast(e.message); } } }, t('ac_export')))),
     profile, change,
     el('div', { class: 'setting' }, el('h4', {}, t('forget')), el('p', { class: 'hint' }, t('ac_privacy')), el('div', { class: 'update-line' },
-      el('button', { type: 'button', onclick: () => sure('ac_logout', '', d => ({ wipe: d })) }, t('ac_logout')),
+      el('button', { type: 'button', onclick: logout }, t('ac_logout')),
       el('button', { type: 'button', onclick: () => sure('ac_logout_all', '', d => ({ wipe: d, everywhere: true })) }, t('ac_logout_all')),
       el('button', { type: 'button', class: 'danger', onclick: () => sure('ac_delete', 'ac_delete_text', null) }, t('ac_delete'))))].filter(Boolean));
   renderSync();
 }
+const logout = () => sure('ac_logout', '', d => ({ wipe: d }));
 /* Potvrdenie odhlásenia alebo zmazania účtu. options: z odškrtnutia spraví údaje, null pri zmazaní. */
 function sure(title, text, options) {
   $('account-sure-title').textContent = $('account-sure-yes').textContent = t(title);
@@ -225,6 +266,7 @@ function sure(title, text, options) {
 function setupAccount() {
   $('gate-form').addEventListener('submit', sendGate);
   $('open-account').addEventListener('click', openAccount);
+  $('menu-logout').addEventListener('click', logout);
   const needed = neededGate();
   if (needed || !account.user && !account.skipped) { showGate(needed || 'login'); askGoogle(); }
   watchAccount.timer = setTimeout(watchAccount, ACCOUNT_POLL);
