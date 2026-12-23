@@ -113,7 +113,7 @@
   "when_exact": "Dokładne daty",
   "exact_hint": "Kliknij dzień wylotu, a potem dzień powrotu.",
   "cal_back": "Orientacyjna cena całej podróży przy powrocie w danym dniu, wylot {0}.",
-  "note_bags": "Ceny obejmują bagaż. Skyscanner pokazuje je bez bagażu, dlatego nie można ich tu sprawdzić.",
+  "note_bags": "Ceny obejmują bagaż. Skyscanner jest sprawdzany z tym samym bagażem.",
   "near_dates": "Ceny w sąsiednich dniach",
   "near_dates_sub": "Kolumna to dzień wylotu, wiersz to dzień powrotu. Kliknij cenę, aby wyszukać wszystkie loty w te dni.",
   "load_more": "Wczytaj więcej lotów",
