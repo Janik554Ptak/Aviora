@@ -97,6 +97,7 @@ def start(desktop=None):
     """desktop: okno appky (desktop.window.Frame), bez neho sa appka pozerá v prehliadači."""
     global verifier, frame, fresh
     db.init()
+    account.drop_unfinished()
     before = db.get_settings().get("version")
     if before != VERSION:
         if before or db.list_searches():  # pri úplne prvom spustení nie je čo oznamovať
