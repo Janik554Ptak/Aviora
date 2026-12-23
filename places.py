@@ -177,6 +177,11 @@ def known(place):
     return entry.place if entry else None
 
 
+def codes_of(kiwi):
+    """Letiská miesta podľa jeho kódu pre Kiwi."""
+    return next((BY_KEY[(kind, kiwi)].codes for kind in ("airport", "city", "region", "country") if (kind, kiwi) in BY_KEY), frozenset())
+
+
 def overlap(a, b):
     """Či je jedno miesto celé v druhom (Tokio a Tokio Haneda). Let vnútri krajiny je v poriadku."""
     a, b = BY_KEY[(a["type"], a["kiwi"])], BY_KEY[(b["type"], b["kiwi"])]

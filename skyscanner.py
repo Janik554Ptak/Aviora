@@ -10,7 +10,6 @@ import time
 from collections import deque
 from datetime import date, datetime, timedelta
 
-import db
 import places
 
 READ_PAGE = r"""
@@ -27,10 +26,13 @@ READ_PAGE = r"""
     }
     cards.push({a11y: h.parentElement.innerText, card: box.innerText});
   });
+  // Bez filtra píše „Výsledky (1349)“, pri obmedzených prestupoch „4 z 1031 výsledkov“.
+  var filtered = text.match(/(?:^|\n)\s*([\d\s\u00a0]*\d) z [\d\s\u00a0]+ výsledk/);
+  var loading = /Načítavajú sa výsledky/.test(text);
   return JSON.stringify({
-    ready: /Výsledky \([\d\s\u00a0]+\)/.test(text),
-    loading: /Načítavajú sa výsledky/.test(text),
-    empty: /nenašli sme|Žiadne lety|0 výsledkov/i.test(text),
+    ready: /Výsledky \([\d\s\u00a0]+\)/.test(text) || (!!filtered && !loading),
+    loading: loading,
+    empty: /nenašli sme|Žiadne lety|0 výsledkov/i.test(text) || (!!filtered && !loading && +filtered[1].replace(/\D/g, '') === 0),
     cards: cards
   });
 })()
@@ -45,7 +47,7 @@ def build_url(params, dep, ret, origin_airport=None, dest_airport=None):
     if not origin or not dest:
         return None
     short = lambda iso: iso[2:].replace("-", "")
-    ages = ["8"] * params["children"] + ["1"] * params["infants"]
+    ages = [str(a) for a in params.get("child_ages") or [8] * params["children"]] + ["1"] * params["infants"]
     url = "https://www.skyscanner.sk/transport/flights/%s/%s/%s/%s/?adultsv2=%d&cabinclass=%s&currency=EUR&sortby=cheapest" % (
         origin, dest, short(dep), short(ret), params["adults"], params["cabin"])
     if ages:
@@ -113,21 +115,23 @@ class Verifier(threading.Thread):
     def __init__(self):
         super().__init__(daemon=True, name="skyscanner")
         self.queue = deque()
-        self.jobs = {}  # (search_id, dep) -> {"state", "message"}
+        self.jobs = {}  # kľúč -> {"state", "message"}
         self.wake = threading.Event()
         self.lock = threading.Lock()
 
-    def add(self, search_id, dep, ret, url):
+    def add(self, key, dep, ret, url, save):
+        """key: (skupina, číslo, ...). save(lety, neúplné) uloží prečítané lety."""
         with self.lock:
-            if self.jobs.get((search_id, dep), {}).get("state") in ("queued", "running"):
+            if self.jobs.get(key, {}).get("state") in ("queued", "running"):
                 return
-            self.jobs[(search_id, dep)] = {"state": "queued", "message": "queued"}
-            self.queue.append((search_id, dep, ret, url))
+            self.jobs[key] = {"state": "queued", "message": "queued"}
+            self.queue.append((key, dep, ret, url, save))
         self.wake.set()
 
-    def states(self, search_id):
+    def states(self, group, number):
+        """Stav overení, kľúčom je zvyšok kľúča spojený zvislou čiarou."""
         with self.lock:
-            return {dep: dict(job) for (sid, dep), job in self.jobs.items() if sid == search_id}
+            return {"|".join(key[2:]): dict(job) for key, job in self.jobs.items() if key[:2] == (group, number)}
 
     def _set(self, key, state, message):
         with self.lock:
@@ -138,16 +142,14 @@ class Verifier(threading.Thread):
             self.wake.wait()
             self.wake.clear()
             while self.queue:
-                search_id, dep, ret, url = self.queue.popleft()
-                key = (search_id, dep)
+                key, dep, ret, url, save = self.queue.popleft()
                 self._set(key, "running", "loading")
                 try:
-                    flights, partial = self.read(url, dep, ret)
-                    db.save_flights(search_id, dep, ret, "skyscanner", flights, partial=partial)
+                    save(*self.read(url, dep, ret))
                     self._set(key, "done", "done")
                 except VerifyError as e:
                     self._set(key, "failed", str(e))
-                except Exception as e:  # chyba okna nesmie zastaviť ďalšie overenia
+                except Exception:  # chyba okna nesmie zastaviť ďalšie overenia
                     self._set(key, "failed", "unreadable")
 
     @staticmethod
@@ -156,7 +158,7 @@ class Verifier(threading.Thread):
         window = webview.create_window("Aviora – Skyscanner", url, width=1100, height=820)
         closed = threading.Event()
         window.events.closed += closed.set
-        started = time.time()
+        started, empty_reads = time.time(), 0
         try:
             while time.time() - started < TOTAL_LIMIT:
                 if closed.wait(1.5):
@@ -172,7 +174,8 @@ class Verifier(threading.Thread):
                     flights = parse_page(page, dep, ret, url)
                     if flights:
                         return flights, not page["ready"]
-                    if page["empty"]:
+                    empty_reads += page["empty"]
+                    if empty_reads >= 3:  # nula sa môže na chvíľu ukázať aj počas načítavania
                         raise VerifyError("empty")
             raise VerifyError("timeout")
         finally:
