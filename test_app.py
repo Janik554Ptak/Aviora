@@ -5,6 +5,7 @@ import sqlite3
 import tempfile
 import unittest
 from datetime import date, timedelta
+from pathlib import Path
 from unittest import mock
 
 os.environ["LETENKY_DATA"] = tempfile.mkdtemp()
@@ -550,8 +551,9 @@ class Texts(unittest.TestCase):
         self.assertGreater(len(keys[0]), 250)
         self.assertEqual(keys[0] ^ keys[1], set())
         used = set()
-        for name in ("index.html", "app.js", "core.js", "form.js", "results.js", "charts.js", "favorites.js"):
-            with open(os.path.join(server.app.static_folder, name), encoding="utf-8") as f:
+        pages = Path(server.app.static_folder)
+        for path in [pages / "index.html", *pages.rglob("*.js")]:
+            with open(path, encoding="utf-8") as f:
                 used |= set(re.findall(r"data-t(?:-\w+)?=\"(\w+)\"|\bt\('(\w+)'(?! ?\+)", f.read()))
         self.assertEqual({a or b for a, b in used} - keys[0], set())
 
