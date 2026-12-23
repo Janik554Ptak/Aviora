@@ -39,9 +39,14 @@ class News(unittest.TestCase):
         self.assertEqual(say(fav(40, 50), {1: "1"}), ("Let zlacnel", "Neapol, 12. 5.: 40 €, o 10 € menej"))
         self.assertEqual(say(fav(40, 50, target=45), {1: "1"}, "en"), ("A flight is cheaper", "Neapol, 12/5: 40 €, under your price"))
         self.assertIsNone(say(fav(40, 50), {1: "2"}))  # to isté dvakrát nie
+        seen = {}
+        self.assertIsNone(say(fav(50, 50, at="1", status="queued"), seen))  # po štarte sa cena hneď kontroluje
+        self.assertTrue(say(fav(40, 50), seen))
         self.assertIsNone(say(fav(50, 40), {1: "1"}))
         self.assertIsNone(say(fav(40, 40, target=45), {1: "1"}))
         self.assertIsNone(say(fav(40, 50, status="running"), {1: "1"}))
+        self.assertIsNone(system.news([fav(40, 50)], {1: "1"}, texts.load("sk"), euros, only_targets=True))  # stráženie na pozadí je vypnuté
+        self.assertTrue(system.news([fav(40, 50, target=45)], {1: "1"}, texts.load("sk"), euros, only_targets=True))
         done = lambda before, after, best=142: system.finished(before, after, lambda: [{"id": i, "status": after[i], "best": best, "params": {"origin": {"label": "Viedeň"}, "dest": {"label": "Neapol"}}} for i in after], texts.load("sk"), euros)
         self.assertEqual(done({1: "running"}, {1: "done"}), (1, "Viedeň – Neapol: hľadanie je hotové, najlacnejšie za 142 €."))
         self.assertEqual(done({1: "done"}, {1: "done", 2: "done"}, None), (2, "Viedeň – Neapol: hľadanie je hotové, nič sa nenašlo."))
