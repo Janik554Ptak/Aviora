@@ -9,7 +9,9 @@ from unittest import mock
 from tests.common import AppTest, flight, params
 from tests.fake_cloud import CODE, FakeCloud
 from account import account, cloud, secret, sync
+from account.cloud import CloudError
 from database import db
+from flights import kiwi
 from places import places
 from server import server
 
@@ -40,7 +42,7 @@ class Account(AppTest):
         account._access.update(token=None, until=0)
         account._state.update(recovery=False, error=None, out=False)
         self.sync = server.cloud
-        self.sync.cursor, self.sync.owner, self.sync.next_remote, self.sync.state = {}, None, 0, ""
+        self.sync.cursor, self.sync.owner, self.sync.next_remote, self.sync.next_check, self.sync.state = {}, None, 0, 0, ""
         return home
 
     def post(self, action, status=200, **data):
@@ -187,15 +189,51 @@ class Account(AppTest):
             self.assertEqual(account.user()["email"], MAIL)
             self.post("profile", first_name="Jana")
 
+    def test_deleted_account_signs_out(self):
+        """Účet zmizol v Supabase, prístupový kľúč ešte platí. Nový účet s tým istým e-mailom je prázdny."""
+        self.signed()
+        self.favorite(self.searched())
+        self.once()
+        self.cloud.remove(MAIL)
+        self.sync.once()  # minúta ešte neprešla
+        self.assertTrue(account.user())
+        self.sync.next_check = 0
+        with self.assertRaises(CloudError) as stopped:
+            self.sync.once()
+        now = self.http.get("/api/account").get_json()
+        self.assertEqual((stopped.exception.lost, now["user"], now["profile"], now["out"]), (True, None, None, True))
+        with db.connect() as con:  # neostalo ani nič skryté
+            self.assertEqual([con.execute("SELECT COUNT(*) FROM " + table).fetchone()[0] for table in ("searches", "flights", "favorites", "favorite_prices", "cloud")], [0] * 5)
+        self.signed()
+        self.once()
+        self.assertEqual((db.list_searches(), db.list_favorites(), self.cloud.tables["searches"], self.cloud.tables["saved"]), ([], [], {}, {}))
+
+    def test_signed_out_elsewhere(self):
+        """Odhlásenie všade platí do minúty, výpadok internetu nikoho neodhlási."""
+        self.signed()
+        self.once()
+        self.sync.next_check, self.cloud.offline = 0, True
+        with self.assertRaises(CloudError):
+            self.sync.once()
+        self.assertTrue(account.user())
+        self.cloud.offline, self.sync.state = False, "error"
+        self.sync.once()
+        self.assertEqual(self.sync.state, "ok")
+        self.cloud.access.clear(), self.cloud.refresh.clear()
+        self.sync.next_check = 0
+        with self.assertRaises(CloudError):
+            self.sync.once()
+        self.assertIsNone(account.user())
+
     # ---------- synchronizácia ----------
     def test_everything_gets_to_other_computer(self):
         first = self.computer()
+        self.signed()
         search_id = self.searched()
         fav = self.favorite(search_id)
         self.http.post("/api/favorites/%d" % fav, json={"note": NASTY, "target": 90})
         self.http.post("/api/routes", json={"search": search_id, "target": 80})
         self.http.post("/api/settings", json={"theme": "dark"})
-        self.signed()
         self.once()
         self.assertEqual((len(self.cloud.tables["searches"]), len(self.cloud.tables["saved"])), (1, 2))
         second = self.computer()
@@ -221,8 +259,8 @@ class Account(AppTest):
 
     def test_changes_on_both_computers_are_joined(self):
         first = self.computer()
-        fav = self.favorite(self.searched())
         self.signed()
+        fav = self.favorite(self.searched())
         self.once()
         second = self.computer()
         self.signed()
@@ -241,37 +279,86 @@ class Account(AppTest):
             self.assertEqual([p["price"] for p in db.list_favorites()[0]["prices"]], [100.0, 95.0, 91.0])
 
     def test_expired_search_stays_here(self):
-        self.searched()
         self.signed()
+        self.searched()
         self.once()
         self.cloud.tables["searches"].clear()  # po týždni ho databáza zmaže
         self.sync.cursor = {}
         self.once()
         self.assertEqual((len(db.list_searches()), len(self.cloud.tables["searches"])), (1, 0))
 
-    def test_other_person_on_the_same_computer(self):
+    def seen(self):
+        """Čo appka ukazuje: počet hľadaní, obľúbených a trás."""
+        return tuple(len(self.http.get("/api/" + what).get_json()) for what in ("searches", "favorites", "routes"))
+
+    def test_everything_belongs_to_one_account(self):
+        """Bez účtu, Jana a Peter na jednom počítači: každý vidí iba svoje a nič sa nestratí ani neprenesie."""
         self.searched()
         self.signed()
+        self.assertEqual(self.seen(), (0, 0, 0))  # nový e-mail začína prázdny
+        search_id = self.searched()
+        self.favorite(search_id)
+        self.http.post("/api/routes", json={"search": search_id, "target": 80})
         self.once()
+        self.assertEqual((self.seen(), len(self.cloud.tables["searches"])), ((1, 1, 1), 1))  # hľadanie bez účtu sa neposlalo
         self.post("logout")
-        self.assertEqual(len(db.list_searches()), 1)
+        self.assertEqual(self.seen(), (1, 0, 0))
         self.signed("peter@example.com")
         self.once()
-        self.assertEqual({r["user_id"] for r in self.cloud.tables["searches"].values()}, {self.cloud.users[MAIL]["id"]})  # cudzie sa do Petrovho účtu nedostane
+        self.assertEqual((self.seen(), self.http.get("/api/searches/%d" % search_id).status_code), ((0, 0, 0), 404))
+        db.queue_favorites(-1), db.queue_routes(-1)
+        self.assertEqual((db.next_favorite(), db.next_route()), (None, None))  # cudzie sa ani nekontroluje
+        self.assertEqual({r["user_id"] for r in self.cloud.tables["searches"].values()}, {self.cloud.users[MAIL]["id"]})
+        self.post("logout")
+        self.signed()
+        self.assertEqual(self.seen(), (1, 1, 1))  # hneď, ešte pred synchronizáciou
+        asked = len(self.cloud.tables["searches"])
+        self.once()
+        self.assertEqual((self.seen(), len(self.cloud.tables["searches"])), ((1, 1, 1), asked))
+
+    def test_running_search_waits_for_its_owner(self):
+        self.signed()
+        search_id = self.create().get_json()["id"]
+        db.set_status(search_id, "running")
+        self.post("logout")
+        self.assertEqual((db.get_status(search_id), db.next_queued()), ("queued", None))
+        kiwi.Worker().process(search_id)  # prihlásenie sa zmenilo tesne pred začiatkom
+        self.assertEqual(db.get_status(search_id), "queued")
+        self.signed()
+        self.assertEqual(db.next_queued(), search_id)
+
+    def test_owners_after_update(self):
+        """Databáza z 2.1.0: poslané patrí svojmu účtu, ostatné prihlásenému."""
+        self.signed()
+        self.searched()
+        self.once()
+        self.post("logout")
+        self.signed("peter@example.com")
+        self.searched()
+        with db.connect(write=True) as con:
+            for table in ("searches", "favorites", "routes"):
+                con.execute("ALTER TABLE %s DROP COLUMN owner" % table)
+        db.init(), db.init()
+        self.assertEqual([s["id"] for s in db.list_searches()], [2])
+        self.post("logout")
+        self.assertEqual(db.list_searches(), [])
+        self.signed()
+        self.assertEqual([s["id"] for s in db.list_searches()], [1])
 
     def test_sign_out_can_clean_computer(self):
-        self.favorite(self.searched())
         self.signed()
+        self.favorite(self.searched())
         self.once()
         self.post("logout", wipe=True)
-        self.assertEqual((db.list_searches(), db.list_favorites()), ([], []))
+        with db.connect() as con:
+            self.assertEqual([con.execute("SELECT COUNT(*) FROM " + table).fetchone()[0] for table in ("searches", "favorites", "cloud")], [0, 0, 0])
         self.signed()
         self.once()
         self.assertEqual((len(db.list_searches()), len(db.list_favorites())), (1, 1))  # v účte ostali
 
     def test_export_and_delete_account(self):
-        self.searched()
         self.signed()
+        self.searched()
         self.post("profile", first_name="Jana")
         self.once()
         with mock.patch("desktop.system.downloads", return_value=db.DATA_DIR):
@@ -281,11 +368,11 @@ class Account(AppTest):
         self.assertEqual((mine["profiles"][0]["first_name"], mine["searches"][0]["data"]["flights"][0]["price"]), ("Jana", 100.0))
         self.assertEqual(os.path.dirname(path), db.DATA_DIR)
         self.post("delete")
-        self.assertEqual((self.cloud.users, self.cloud.tables["searches"], len(db.list_searches()), account.user()), ({}, {}, 1, None))
-        self.cloud.add(MAIL, PASSWORD)  # nový účet s tým istým e-mailom dostane, čo je v počítači
+        self.assertEqual((self.cloud.users, self.cloud.tables["searches"], len(db.list_searches()), account.user()), ({}, {}, 0, None))
+        self.cloud.add(MAIL, PASSWORD)  # nový účet s tým istým e-mailom začína prázdny
         self.signed()
         self.once()
-        self.assertEqual(len(self.cloud.tables["searches"]), 1)
+        self.assertEqual((len(db.list_searches()), len(self.cloud.tables["searches"])), (0, 0))
 
     def test_broken_rows_are_refused(self):
         self.signed()
