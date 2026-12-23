@@ -1,0 +1,148 @@
+"""Režimy okna: obyčajné okno, malé okno, bez okrajov a celá obrazovka.
+
+Stránka volá metódy triedy Frame cez window.pywebview.api. Okno je Windows Forms, preto sa mení
+priamo cez jeho vlastnosti. Všetky rozmery sú v skutočných bodoch obrazovky.
+"""
+import db
+
+SIZE, SMALL, SMALLEST = (1360, 900), (430, 780), (380, 520)
+EDGE = 60  # toľko bodov okna musí ostať na obrazovke, aby sa nedalo stratiť
+
+
+class Frame:
+    def __init__(self):
+        # Podčiarkovník: tieto údaje sa stránke nesprístupnia.
+        self._window = self._grabbed = self._normal = None
+        self._mode, self._theme = "window", "system"
+
+    def _attach(self, window, mode, theme):
+        self._window, self._mode, self._theme = window, "window", theme
+        self._normal = db.get_settings().get("bounds")
+        window.events.before_show += lambda: self._first(mode)
+        window.events.closing += self._remember
+
+    # ---------- pomôcky ----------
+    def _ui(self, action):
+        """Okno sa smie meniť iba z jeho vlastného vlákna."""
+        from System import Func, Type
+        form = self._window.native
+        return form.Invoke(Func[Type](action)) if form.InvokeRequired else action()
+
+    @staticmethod
+    def _forms():
+        import System.Windows.Forms as forms
+        return forms
+
+    def _first(self, mode):
+        def action():
+            form = self._window.native
+            form.is_dark_theme = self._dark
+            form.update_title_bar_theme()
+            if self._normal and self._visible(self._normal):
+                self._place(self._normal)
+        self._ui(action)
+        if mode != "window":
+            self.mode(mode)
+
+    def _dark(self):
+        if self._theme != "system":
+            return self._theme == "dark"
+        return type(self._window.native).is_dark_theme(self._window.native)
+
+    def _visible(self, b):
+        """Uložené miesto nemusí existovať, napríklad po odpojení monitora."""
+        return any(b[0] < s.WorkingArea.Right - EDGE and b[0] + b[2] > s.WorkingArea.Left + EDGE and s.WorkingArea.Top - 20 <= b[1] < s.WorkingArea.Bottom - EDGE
+                   for s in self._forms().Screen.AllScreens)
+
+    def _bounds(self):
+        b = self._window.native.Bounds
+        return [b.X, b.Y, b.Width, b.Height]
+
+    def _place(self, b):
+        from System.Drawing import Rectangle
+        self._window.native.Bounds = Rectangle(*(int(v) for v in b))
+
+    def _remember(self, *_):
+        forms, form = self._forms(), self._window.native
+        if self._mode in ("window", "borderless") and form.WindowState == forms.FormWindowState.Normal:
+            self._normal = self._bounds()
+        if self._normal:
+            db.save_settings({"bounds": self._normal})
+
+    # ---------- volá stránka ----------
+    def mode(self, name):
+        if name not in ("window", "small", "borderless", "fullscreen"):
+            return
+
+        def action():
+            forms, form = self._forms(), self._window.native
+            self._remember()
+            screen = forms.Screen.FromControl(form)
+            if form.WindowState != forms.FormWindowState.Normal:
+                form.WindowState = forms.FormWindowState.Normal
+            style = forms.FormBorderStyle
+            form.FormBorderStyle = getattr(style, "None") if name in ("borderless", "fullscreen") else style.Sizable
+            area, scale = screen.WorkingArea, form._scale
+            if name == "fullscreen":
+                s = screen.Bounds
+                self._place([s.X, s.Y, s.Width, s.Height])
+            elif name == "small":
+                w, h = min(int(SMALL[0] * scale), area.Width), min(int(SMALL[1] * scale), area.Height)
+                self._place([area.Right - w - int(24 * scale), area.Top + (area.Height - h) // 2, w, h])
+            else:
+                w, h = min(int(SIZE[0] * scale), area.Width), min(int(SIZE[1] * scale), area.Height)
+                self._place(self._normal if self._normal and self._visible(self._normal) else [area.Left + (area.Width - w) // 2, area.Top + (area.Height - h) // 2, w, h])
+            self._mode = name
+        self._ui(action)
+
+    def theme(self, name):
+        """Aj lišta okna ide s farbami appky."""
+        self._theme = name
+        self._ui(lambda: self._window.native.update_title_bar_theme())
+
+    def minimize(self):
+        self._window.minimize()
+
+    def maximize(self):
+        """Bez okrajov: na celú plochu bez panela úloh a späť."""
+        def action():
+            forms, form = self._forms(), self._window.native
+            a = forms.Screen.FromControl(form).WorkingArea
+            full = [a.X, a.Y, a.Width, a.Height]
+            if self._bounds() == full:
+                w, h = int(a.Width * .75), int(a.Height * .8)
+                self._place(self._normal if self._normal and self._normal != full else [a.X + (a.Width - w) // 2, a.Y + (a.Height - h) // 2, w, h])
+            else:
+                self._normal = self._bounds()
+                self._place(full)
+        self._ui(action)
+
+    def close(self):
+        self._window.destroy()
+
+    def grab(self):
+        """Začiatok ťahania okna bez okrajov."""
+        self._ui(lambda: setattr(self, "_grabbed", self._bounds()))
+
+    def drag(self, edge, dx, dy):
+        """edge: prázdny text presúva okno, písmená n, s, w, e menia veľkosť. dx a dy sú od začiatku ťahania."""
+        if not self._grabbed or self._mode != "borderless":
+            return
+
+        def action():
+            x, y, w, h = self._grabbed
+            scale = self._window.native._scale
+            low_w, low_h = SMALLEST[0] * scale, SMALLEST[1] * scale
+            if not edge:
+                x, y = x + dx, y + dy
+            if "e" in edge:
+                w = max(low_w, w + dx)
+            if "s" in edge:
+                h = max(low_h, h + dy)
+            if "w" in edge:
+                x, w = x + w - max(low_w, w - dx), max(low_w, w - dx)
+            if "n" in edge:
+                y, h = y + h - max(low_h, h - dy), max(low_h, h - dy)
+            if self._visible([x, y, w, h]):
+                self._place([x, y, w, h])
+        self._ui(action)
