@@ -17,12 +17,13 @@ function renderSettings() {
   choices($('s-tray'), ['on', 'off'].map(k => [k, t('bg_' + k)]), SETTINGS.tray, v => change({ tray: v }));
   choices($('s-background'), ['off', 'on'].map(k => [k, t('bg_' + k)]), SETTINGS.background, v => change({ background: v }));
   choices($('s-near'), ['on', 'off'].map(k => [k, t('bg_' + k)]), SETTINGS.near, v => change({ near: v }));
+  renderAccount();
   $('version').textContent = t('version', SETTINGS.version);
   $('s-volume').value = SETTINGS.volume;
   $('s-volume-text').textContent = SETTINGS.volume + ' %';
 }
 
-const PARTS = ['general', 'alerts', 'privacy', 'about'];
+const PARTS = ['general', 'account', 'alerts', 'privacy', 'about'];
 function showPart(name) {
   for (const p of PARTS) {
     const tab = document.querySelector(`[data-part="${p}"]`);
