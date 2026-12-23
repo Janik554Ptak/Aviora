@@ -399,6 +399,13 @@
   "e_update_check": "Impossible de vérifier s’il existe une nouvelle version. Vérifiez votre connexion et réessayez.",
   "e_update": "La mise à jour a échoué. Réessayez.",
 
+  "near": "Aéroports près de vous",
+  "near_hint": "Aviora les propose d’après le lieu approximatif de votre connexion internet. Votre position exacte n’est pas recherchée. Le lieu est estimé par le service GeoJS et n’est enregistré que sur cet ordinateur.",
+  "near_note": "Les distances sont approximatives, à partir de chez vous.",
+
+  "back_search": "Retour à la recherche",
+  "show_results": "Voir les résultats",
+
   "tray_open": "Ouvrir Aviora",
   "tray_quit": "Arrêter la surveillance",
   "tray_tip": "Aviora surveille vos vols favoris",
