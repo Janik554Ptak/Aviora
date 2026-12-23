@@ -79,7 +79,7 @@ async function showNews(only) {
 
 function setupUpdates() {
   $('show-news').addEventListener('click', () => showNews());
-  if (SETTINGS.fresh.length) showNews(SETTINGS.fresh);
+  if (SETTINGS.fresh.length && sessionStorage.getItem('news') !== SETTINGS.version) { sessionStorage.setItem('news', SETTINGS.version); showNews(SETTINGS.fresh); }  // po novom načítaní stránky už nie
   $('set-update').hidden = !SETTINGS.updates;
   $('check-update').addEventListener('click', checkNow);
   $('update-yes').addEventListener('click', installUpdate);
