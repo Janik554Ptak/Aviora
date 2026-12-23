@@ -113,7 +113,7 @@
   "when_exact": "Tarikh tepat",
   "exact_hint": "Klik hari pergi, kemudian hari balik.",
   "cal_back": "Anggaran harga seluruh perjalanan jika balik pada hari itu, berlepas {0}.",
-  "note_bags": "Harga termasuk bagasi. Skyscanner memaparkannya tanpa bagasi, jadi ia tidak boleh disahkan di sini.",
+  "note_bags": "Harga termasuk bagasi. Skyscanner disemak dengan bagasi yang sama.",
   "near_dates": "Harga hari berhampiran",
   "near_dates_sub": "Lajur ialah hari pergi, baris ialah hari balik. Klik harga untuk mencari semua penerbangan pada hari tersebut.",
   "load_more": "Muatkan lagi penerbangan",
