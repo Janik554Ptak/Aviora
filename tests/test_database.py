@@ -1,4 +1,5 @@
 """Staršia databáza po aktualizácii appky."""
+import logging
 import os
 import sqlite3
 import tempfile
@@ -7,6 +8,59 @@ from unittest import mock
 
 import tests.common  # noqa: F401  vlastný priečinok s údajmi
 from database import db
+
+
+class DamagedDatabase(unittest.TestCase):
+    def setUp(self):
+        self.folder = tempfile.mkdtemp()
+        self.path = os.path.join(self.folder, "letenky.db")
+        for change in (mock.patch.object(db, "DATA_DIR", self.folder), mock.patch.object(logging, "exception"), mock.patch.object(logging, "warning")):
+            change.start()
+            self.addCleanup(change.stop)
+
+    def fill(self):
+        db.init()
+        db.save_settings({"lang": "sk"})
+        for i in range(15):
+            db.create_search("Hľadanie %d" % i, {"nights": i, "text": "x" * 8000}, [("2027-05-%02d" % d, "2027-06-01", None, "VIE", 0) for d in range(1, 29)])
+        with db.connect(write=True) as con:
+            con.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+
+    def broken(self):
+        return [n for n in os.listdir(self.folder) if n.startswith("letenky-poskodena-") and n.endswith(".db")]
+
+    def test_nonsense_file(self):
+        with open(self.path, "wb") as f:
+            f.write(os.urandom(50000))
+        db.init()
+        self.assertEqual((db.list_searches(), db.get_settings(), len(self.broken())), ([], {"repaired": True}, 1))
+        db.init()  # druhé spustenie už nič neodkladá
+        self.assertEqual(len(self.broken()), 1)
+
+    def test_readable_part_is_saved(self):
+        self.fill()
+        with open(self.path, "r+b") as f:  # zničí kus uprostred súboru
+            f.seek(os.path.getsize(self.path) // 2)
+            f.write(os.urandom(30000))
+        db.init()
+        found = db.list_searches()
+        self.assertTrue(0 < len(found) <= 15)
+        self.assertEqual((db.get_settings()["lang"], db.get_settings()["repaired"], len(self.broken())), ("sk", True, 1))
+        with db.connect() as con:
+            self.assertEqual(con.execute("PRAGMA foreign_key_check").fetchall(), [])
+
+    def test_healthy_file_stays(self):
+        self.fill()
+        db.init()
+        self.assertEqual((len(db.list_searches()), self.broken(), "repaired" in db.get_settings()), (15, [], False))
+
+    def test_locked_file_is_not_damaged(self):
+        self.fill()
+        error = sqlite3.OperationalError("database is locked")
+        error.sqlite_errorcode = sqlite3.SQLITE_BUSY
+        with mock.patch.object(db, "_prepare", side_effect=error), self.assertRaises(sqlite3.OperationalError):
+            db.init()
+        self.assertEqual(self.broken(), [])
 
 
 class OldDatabase(unittest.TestCase):
