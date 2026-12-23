@@ -1,7 +1,7 @@
 """Postaví Aviora-Setup.exe.
 
 python postav.py <cesta k ISCC.exe z Inno Setup> <pracovný priečinok> <kam uložiť Aviora-Setup.exe>
-Treba Python 3.13 s balíkmi z requirements.txt a s PyInstallerom."""
+Treba Python 3.13 s balíkmi z app/requirements.txt a s PyInstallerom."""
 import os
 import subprocess
 import sys
