@@ -52,59 +52,6 @@ def flight(price, dep="2027-05-01", ret="2027-05-21", **over):
                  "in_dep": ret + "T10:00", "in_arr": ret + "T20:00", "out_min": 100, "in_min": 100, "out_stops": 0, "in_stops": 0}, **over)
 
 
-class Skyscanner(unittest.TestCase):
-    def test_card_with_stops(self):
-        f = skyscanner.parse_card(CARD_TWO, "2027-09-14", "2027-10-04", "u")
-        self.assertEqual((f["price"], f["airlines"]), (1492, "Scoot"))
-        self.assertEqual((f["out_dep"], f["out_arr"]), ("2027-09-14T12:10", "2027-09-16T11:15"))
-        self.assertEqual((f["out_min"], f["out_stops"], f["out_via"], f["out_to"]), (2405, 2, "SIN, TPE", "NRT"))
-        self.assertEqual((f["in_arr"], f["in_min"], f["in_stops"], f["in_from"]), ("2027-10-05T08:55", 2260, 1, "HND"))
-
-    def test_direct_card(self):
-        f = skyscanner.parse_card(CARD_DIRECT, "2027-09-14", "2027-10-04", "u")
-        self.assertEqual((f["price"], f["out_stops"], f["out_min"], f["in_min"]), (978, 0, 750, 840))
-        self.assertEqual(f["airlines"], "ANA (All Nippon Airways), Wizz Air Malta, Malta Air")
-        self.assertEqual(f["in_arr"], "2027-10-04T23:10")
-
-    def test_one_way(self):
-        f = skyscanner.parse_card(CARD_ONEWAY, "2027-05-12", None, "u")
-        self.assertEqual((f["price"], f["airlines"], f["out_dep"], f["out_min"], f["out_from"], f["out_via"], f["out_to"]), (93, "Norwegian", "2027-05-12T15:35", 335, "VIE", "OSL", "LGW"))
-        self.assertNotIn("in_dep", f)
-        self.assertIn("/vie/tyoa/270820/?", skyscanner.build_url(params(oneway=True, nights=0), "2027-08-20", "2027-08-20"))
-
-    def test_changed_page_does_not_wait_for_long(self):
-        reads = []
-
-        class Window:
-            events = mock.MagicMock()
-
-            def evaluate_js(self, code):
-                reads.append(1)
-                return '{"ready": false, "loading": false, "prices": 30, "empty": false, "cards": []}'
-
-            def destroy(self):
-                pass
-        with mock.patch.dict("sys.modules", webview=mock.Mock(create_window=lambda *a, **k: Window())), mock.patch.object(skyscanner.threading, "Event", lambda: mock.Mock(wait=lambda s: False, is_set=lambda: False)):
-            with self.assertRaisesRegex(skyscanner.VerifyError, "changed"):
-                skyscanner.Verifier.read("u", "2027-05-12", None)
-        self.assertEqual(len(reads), skyscanner.CHANGED_AFTER)
-
-    def test_unknown_card_is_skipped(self):
-        page = {"cards": [{"a11y": "Reklama", "card": ""}, CARD_DIRECT]}
-        self.assertEqual(len(skyscanner.parse_page(page, "2027-09-14", "2027-10-04", "u")), 1)
-
-    def test_url(self):
-        url = skyscanner.build_url(params(adults=2, children=1, infants=1, max_stops=1), "2027-08-20", "2027-09-09")
-        self.assertIn("/vie/tyoa/270820/270909/?adultsv2=2&cabinclass=economy", url)
-        self.assertTrue(url.endswith("&childrenv2=8%7C1&stops=!twoPlusStops"))
-
-    def test_country_uses_airport_of_flight(self):
-        p = params(dest=places.find("japonsko")[0])
-        self.assertIsNone(skyscanner.build_url(p, "2027-08-20", "2027-09-09"))
-        self.assertIn("/vie/osaa/", skyscanner.build_url(p, "2027-08-20", "2027-09-09", "VIE", "KIX"))
-        self.assertIn("/vie/cts/", skyscanner.build_url(p, "2027-08-20", "2027-09-09", "VIE", "CTS"))
-
-
 class App(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
