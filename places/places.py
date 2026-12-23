@@ -114,6 +114,7 @@ EUROPE = set("AL AT BA BE BG CH CY CZ DE DK EE ES FI FO FR GB GI GR HR HU IE IS 
 CLOSE = 500  # odlet do toľkých kilometrov od človeka sa ešte porovnáva s letiskami v jeho okolí
 WORLD = 8e6  # „Kamkoľvek“ prejde krajiny s aspoň toľkými cestujúcimi za rok
 COUNTRY_SIZE = 7.6  # krajina je v poradí ako letisko so 40 miliónmi cestujúcich
+ENGLISH = {}  # letisko -> (anglický názov mesta, názov aj s letiskom), podľa nich sa hľadajú zastávky
 _ISOLATE = {"ł": "l", "ø": "o", "đ": "d", "ð": "d", "þ": "th", "æ": "ae", "œ": "oe", "ß": "ss", "ı": "i", "’": "'"}
 
 
@@ -177,6 +178,7 @@ def _build(lang):
         metro = metro_of.get(code)
         city, english = (metro[0], metro[2]) if metro else (CITY_SK.get(code, sk), CITY_EN.get(code, en))
         nick = " " + short[code] if short.get(code) and short[code] != city else ""
+        ENGLISH[code] = (english, english + nick)
         entries.append(Entry({"type": "airport", "kiwi": code, "sky": code.lower(), "label": "%s%s (%s)" % (local(city, english), nick, code),
                               "detail": "%s, %s" % (lang == "sk" and airport_sk or airport_en, land(country))},
                              [local(city, english) + nick, city + nick, english + nick, sk, en], _names(*other, *alias(code), city + " " + code, english + " " + code), _names(airport_sk, airport_en, nick), math.log10(pax), country, frozenset([code])))
@@ -283,6 +285,24 @@ def _far(a, b):
     """Vzdialenosť dvoch miest v kilometroch."""
     x = math.radians((a[1] - b[1] + 180) % 360 - 180) * math.cos(math.radians((a[0] + b[0]) / 2))
     return 6371 * math.hypot(x, math.radians(a[0] - b[0]))
+
+
+def distance(a, b):
+    """Kilometre vzdušnou čiarou medzi dvoma bodmi (šírka, dĺžka)."""
+    return _far(a, b)
+
+
+def airport(code):
+    """Poloha letiska a názvy, podľa ktorých sa hľadajú zastávky. Neznáme letisko: None."""
+    if code not in WHERE:
+        return None
+    city, name = ENGLISH[code]
+    return {"code": code, "city": city, "name": name, "at": list(WHERE[code][:2])}
+
+
+def main_airport(kiwi):
+    """Najväčšie letisko miesta."""
+    return max((c for c in codes_of(kiwi) if c in WHERE), key=lambda c: WHERE[c][2], default=None)
 
 
 def around(here, skip=(), limit=5, km=280):
