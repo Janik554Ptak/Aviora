@@ -7,6 +7,11 @@ create table public.profiles (
   user_id uuid primary key default auth.uid() references auth.users (id) on delete cascade,
   first_name text not null default '' check (char_length(first_name) <= 60),
   last_name text not null default '' check (char_length(last_name) <= 60),
+  birth_year smallint check (birth_year between 1900 and 2100),
+  gender text not null default '' check (gender in ('', 'woman', 'man', 'other')),
+  origin text not null default '' check (origin ~ '^([A-Z]{2})?$'),
+  postal_code text not null default '' check (char_length(postal_code) <= 12),
+  country text not null default '' check (country ~ '^([A-Z]{2})?$'),
   town jsonb check (town is null or (jsonb_typeof(town) = 'object' and octet_length(town::text) <= 500)),
   updated_at timestamptz not null default now()
 );
@@ -122,6 +127,11 @@ begin
 end $$;
 revoke all on function public.delete_account() from public, anon, authenticated;
 grant execute on function public.delete_account() to authenticated;
+
+-- Everybody in one table, only for the owner of the database. Passwords are not here, auth.users keeps just their hash.
+create view private.people as
+  select u.email, p.first_name, p.last_name, extract(year from now())::int - p.birth_year as age, p.gender, p.origin, p.town ->> 'label' as city, p.postal_code, p.country, u.created_at as registered_at, u.email_confirmed_at is not null as confirmed, u.last_sign_in_at
+  from auth.users u left join public.profiles p on p.user_id = u.id;
 
 revoke all on all functions in schema private from public, anon, authenticated;
 revoke all on all tables in schema private from public, anon, authenticated;
