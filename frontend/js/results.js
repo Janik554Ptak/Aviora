@@ -77,11 +77,11 @@ async function refresh() {
 
 const isBusy = d => d.status === 'running' || d.status === 'queued';
 const peopleText = p => [t('n_adults', p.adults), p.children ? t('n_children', p.children) : null, p.infants ? t('n_infants', p.infants) : null].filter(Boolean).join(', ');
-const originText = p => [p.origin, ...p.nearby].map(placeName).join(', ');
+const originText = p => [p.origin, ...p.nearby].map(o => o.label).join(', ');
 
 function render() {
   const d = state.data, p = d.params, busy = isBusy(d), missing = d.total - d.done + d.failed;
-  $('r-title').textContent = `${originText(p)} – ${placeName(p.dest)}`;
+  $('r-title').textContent = `${originText(p)} – ${p.dest.label}`;
   $('r-sub').textContent = [tripText(p), `${dayFull(p.date_from)} – ${dayFull(p.date_to)}`, p.days.length ? t('only_days', daysList(p.days)) : null, peopleText(p), t(p.cabin), t('kinds_' + p.kinds), p.max_stops ? t('max_stops', p.max_stops) : null].filter(Boolean).join(' · ');
 
   const act = (path, text) => el('button', { type: 'button', onclick: async () => { await api(`/searches/${d.id}/${path}`, { method: 'POST' }).catch(e => toast(e.message)); await watchSearches(); refresh(); } }, text);
