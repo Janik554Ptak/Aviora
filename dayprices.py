@@ -15,13 +15,14 @@ import places
 
 FRESH_HOURS = 48   # staršie ceny sa načítajú znova
 WINDOW = 3         # toľko dní odletu naraz berie rýchla požiadavka
+RETRY = 20         # po toľkých sekundách sa skúsia znova dni, ktoré sa nepodarilo načítať
 FORGET = 12        # keď sa kalendár toľko sekúnd nepýta, je zavretý a načítavanie sa zastaví
-BASE = ("adults", "children", "infants", "cabin", "max_stops", "self_transfer")
+BASE = ("adults", "children", "infants", "cabin", "max_stops")
 
 
 def _base(params):
     origins = sorted(p["kiwi"] for p in [params["origin"]] + params.get("nearby", []))
-    return [origins, params["dest"]["kiwi"], kiwi.kinds(params)] + [params.get(k) for k in BASE]
+    return [origins, params["dest"]["kiwi"], kiwi.kinds(params)] + [params.get(k) for k in BASE] + [bool(params.get(k)) for k in ("self_transfer", "oneway")]
 
 
 class DayPrices:
@@ -33,7 +34,7 @@ class DayPrices:
         self.tasks = deque()
         self.busy = self.errors = 0
         self.error = None
-        self.asked = 0
+        self.asked = self.built = 0
 
     def start(self):
         for i in range(kiwi.AT_ONCE):
@@ -45,22 +46,27 @@ class DayPrices:
         key = json.dumps([_base(params), params["nights"], params["nights_to"]])
         limit = (datetime.now() - timedelta(hours=FRESH_HOURS)).isoformat()
         days = db.day_prices(key, first.isoformat(), last.isoformat(), limit)
-        for dep, price in self._from_searches(params, first, last, limit).items():
-            if not days.get(dep, {}).get("exact"):
-                days[dep] = {"price": price, "exact": 1}
-        plan = (key, first, last)
+        for dep, found in self._from_searches(params, first, last, limit).items():
+            if not days.get(dep, {}).get("exact") and (found["exact"] or dep not in days):
+                days[dep] = found
+        wanted = [first + timedelta(i) for i in range((last - first).days + 1)]
+        wanted = [d for d in wanted if not params.get("days") or d.weekday() in params["days"]]
+        plan = (key, tuple(wanted))
         with self.lock:
             self.asked = time.time()
             if plan != self.plan:
-                self.plan, self.params, self.errors, self.error = plan, params, 0, None
-                self.tasks = deque(self._tasks(first, last, days))
+                self.plan, self.params, self.errors, self.error, self.built = plan, params, 0, None, 0
+            if not self.tasks and not self.busy and time.time() - self.built > RETRY:
+                # Prvé načítanie, alebo znova to, čo zlyhalo či medzitým zostarlo.
+                self.tasks, self.built = deque(self._tasks(wanted, days)), time.time()
+                if self.tasks:
+                    self.errors, self.error = 0, None
             left, error = len(self.tasks) + self.busy, self.error
         self.wake.set()
         return {"days": days, "left": left, "error": error}
 
     @staticmethod
-    def _tasks(first, last, days):
-        every = [first + timedelta(i) for i in range((last - first).days + 1)]
+    def _tasks(every, days):
         for i in range(0, len(every), WINDOW):
             group = every[i:i + WINDOW]
             if any(d.isoformat() not in days for d in group):
@@ -71,17 +77,20 @@ class DayPrices:
 
     @staticmethod
     def _from_searches(params, first, last, limit):
-        """Čo už našlo hľadanie s rovnakým zadaním, netreba načítavať znova."""
+        """Čo už našlo hľadanie s rovnakým zadaním, netreba načítavať znova. Rýchly prechod hľadania dá iba odhad."""
         out, base = {}, _base(params)
         for s in db.list_searches():
             p = s["params"]
             if p["nights"] > params["nights"] or p.get("nights_to", p["nights"]) < params["nights_to"] or _base(p) != base:
                 continue
+            unfinished = db.unfinished_days(s["id"])
             for f in db.get_flights(s["id"]):
                 stay = (date.fromisoformat(f["ret"]) - date.fromisoformat(f["dep"])).days
                 if (f["source"] == "kiwi" and f["fetched_at"] > limit and first.isoformat() <= f["dep"] <= last.isoformat()
                         and params["nights"] <= stay <= params["nights_to"] and kiwi.usual(f)):
-                    out[f["dep"]] = min(f["price"], out.get(f["dep"], f["price"]))
+                    exact, old = int(not f["rough"] and f["dep"] not in unfinished), out.get(f["dep"])
+                    if old is None or (exact, -f["price"]) > (old["exact"], -old["price"]):
+                        out[f["dep"]] = {"price": f["price"], "exact": exact}
         return out
 
     def _next(self):
@@ -124,7 +133,7 @@ class DayPrices:
         if len(params.get("nearby", [])) == 0:
             origins = params["origin"]["kiwi"]
         if kind == "quick":
-            flights = kiwi.quick(params, origins, first, last)
+            flights = kiwi._patiently(lambda: kiwi.quick(params, origins, first, last))
         else:
             back = lambda n: (first + timedelta(n)).isoformat()
             flights = kiwi.fetch_kinds(params, origins, first.isoformat(), back(params["nights"]), back(params["nights_to"]), both=False)

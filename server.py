@@ -1,8 +1,18 @@
 """Lokálny server appky. Počúva iba na tomto počítači (127.0.0.1)."""
+import logging
+import mimetypes
 import os
+import secrets
 from datetime import date, timedelta
 
+# Python si druhy súborov číta z registra Windows, čo štart appky zdržalo o tri sekundy a cudzí program ich vie pokaziť.
+mimetypes.MimeTypes.read_windows_registry = lambda *a, **k: None
+mimetypes.init([])
+for _kind, _ending in (("text/javascript", ".js"), ("text/css", ".css"), ("image/svg+xml", ".svg"), ("application/json", ".json")):
+    mimetypes.add_type(_kind, _ending)
+
 from flask import Flask, abort, jsonify, make_response, redirect, request
+from werkzeug.exceptions import HTTPException
 
 import db
 import dayprices
@@ -10,7 +20,9 @@ import kiwi
 import places
 import skyscanner
 
+MAX_ID = 2147483647
 MAX_JOBS = 800    # požiadaviek na Kiwi v jednom hľadaní, asi pol hodiny
+MAX_DAYS = 400    # tak ďaleko dopredu sa letenky predávajú
 MAX_SPREAD = 30   # najväčší rozdiel medzi najkratším a najdlhším pobytom
 START_RECHECK = 30  # po spustení sa skontrolujú obľúbené staršie než toľko minút
 DEFAULT_GAP, TYPICAL_GAP = 0.08, 0.13  # o koľko je Skyscanner lacnejší: pri 65 rovnakých letoch vždy aspoň o 8 %, zvyčajne o 13 %
@@ -21,18 +33,28 @@ SETTINGS = {  # možnosti nastavení, prvá je predvolená
     "lang": ("sk", "en"),
     "sound": ("cabin", "airport", "drop", "bell", "marimba", "harp", "beep", "sonar", "fanfare", "crystal", "none"),
     "volume": (70,) + tuple(range(101)),
+    "background": ("off", "on"),
 }
 
 app = Flask(__name__, static_folder="static", static_url_path="/static")
 app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
+app.config["MAX_CONTENT_LENGTH"] = 64 * 1024
+KEY = secrets.token_urlsafe(24)  # pri každom štarte iný, pozná ho iba stránka appky
+SAFE = {
+    "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; connect-src 'self'; "
+                               "img-src 'self' https://images.kiwi.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    "X-Frame-Options": "DENY", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Cross-Origin-Resource-Policy": "same-origin",
+}
 app.json.ensure_ascii = False
 worker = kiwi.Worker()
 calendar = dayprices.DayPrices()
-verifier = None  # nastaví sa len v okne na ploche
+verifier = frame = None  # nastaví sa len v okne na ploche
+on_background = lambda on: None  # čo sa má stať po zapnutí stráženia na pozadí
 
 
-def start(desktop):
-    global verifier
+def start(desktop=None):
+    """desktop: okno appky (window.Frame), bez neho sa appka pozerá v prehliadači."""
+    global verifier, frame
     db.init()
     db.queue_favorites(START_RECHECK)
     worker.start()
@@ -40,6 +62,7 @@ def start(desktop):
     if desktop:
         verifier = skyscanner.Verifier()
         verifier.start()
+        frame = desktop
 
 
 @app.before_request
@@ -47,8 +70,26 @@ def only_local():
     # Cudzia webová stránka nesmie appku ovládať cez prehliadač.
     if request.host.split(":")[0] not in ("127.0.0.1", "localhost"):
         abort(403)
-    if request.method in ("POST", "DELETE") and request.headers.get("X-Letenky") != "1":
-        abort(403)
+    # Tieto dve adresy iba presmerujú na Skyscanner a otvára ich prehliadač, ktorý kľúč nepozná.
+    if request.path.startswith("/api/") and request.endpoint not in ("open_skyscanner", "open_favorite"):
+        if not secrets.compare_digest(request.headers.get("X-Letenky", "").encode(), KEY.encode()):
+            abort(403)
+
+
+@app.after_request
+def protect(response):
+    response.headers.update(SAFE)
+    return response
+
+
+def body():
+    """Údaje z požiadavky, vždy ako slovník."""
+    data = request.get_json(silent=True)
+    if data is None:
+        return {}
+    if not isinstance(data, dict):
+        fail("bad_request")
+    return data
 
 
 def fail(code, *args, status=400):
@@ -56,10 +97,12 @@ def fail(code, *args, status=400):
     abort(make_response(jsonify(error=code, args=args), status))
 
 
-@app.errorhandler(400)
-@app.errorhandler(404)
+@app.errorhandler(Exception)
 def error(e):
-    return jsonify(error="not_found" if e.code == 404 else "bad_request", args=[]), e.code
+    if isinstance(e, HTTPException):
+        return e if e.response else (jsonify(error="not_found" if e.code == 404 else "bad_request", args=[]), e.code)
+    logging.exception("Chyba pri %s", request.path)
+    return jsonify(error="unexpected", args=[type(e).__name__]), 500
 
 
 def settings():
@@ -69,27 +112,59 @@ def settings():
 
 @app.get("/")
 def index():
+    if frame and not secrets.compare_digest(request.args.get("k", "").encode(), KEY.encode()):
+        abort(403)
     # Vzhľad a jazyk sú v stránke hneď, aby pri štarte neblikla v inom.
     with open(os.path.join(app.static_folder, "index.html"), encoding="utf-8") as f:
         page = f.read()
     now = settings()
     page = page.replace('<html lang="sk" data-theme="system">', '<html lang="%s" data-theme="%s" data-window="%s">' % (now["lang"], now["theme"], now["window"] if verifier else "browser"))
-    return page.replace("/*SETTINGS*/{}", app.json.dumps(dict(now, desktop=verifier is not None, speed=kiwi.speed(), max_jobs=MAX_JOBS)))
+    values = dict(now, key=KEY, desktop=verifier is not None, speed=kiwi.speed(), max_jobs=MAX_JOBS,
+                  countries={e[2]: len(places.countries({"kiwi": e[2]}, {"type": "airport", "kiwi": "VIE"})) for e in places.ANYWHERE})
+    return page.replace("/*SETTINGS*/{}", app.json.dumps(values).replace("<", "\\u003c"))
 
 
 @app.post("/api/settings")
 def change_settings():
-    data = request.get_json(silent=True) or {}
+    data = body()
     for key, value in data.items():
         if key not in SETTINGS or isinstance(value, bool) or value not in SETTINGS[key]:
             fail("bad_request")
     db.save_settings(data)
+    if "background" in data and frame:
+        on_background(data["background"] == "on")
     return jsonify(settings())
+
+
+@app.post("/api/window/<action>")
+def window_action(action):
+    """Ovládanie okna. Stránka nemá k Pythonu iný prístup než cez tieto adresy."""
+    if frame is None or action not in ("mode", "theme", "minimize", "maximize", "close", "grab", "drag", "forget"):
+        fail("bad_request")
+    data = body()
+    if action in ("mode", "theme"):
+        if data.get("value") not in SETTINGS["window" if action == "mode" else "theme"]:
+            fail("bad_request")
+        getattr(frame, action)(data["value"])
+    elif action == "drag":
+        edge, dx, dy = data.get("edge"), data.get("dx"), data.get("dy")
+        if edge not in ("", "n", "s", "w", "e", "nw", "ne", "sw", "se") or any(type(v) is not int or abs(v) > 50000 for v in (dx, dy)):
+            fail("bad_request")
+        frame.drag(edge, dx, dy)
+    else:
+        getattr(frame, action)()
+    return jsonify(ok=True)
 
 
 @app.get("/api/places")
 def find_places():
     return jsonify(places.find(request.args.get("q", ""), origin=request.args.get("for") == "origin"))
+
+
+@app.get("/api/place")
+def one_place():
+    """Čerstvé údaje o mieste, ktoré si stránka pamätá z minula."""
+    return jsonify(places.known({"type": request.args.get("type"), "kiwi": request.args.get("kiwi")}))
 
 
 @app.get("/api/nearby")
@@ -112,12 +187,14 @@ def _date(data, key):
         fail("need_dates")
 
 
-def plan_jobs(first, last, nights, nights_to, origins):
+def plan_jobs(first, last, nights, nights_to, origins, days=None):
     """Požiadavky na Kiwi. Pri viacerých dĺžkach alebo letiskách ide najprv rýchly prechod po dňoch odletu."""
     jobs, lengths = [], range(nights, nights_to + 1)
     everything = ",".join(",".join(sorted(places.codes_of(o))) for o in origins)
     for i in range((last - first).days - nights + 1):
         dep = first + timedelta(i)
+        if days and dep.weekday() not in days:
+            continue
         fits = [(dep + timedelta(n)).isoformat() for n in lengths if dep + timedelta(n) <= last]
         if len(lengths) * len(origins) > 1:
             jobs.append((dep.isoformat(), fits[0], fits[-1], everything, 1))
@@ -131,6 +208,8 @@ def _with_places(row):
     for key in ("origin", "dest"):
         p[key] = places.known(p[key]) or p[key]
     p.setdefault("nights_to", p["nights"])
+    p.setdefault("oneway", False)
+    p.setdefault("days", [])
     p["nearby"] = [places.known(x) or x for x in p.get("nearby", [])]
     p.setdefault("child_ages", [8] * p["children"])
     p["kinds"] = kiwi.kinds(p)
@@ -157,8 +236,8 @@ def searches():
 def _trip(data):
     """Skontrolované zadanie cesty bez dátumov, spoločné pre hľadanie aj kalendár."""
     origin, dest = places.known(data.get("origin")), places.known(data.get("dest"))
-    if not origin or not dest:
-        fail("pick_dest" if origin else "pick_origin")
+    if not origin or not dest or origin["type"] == "anywhere":
+        fail("pick_origin" if not origin or origin["type"] == "anywhere" else "pick_dest")
     nearby = data.get("nearby") or []
     nearby = [places.known(x) for x in nearby] if isinstance(nearby, list) and len(nearby) <= 4 else [None]
     if None in nearby or any(x["type"] != "airport" for x in nearby):
@@ -166,8 +245,11 @@ def _trip(data):
     nearby = [x for i, x in enumerate(nearby) if x not in nearby[:i] and not places.overlap(x, origin)]
     if any(places.overlap(x, dest) for x in [origin] + nearby):
         fail("same_place")
-    nights = _number(data, "nights", 1, 180)
-    nights_to = nights if data.get("nights_to") is None else _number(data, "nights_to", 1, 180)
+    oneway, days = bool(data.get("oneway")), data.get("days") or []
+    if not isinstance(days, list) or any(type(d) is not int or not 0 <= d <= 6 for d in days):
+        fail("bad_request")
+    nights = 0 if oneway else _number(data, "nights", 1, 180)
+    nights_to = nights if oneway or data.get("nights_to") is None else _number(data, "nights_to", 1, 180)
     if nights_to < nights or nights_to - nights > MAX_SPREAD:
         fail("spread", MAX_SPREAD)
     adults, children = _number(data, "adults", 1, 9), _number(data, "children", 0, 8)
@@ -185,19 +267,23 @@ def _trip(data):
     wanted = data.get("kinds") or kiwi.kinds(data)
     if stops not in (None, 0, 1, 2) or wanted not in ("direct", "via", "both"):
         fail("bad_request")
-    return {"origin": origin, "dest": dest, "nearby": nearby, "nights": nights, "nights_to": nights_to,
+    return {"origin": origin, "dest": dest, "nearby": nearby, "oneway": oneway, "days": sorted(set(days)) if len(set(days)) < 7 else [], "nights": nights, "nights_to": nights_to,
             "adults": adults, "children": children, "infants": infants, "child_ages": ages, "cabin": cabin, "kinds": wanted,
             "max_stops": 0 if wanted == "direct" else stops or None, "self_transfer": bool(data.get("self_transfer"))}
 
 
 @app.post("/api/searches")
 def new_search():
-    data = request.get_json(silent=True) or {}
+    data = body()
     params = _trip(data)
     first, last = _date(data, "date_from"), _date(data, "date_to")
     if first < date.today():
         fail("past")
-    jobs = plan_jobs(first, last, params["nights"], params["nights_to"], [x["kiwi"] for x in [params["origin"]] + params["nearby"]])
+    if (last - date.today()).days > MAX_DAYS:
+        fail("too_far")
+    jobs = plan_jobs(first, last, params["nights"], params["nights_to"], [x["kiwi"] for x in [params["origin"]] + params["nearby"]], params["days"])
+    if jobs and kiwi.places_search(params):  # Kamkoľvek ide po krajinách, nie po dňoch
+        jobs = [(first.isoformat(), last.isoformat(), None, country, 2) for country in places.countries(params["dest"], params["origin"])]
     if not jobs:
         fail("too_short", params["nights"])
     if len(jobs) > MAX_JOBS:
@@ -211,7 +297,7 @@ def new_search():
 @app.post("/api/calendar")
 def calendar_prices():
     """Ceny pre dva zobrazené mesiace. Kalendár sa pýta opakovane, kým niečo chýba."""
-    data = request.get_json(silent=True) or {}
+    data = body()
     first, last = _date(data, "from"), _date(data, "to")
     if not 0 <= (last - first).days <= 62:
         fail("bad_request")
@@ -225,10 +311,13 @@ def _search_or_404(search_id):
     return _with_places(row)
 
 
-@app.get("/api/searches/<int:search_id>")
+@app.get("/api/searches/<int(max=2147483647):search_id>")
 def one_search(search_id):
     row = _search_or_404(search_id)
-    row["flights"] = db.get_flights(search_id)
+    row["flights"] = [f for f in db.get_flights(search_id) if f["dep"] >= date.today().isoformat()]  # čo už odletelo, sa neukazuje
+    row["past"] = _all_past(row)
+    if kiwi.places_search(row["params"]):
+        row["places"] = {code: places.of_airport(code) for code in {f["out_to"] for f in row["flights"]}}
     row["verify"] = verifier.states("search", search_id) if verifier else {}
     row["gap"] = price_gap()
     row["left"] = round((row["total"] - row["done"]) * kiwi.speed()[row["params"]["cabin"]])
@@ -238,22 +327,29 @@ def one_search(search_id):
     return jsonify(row)
 
 
-@app.delete("/api/searches/<int:search_id>")
+def _all_past(row):
+    """Či už prešiel posledný deň, v ktorom sa dalo odletieť."""
+    p = row["params"]
+    return (date.fromisoformat(p["date_to"]) - timedelta(p["nights"])).isoformat() <= db.today()
+
+
+@app.delete("/api/searches/<int(max=2147483647):search_id>")
 def remove_search(search_id):
     db.delete_search(search_id)
     return jsonify(ok=True)
 
 
-@app.post("/api/searches/<int:search_id>/stop")
+@app.post("/api/searches/<int(max=2147483647):search_id>/stop")
 def stop(search_id):
     db.set_status(search_id, "stopped", only_from=("queued", "running"))
     return jsonify(ok=True)
 
 
-@app.post("/api/searches/<int:search_id>/continue")
+@app.post("/api/searches/<int(max=2147483647):search_id>/continue")
 def resume(search_id):
     """Dokončí chýbajúce termíny."""
-    _search_or_404(search_id)
+    if _all_past(_search_or_404(search_id)):
+        fail("all_past")
     if db.get_status(search_id) not in ("queued", "running"):
         db.reset_jobs(search_id, ("error",))
         db.set_status(search_id, "queued")
@@ -261,10 +357,11 @@ def resume(search_id):
     return jsonify(ok=True)
 
 
-@app.post("/api/searches/<int:search_id>/refresh")
+@app.post("/api/searches/<int(max=2147483647):search_id>/refresh")
 def refresh(search_id):
     """Načíta všetky orientačné ceny odznova. Overené ceny a vývoj ostávajú."""
-    _search_or_404(search_id)
+    if _all_past(_search_or_404(search_id)):
+        fail("all_past")
     if db.get_status(search_id) not in ("queued", "running"):
         db.reset_jobs(search_id, ("ok", "empty", "error"), with_rough=not db.has_exact(search_id))
         db.set_status(search_id, "queued")
@@ -289,22 +386,24 @@ def _sky_url(params, flight):
     return skyscanner.build_url(dict(params, origin=origin), flight["dep"], flight["ret"], flight.get("out_from"), flight.get("out_to"))
 
 
-@app.get("/api/flights/<int:flight_id>/history")
+@app.get("/api/flights/<int(max=2147483647):flight_id>/history")
 def history(flight_id):
     f, _ = _flight_or_404(flight_id)
     return jsonify(db.get_history(f["search_id"], f["dep"], f["ret"], f["origin"]))
 
 
-@app.get("/api/flights/<int:flight_id>/skyscanner")
+@app.get("/api/flights/<int(max=2147483647):flight_id>/skyscanner")
 def open_skyscanner(flight_id):
     flight, row = _flight_or_404(flight_id)
     return redirect(_sky_url(row["params"], flight) or "https://www.skyscanner.sk/")
 
 
-@app.post("/api/flights/<int:flight_id>/verify")
+@app.post("/api/flights/<int(max=2147483647):flight_id>/verify")
 def verify(flight_id):
     flight, row = _flight_or_404(flight_id)
-    direct = bool((request.get_json(silent=True) or {}).get("direct"))  # overuje sa len najlacnejší priamy let
+    if kiwi.places_search(row["params"]):
+        fail("bad_request")
+    direct = bool(body().get("direct"))  # overuje sa len najlacnejší priamy let
     url = _sky_url(dict(row["params"], kinds="direct") if direct else row["params"], flight)
     if not url:
         fail("no_airport")
@@ -322,13 +421,13 @@ def verify(flight_id):
 
 
 def _price():
-    price = (request.get_json(silent=True) or {}).get("price")
+    price = body().get("price")
     if not isinstance(price, (int, float)) or isinstance(price, bool) or not 0 < price < 1000000:
         fail("price")
     return float(price)
 
 
-@app.post("/api/flights/<int:flight_id>/manual")
+@app.post("/api/flights/<int(max=2147483647):flight_id>/manual")
 def manual(flight_id):
     flight, _ = _flight_or_404(flight_id)
     price = _price()
@@ -358,15 +457,20 @@ def favorites():
 
 @app.post("/api/favorites")
 def add_favorite():
-    flight, row = _flight_or_404((request.get_json(silent=True) or {}).get("flight") or 0)
+    wanted = body().get("flight")
+    if type(wanted) is not int or not 0 < wanted <= MAX_ID:
+        fail("bad_request")
+    flight, row = _flight_or_404(wanted)
     if not flight["out_dep"]:
         fail("bad_request")
+    if kiwi.places_search(row["params"]):  # sleduje sa let na konkrétne miesto
+        row["params"]["dest"] = places.of_airport(flight["out_to"]) or fail("bad_request")
     people = ("adults", "children", "infants", "cabin")
     for f in db.list_favorites():
         if kiwi.same_flight(f["flight"], flight) and all(f["params"][k] == row["params"][k] for k in people):
             return jsonify(id=f["id"])
     same_days = [f for f in db.get_flights(flight["search_id"]) if f["source"] == "kiwi" and kiwi.usual(f)
-                 and all(f[k] == flight[k] for k in ("dep", "ret", "origin"))]
+                 and all(f[k] == flight[k] for k in ("dep", "ret", "origin")) and places.same_city(f["out_to"], flight["out_to"])]
     lowest = min(same_days, key=lambda f: f["price"], default=None)
     twin = flight if flight["source"] == "kiwi" else next((f for f in same_days if kiwi.same_flight(f, flight)), None)
     prices = []
@@ -384,10 +488,10 @@ def _favorite_or_404(favorite_id):
     return _with_places(f)
 
 
-@app.post("/api/favorites/<int:favorite_id>")
+@app.post("/api/favorites/<int(max=2147483647):favorite_id>")
 def change_favorite(favorite_id):
     _favorite_or_404(favorite_id)
-    data = request.get_json(silent=True) or {}
+    data = body()
     note, target = data.get("note", ""), data.get("target")
     if not isinstance(note, str) or len(note) > 200:
         fail("bad_request")
@@ -397,7 +501,7 @@ def change_favorite(favorite_id):
     return jsonify(ok=True)
 
 
-@app.delete("/api/favorites/<int:favorite_id>")
+@app.delete("/api/favorites/<int(max=2147483647):favorite_id>")
 def remove_favorite(favorite_id):
     db.delete_favorite(favorite_id)
     return jsonify(ok=True)
@@ -410,7 +514,7 @@ def check_all_favorites():
     return jsonify(count=count)
 
 
-@app.post("/api/favorites/<int:favorite_id>/check")
+@app.post("/api/favorites/<int(max=2147483647):favorite_id>/check")
 def check_favorite(favorite_id):
     f = _favorite_or_404(favorite_id)
     if f["dep"] <= date.today().isoformat():
@@ -421,13 +525,13 @@ def check_favorite(favorite_id):
     return jsonify(ok=True)
 
 
-@app.get("/api/favorites/<int:favorite_id>/skyscanner")
+@app.get("/api/favorites/<int(max=2147483647):favorite_id>/skyscanner")
 def open_favorite(favorite_id):
     f = _favorite_or_404(favorite_id)
     return redirect(_sky_url(f["params"], dict(f["flight"], search_id=None)) or "https://www.skyscanner.sk/")
 
 
-@app.post("/api/favorites/<int:favorite_id>/verify")
+@app.post("/api/favorites/<int(max=2147483647):favorite_id>/verify")
 def verify_favorite(favorite_id):
     f = _favorite_or_404(favorite_id)
     url = _sky_url(f["params"], dict(f["flight"], search_id=None))
@@ -442,7 +546,7 @@ def verify_favorite(favorite_id):
     return jsonify(mode="window")
 
 
-@app.post("/api/favorites/<int:favorite_id>/manual")
+@app.post("/api/favorites/<int(max=2147483647):favorite_id>/manual")
 def manual_favorite(favorite_id):
     _favorite_or_404(favorite_id)
     price = _price()

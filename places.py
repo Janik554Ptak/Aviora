@@ -140,7 +140,7 @@ def _build():
 
     for name, english, kiwi, detail, detail_en, other in ANYWHERE:
         entries.append(Entry({"type": "anywhere", "kiwi": kiwi, "sky": None, "label": name, "label_en": english, "detail": detail, "detail_en": detail_en},
-                             _names(name, english), _names(*other.split(",")), [], 4, None, frozenset()))
+                             _names(name, english), _names(*other.split(",")), [], COUNTRY_SIZE + .1, None, frozenset()))
     for code, name in COUNTRIES.items():
         english = COUNTRIES_EN[code]
         codes = frozenset(r[0] for r in rows.values() if r[1] == code)
