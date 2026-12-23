@@ -1,6 +1,6 @@
 /* Podrobná tabuľka výsledkov. */
 const COLUMNS = [
-  ['price', 'c_price', f => f.price], ['place', 'c_place', f => placeName(placeOf(f))], ['source', 'c_state', f => f.source === 'skyscanner' ? 0 : 1], [null], ['dep', 'c_dep', f => f.out_dep || f.dep],
+  ['price', 'c_price', f => f.price], ['place', 'c_place', f => placeOf(f).label], ['source', 'c_state', f => f.source === 'skyscanner' ? 0 : 1], [null], ['dep', 'c_dep', f => f.out_dep || f.dep],
   ['ret', 'c_ret', f => f.in_dep || f.ret], ['airlines', 'c_airline', f => f.airlines || 'žž'], ['out', 'c_out', f => f.out_min ?? 1e9],
   ['in', 'c_in', f => f.in_min ?? 1e9], ['total', 'c_total', f => total(f) ?? 1e9],
 ];
@@ -10,7 +10,7 @@ function sorted(rows) {
   const value = COLUMNS.find(c => c[0] === state.sort)[2];
   return [...rows].sort((a, b) => {
     const x = value(a), y = value(b);
-    return (typeof x === 'string' ? x.localeCompare(y, 'sk') : x - y) * state.dir || a.price - b.price || a.id - b.id;
+    return (typeof x === 'string' ? x.localeCompare(y, LOCALE()) : x - y) * state.dir || a.price - b.price || a.id - b.id;
   });
 }
 function renderTable() {
@@ -35,7 +35,7 @@ function flightRow(f) {
   const toggle = () => { state.open = state.open === f.id ? null : f.id; renderTable(); };
   return el('tr', { class: 'flight' + (state.open === f.id ? ' open' : ''), 'data-dep': f.dep, tabindex: 0, 'aria-expanded': String(state.open === f.id), onclick: toggle,
     onkeydown: e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(); } } },
-    ...[el('td', { class: 'price' }, euro(f.price)), isPlaces() ? el('td', { class: 'wrap' }, placeName(placeOf(f)), el('small', {}, country(placeOf(f)))) : null, el('td', {}, badge(f)),
+    ...[el('td', { class: 'price' }, money(f.price)), isPlaces() ? el('td', { class: 'wrap' }, placeOf(f).label, el('small', {}, country(placeOf(f)))) : null, el('td', {}, badge(f)),
     el('td', { class: 'go' }, isPlaces() ? thereButton(f) : el('button', { type: 'button', disabled: working(f), title: t('verify_tip'), onclick: e => { e.stopPropagation(); verify(f); } }, t(f.source === 'skyscanner' ? 'again' : 'verify_short')), heart(f)),
     el('td', {}, dayText(f.dep), el('small', {}, f.out_dep ? `${clock(f.out_dep)} ${f.out_from || ''}${f.out_to ? ' → ' + f.out_to : ''}` : '')),
     isOneway() ? null : el('td', {}, dayText(f.ret), el('small', {}, [f.in_dep ? `${clock(f.in_dep)} ${f.in_from || ''}${f.in_to ? ' → ' + f.in_to : ''}` : '', isRange() ? t('days', stayOf(f)) : ''].filter(Boolean).join(' · '))),
