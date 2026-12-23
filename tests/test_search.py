@@ -1,4 +1,6 @@
 """Celé hľadanie od zadania po výsledky."""
+import threading
+import time
 from datetime import date, timedelta
 from unittest import mock
 
@@ -285,6 +287,56 @@ class Search(AppTest):
         db.resume_interrupted()
         self.assertEqual(db.get_status(sid), "queued")
         self.http.delete("/api/searches/%d" % sid, headers=self.head)
+
+    def test_newest_search_goes_first_and_the_other_continues(self):
+        long = self.create().get_json()["id"]
+        new = []
+
+        def answer(p, o, dep, ret, ret_to=None):
+            if not new:  # počas prvého hľadania človek spustí ďalšie
+                new.append(self.create(nights=6).get_json()["id"])
+            return [flight(100, dep, ret)]
+        with mock.patch.object(kiwi, "AT_ONCE", 1):
+            data = self.run_worker(long, answer)
+        self.assertEqual((data["status"], data["done"], db.next_queued()), ("queued", 1, new[0]))
+        other = self.create(nights=4).get_json()["id"]
+        self.assertEqual(db.next_queued(), other)
+        self.http.post("/api/searches/%d/first" % long, headers=self.head)  # Hľadať toto hneď
+        self.assertEqual(db.next_queued(), long)
+        data = self.run_worker(long, answer)
+        self.assertEqual((data["status"], data["done"]), ("done", data["total"]))
+        self.assertEqual(db.next_queued(), other)
+        self.http.post("/api/searches/%d/stop" % other, headers=self.head)
+        self.http.post("/api/searches/%d/first" % other, headers=self.head)  # zastavené sa samo nerozbehne
+        self.assertEqual((db.get_status(other), db.next_queued()), ("stopped", new[0]))
+        self.http.post("/api/searches/%d/continue" % other, headers=self.head)
+        self.assertEqual(db.next_queued(), other)
+        for x in (long, new[0], other):
+            self.http.delete("/api/searches/%d" % x, headers=self.head)
+
+    def test_stopped_search_does_not_wait_for_a_stuck_answer(self):
+        for week in (False, True):  # zasekne sa presný termín alebo prvý odhad
+            first = date.today() + timedelta(30)
+            sid = self.create(date_from=first.isoformat(), date_to=(first + timedelta(40)).isoformat()).get_json()["id"]
+            stuck, asked = threading.Event(), threading.Event()
+
+            def hang(*_, **__):
+                asked.set()
+                stuck.wait(20)
+                return []
+
+            def stop():
+                asked.wait(10)
+                self.http.post("/api/searches/%d/stop" % sid, headers=self.head)
+            threading.Thread(target=stop).start()
+            began = time.monotonic()
+            with mock.patch.object(kiwi, "search", side_effect=hang), mock.patch.object(kiwi, "quick", side_effect=hang if week else lambda *_, **__: []), mock.patch.object(kiwi, "LEAVE", .3):
+                kiwi.Worker().process(sid)
+                took = time.monotonic() - began
+                stuck.set()
+            self.assertLess(took, 5)
+            self.assertEqual(db.get_status(sid), "stopped")
+            self.http.delete("/api/searches/%d" % sid, headers=self.head)
 
     def test_open_jaw_does_not_drive_verification(self):
         sid = self.create(dest=places.find("japonsko")[0]).get_json()["id"]
