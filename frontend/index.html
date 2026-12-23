@@ -170,7 +170,7 @@
     <label class="volume" for="s-volume"><span data-t="volume"></span><input type="range" id="s-volume" min="0" max="100" step="5"><b id="s-volume-text"></b></label></div>
   <div class="setting" id="set-background"><h4 data-t="bg"></h4><div class="choices" id="s-background"></div><p class="hint" data-t="bg_hint"></p></div>
   <div class="setting" id="set-forget"><h4 data-t="forget"></h4><p class="hint" data-t="forget_hint"></p><div><button type="button" id="forget" data-t="forget_btn"></button></div></div>
-  <p class="hint" id="version"></p>
+  <div class="setting"><p class="hint" id="version"></p><div class="update-line" id="set-update"><button type="button" id="check-update" data-t="upd_check"></button><span class="hint" id="update-state" role="status"></span></div></div>
 </dialog>
 <dialog id="fav" aria-labelledby="fav-title">
   <div class="dialog-head"><h3 id="fav-title"></h3><button type="button" data-dismiss data-t="close"></button></div>
@@ -186,6 +186,12 @@
 <dialog id="confirm-delete"><form method="dialog">
   <h3 data-t="d_title"></h3><p id="delete-text"></p>
   <div class="dialog-end"><button class="danger" type="button" id="delete-yes" data-t="delete"></button><button type="submit" data-t="d_keep"></button></div>
+</form></dialog>
+<dialog id="update" aria-labelledby="update-title"><form method="dialog">
+  <h3 id="update-title"></h3><p id="update-text"></p>
+  <progress id="update-progress" max="100" value="0" aria-labelledby="update-title" hidden></progress>
+  <p class="form-error" id="update-error" role="alert" hidden></p>
+  <div class="dialog-end"><button class="primary" type="button" id="update-yes" data-t="upd_now"></button><button type="submit" data-t="upd_later"></button></div>
 </form></dialog>
 <div id="toast" role="status" hidden></div>
 
@@ -209,6 +215,7 @@
 <script src="/static/js/favorites.js"></script>
 <script src="/static/js/window.js"></script>
 <script src="/static/js/settings.js"></script>
+<script src="/static/js/update.js"></script>
 <script src="/static/js/app.js"></script>
 </body>
 </html>
