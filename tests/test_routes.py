@@ -71,6 +71,38 @@ class Routes(AppTest):
         with mock.patch.object(kiwi, "cheapest", return_value=price and flight(price)):
             kiwi.Worker.check_route(db.next_route())
 
+    def test_hit_is_verified_once(self):
+        sid = self.create().get_json()["id"]
+        self.run_worker(sid, lambda p, o, dep, ret, ret_to=None: [flight(500, dep, ret)])
+        rid, asked = self.post(search=sid, target=400).get_json()["id"], []
+
+        class Window:
+            states = staticmethod(lambda group, number: {})
+            add = staticmethod(lambda key, dep, ret, url, save: asked.append((key, dep, url, save)))
+
+        def check(price, dep="2027-05-01"):
+            self.post("/%d/check" % rid)
+            with mock.patch.object(kiwi, "cheapest", return_value=flight(price, dep, "2027-05-21")):
+                kiwi.Worker.check_route(db.next_route())
+            server.verify_hits()
+        with mock.patch.object(server, "verifier", Window):
+            check(450)
+            self.assertEqual(asked, [])  # ešte nie je na hranici
+            check(390)
+            self.assertEqual((asked[0][:2], "/270501/270521/" in asked[0][2]), ((("route", 0, str(rid)), "2027-05-01"), True))
+            asked[0][3]([flight(350), flight(300, in_from="BKK")], False)
+            self.assertEqual((self.one()["sky"]["value"], self.one()["hit"]), (350, False))
+            server.verify_hits()
+            check(395)
+            self.assertEqual(len(asked), 1)  # nezlacnelo, druhýkrát sa okno neotvorí
+            check(380)
+            self.assertEqual(len(asked), 2)
+            self.assertEqual(self.post("/%d/verify" % rid).status_code, 200)
+            check(370, "2027-05-02")
+            self.assertIsNone(self.one()["sky"])  # cena z iných dní sa k novému termínu neukáže
+        self.assertEqual(self.post("/%d/verify" % rid).status_code, 400)  # bez okna appky sa overiť nedá
+        self.http.delete("/api/routes/%d" % rid)
+
     def test_limits(self):
         anywhere = self.create(dest=next(p for p in places.find("") if p["kiwi"] == "Europe"), nights=5).get_json()["id"]
         self.assertEqual(self.post(search=anywhere, target=50).status_code, 400)
