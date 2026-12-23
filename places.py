@@ -229,13 +229,14 @@ def find(query, origin=False, limit=8):
     q, typed = plain(query), " ".join(query.lower().split())
     if not q:  # prázdne pole „Kam“ ponúkne hľadanie bez cieľa
         return [] if origin else [dict(e.place, weak=True, child=False) for e in ENTRIES if e.place["type"] == "anywhere"]
+    entries = [e for e in ENTRIES if not (origin and e.place["type"] == "anywhere")]
     hits = []
-    for e in ENTRIES:
-        score = None if origin and e.place["type"] == "anywhere" else _match(e, q, typed)
+    for e in entries:
+        score = _match(e, q, typed)
         if score is not None:
             hits.append((score + e.size + HOME.get(e.country, 0) * (2.5 if origin else 1), score, e))
     if not hits and len(q) >= 4:  # preklep, napríklad „barcelna“
-        for e in ENTRIES:
+        for e in entries:
             ratio = max(SequenceMatcher(None, q, n).ratio() if abs(len(n) - len(q)) < 4 and n[0] == q[0] else 0 for n in e.main + e.alias)
             if ratio >= .75:
                 hits.append((ratio * 10 + e.size, 0, e))

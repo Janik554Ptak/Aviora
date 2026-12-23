@@ -203,7 +203,7 @@ class App(unittest.TestCase):
     def test_broken_requests_never_crash(self):
         big = 2 ** 70
         for path, data in (("searches", [1]), ("searches", "x"), ("searches", 5), ("calendar", []), ("calendar", dict(params(), **{"from": 5, "to": []})), ("settings", [1]), ("settings", {"volume": [1]}), ("settings", {"theme": {}}),
-                           ("searches", params(origin={"type": [], "kiwi": {}})), ("searches", params(days=["1"])), ("searches", params(days=5)), ("searches", params(kinds=[])), ("searches", params(cabin={})),
+                           ("searches", params(origin={"type": [], "kiwi": {}})), ("searches", params(days=["1"])), ("searches", params(days=5)), ("searches", params(kinds=["x"])), ("searches", params(cabin={})),
                            ("searches", params(date_to="9999-12-31")), ("searches", params(origin=places.find("")[0])), ("favorites", {"flight": "a"}), ("favorites", {"flight": [1]}), ("favorites", {"flight": big}), ("favorites", {"flight": True})):
             res = self.http.post("/api/" + path, json=data, headers=self.head)
             self.assertIn(res.status_code, (400, 404), (path, data))
