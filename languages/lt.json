@@ -267,13 +267,16 @@
   "no_times": "Šių skrydžių kelionės laikas nežinomas.",
 
   "k_low": "Mažiausia kaina",
-  "k_avg": "„Kiwi“ vidurkis",
   "k_checked": "Patikrintos datos",
   "k_diff": "„Skyscanner“ vidutiniškai {0} % pigesnis nei „Kiwi“",
   "k_diff_up": "„Skyscanner“ vidutiniškai {0} % brangesnis nei „Kiwi“",
   "k_nodiff": "Patikrink kelias datas ir pamatysi skirtumą",
-  "k_avg_sub": "iš kiekvienos išvykimo dienos mažiausių kainų",
 
+  "g_scatter": "Kaina ir kelionės trukmė",
+  "g_scatter_sub": "Ryškių taškų joks kitas skrydis nelenkia ir kaina, ir laiku. Spustelėkite tašką, kad atidarytumėte skrydį.",
+  "g_grid": "Kaina pagal išvykimą ir naktų skaičių",
+  "k_usual": "Įprasta kaina",
+  "k_usual_sub": "į šį intervalą patenka pusė išvykimo dienų",
   "g_line": "Mažiausia kaina pagal išvykimo dieną",
   "g_line_aria": "Mažiausia kaina pagal išvykimo dieną. Rodyklėmis keisk dienas, „Enter“ atidaro datą.",
   "g_cal": "Kainų kalendorius",
