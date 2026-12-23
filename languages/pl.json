@@ -388,6 +388,17 @@
   "e_kiwi_refused": "Kiwi odrzuciło żądanie.",
   "e_unexpected": "Nieoczekiwany błąd: {0}",
 
+  "upd_title": "Nowa wersja {0}",
+  "upd_text": "Masz wersję {0}. Twoje wyszukiwania, ulubione i ustawienia zostaną. Aplikacja zamknie się i sama otworzy ponownie.",
+  "upd_now": "Aktualizuj",
+  "upd_later": "Później",
+  "upd_check": "Sprawdź aktualizacje",
+  "upd_latest": "Masz najnowszą wersję.",
+  "upd_loading": "Pobieranie… {0}%",
+  "upd_installing": "Instalowanie, aplikacja za chwilę otworzy się ponownie.",
+  "e_update_check": "Nie udało się sprawdzić nowej wersji. Sprawdź internet i spróbuj ponownie.",
+  "e_update": "Aktualizacja się nie udała. Spróbuj ponownie.",
+
   "tray_open": "Otwórz Aviora",
   "tray_quit": "Zakończ śledzenie",
   "tray_tip": "Aviora śledzi twoje ulubione loty",
