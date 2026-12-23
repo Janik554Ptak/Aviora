@@ -111,10 +111,13 @@ def window(favorites):
 
 
 def tell_news(server, frame):
-    """Kým okno nie je vidieť, Windows oznámi dokončené hľadanie, trasu či let pod nastavenou cenou a pri zapnutom strážení aj každé zlacnenie."""
+    """Kým okno nie je vidieť, Windows oznámi dokončené hľadanie, trasu či let pod nastavenou cenou a pri zapnutom strážení aj každé zlacnenie.
+    Prihlásenému oznámi aj novú verziu."""
+    from account import account
     from currencies import rates
     from languages import texts
-    seen, states = server.noticed, db.statuses()
+    from updates import updates
+    seen, states, told = server.noticed, db.statuses(), None
     while True:
         try:
             now, before, states = server.settings(), states, db.statuses()
@@ -125,6 +128,10 @@ def tell_news(server, frame):
             found = system.news(server.watched(), seen, words, money, only_targets=now["background"] != "on")
             if found and frame.away():
                 frame.notify(*found, lambda: frame.show("oblubene"))
+            version = updates.check(often=True) if account.user() else None
+            if version and version != told and frame.away():  # otvorené okno ju ponúkne samo
+                told = version
+                frame.notify("Aviora", words["upd_title"].replace("{0}", version), frame.front)
             if not frame.away():
                 server.verify_hits()
         except Exception:  # nabudúce to skúsi znova
