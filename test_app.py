@@ -212,7 +212,7 @@ class App(unittest.TestCase):
         for path in ("/api/searches/%d" % big, "/api/flights/%d/history" % big, "/../database/db.py", "/static/../database/db.py"):
             self.assertEqual(self.http.get(path).status_code, 404, path)
         self.assertEqual(self.http.post("/api/searches", data=b"x" * 70000, headers=dict(self.head, **{"Content-Type": "application/json"})).status_code, 413)
-        self.assertEqual(self.http.get("/static/app.js").headers["Content-Type"].split(";")[0], "text/javascript")
+        self.assertEqual(self.http.get("/static/js/app.js").headers["Content-Type"].split(";")[0], "text/javascript")
 
     def run_worker(self, search_id, side_effect):
         with mock.patch.object(kiwi, "search", side_effect=side_effect), mock.patch.object(kiwi.time, "sleep"):
