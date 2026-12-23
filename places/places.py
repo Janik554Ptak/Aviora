@@ -11,7 +11,7 @@ import re
 import unicodedata
 from difflib import SequenceMatcher
 
-from country_names import COUNTRIES, COUNTRIES_EN
+from places.country_names import COUNTRIES, COUNTRIES_EN
 
 # Skyscanner kód mesta je overený otvorením stránky. None = použije sa letisko konkrétneho letu.
 METROS = [
