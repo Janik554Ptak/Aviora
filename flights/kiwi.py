@@ -408,7 +408,10 @@ class Worker(threading.Thread):
     def process(self, search_id):
         if not db.set_status(search_id, "running", only_from=("queued",)):
             return
-        params = db.get_search(search_id)["params"]
+        found = db.get_search(search_id)
+        if found is None:  # medzitým sa prihlásil niekto iný
+            return db.set_status(search_id, "queued")
+        params = found["params"]
         db.skip_past(search_id)
         direct = DirectDays(params)
         failed_in_row, last, width, count, started, running = 0, None, AT_ONCE, 0, time.time(), {}
