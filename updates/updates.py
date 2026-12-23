@@ -23,8 +23,9 @@ NEWS = "https://raw.githubusercontent.com/Janik554Ptak/Aviora/v%s/docs/changelog
 NAME = "Aviora-Setup.exe"
 BIGGEST = 200_000_000
 FRESH = timedelta(hours=6)     # po takom čase sa opýta znova
+SOON = timedelta(minutes=5)    # za prihláseného človeka častejšie, GitHub dovolí 60 otázok za hodinu
 AGAIN = timedelta(minutes=30)  # po neúspechu to skúsi skôr
-_lock, _next, _found = threading.Lock(), datetime.min, None
+_lock, _next, _soon, _found = threading.Lock(), datetime.min, datetime.min, None
 _job = {"status": "", "percent": 0}  # loading (sťahuje sa), installing (beží inštalačka), error
 
 
@@ -80,19 +81,21 @@ def whats_new():
     return _found["news"] if _found else []
 
 
-def check(now=False):
-    """Číslo novej verzie alebo None. now=True sa opýta hneď a pri neúspechu vyvolá chybu."""
-    global _next, _found
+def check(now=False, often=False):
+    """Číslo novej verzie alebo None. now=True sa opýta hneď a pri neúspechu vyvolá chybu, often=True sa pýta každých päť minút."""
+    global _next, _soon, _found
     if not able():
         return None
     with _lock:
-        if now or datetime.now() >= _next:
+        if now or datetime.now() >= (_soon if often else _next):
             try:
-                _found = read(_ask())
-                _next = datetime.now() + FRESH
+                found = read(_ask())
+                if not _found or _found["version"] != found["version"]:  # inak ostanú aj stiahnuté novinky
+                    _found = found
+                _next, _soon = datetime.now() + FRESH, datetime.now() + SOON
             except (OSError, ValueError) as e:
                 logging.warning("Nová verzia sa nedala zistiť: %s", e)
-                _next = datetime.now() + AGAIN
+                _next = _soon = datetime.now() + AGAIN
                 if now:
                     raise
         return _found["version"] if _found and number(_found["version"]) > number(VERSION) else None
