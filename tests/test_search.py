@@ -131,13 +131,57 @@ class Search(AppTest):
         jobs = [(day(i), day(i + 5), None, "VIE", 0) for i in range(-3, 3)]
         sid = db.create_search("x", params(nights=5, date_from=day(-3), date_to=day(7)), jobs)
         data = self.run_worker(sid, lambda p, o, dep, ret, ret_to=None: [flight(100, dep, ret)])
-        self.assertEqual((data["status"], data["done"], [f["dep"] for f in data["flights"]]), ("done", 6, [day(1), day(2)]))
+        self.assertEqual((data["status"], data["done"], sorted(f["dep"] for f in data["flights"])), ("done", 6, [day(1), day(2)]))
         self.http.post("/api/searches/%d/refresh" % sid, headers=self.head)
         self.assertEqual([j["dep"] for j in db.next_jobs(sid, 10)], [day(1), day(2)])
         old = db.create_search("x", params(nights=5, date_from=day(-9), date_to=day(2)), jobs[:1])
         self.assertEqual(self.http.post("/api/searches/%d/refresh" % old, headers=self.head).get_json()["error"], "all_past")
         self.assertTrue(self.http.get("/api/searches/%d" % old).get_json()["past"])
         for x in (sid, old):
+            self.http.delete("/api/searches/%d" % x, headers=self.head)
+
+    def test_first_estimate_sets_the_order(self):
+        first = date.today() + timedelta(30)
+        day = lambda i: (first + timedelta(i)).isoformat()
+        sid = self.create(nights=5, date_from=day(0), date_to=day(19)).get_json()["id"]  # 15 dní odletu
+        asked = []
+
+        def answer(p, o, dep, ret, ret_to=None):
+            asked.append(dep)
+            if len(asked) == 1:  # odhad je vidno hneď
+                self.assertEqual({(f["dep"], f["price"], f["rough"]) for f in db.get_flights(sid)}, {(day(9), 50, 1), (day(3), 70, 1)})
+            return [flight(60, dep, ret)] if dep != day(5) else []
+        with mock.patch.object(kiwi, "AT_ONCE", 1):  # po jednej, aby bolo poradie isté
+            data = self.run_worker(sid, answer, [flight(70, day(3), day(8)), flight(50, day(9), day(14)), flight(40, day(18), day(23))])  # posledný sa už nezmestí
+        self.assertEqual((asked[:2], asked[-1], asked.count(day(5))), ([day(9), day(3)], day(5), 2))  # od najlacnejších, prázdny deň sa overí na konci
+        self.assertEqual((data["status"], data["done"], {f["price"] for f in data["flights"]}, {f["rough"] for f in data["flights"]}), ("done", 15, {60}, {0}))
+        self.assertEqual([d["dep"] for d in data["days"] if d["status"] == "empty"], [day(5)])
+        self.http.delete("/api/searches/%d" % sid, headers=self.head)
+
+    def test_route_without_flights_is_not_checked_day_by_day(self):
+        sid = self.create().get_json()["id"]
+        asked = []
+        data = self.run_worker(sid, lambda p, o, dep, ret, ret_to=None: asked.append(dep) or [])
+        self.assertEqual((data["status"], data["flights"], {d["status"] for d in data["days"]}), ("done", [], {"empty"}))
+        self.assertLessEqual(len(asked), 6 + kiwi.AT_ONCE)
+        self.http.delete("/api/searches/%d" % sid, headers=self.head)
+
+    def test_recent_prices_are_reused(self):
+        day = lambda i: (date.today() + timedelta(30 + i)).isoformat()
+        old = self.create(date_from=day(0), date_to=day(25)).get_json()["id"]
+        self.run_worker(old, lambda p, o, dep, ret, ret_to=None: [flight(100, dep, ret)])
+        with mock.patch.object(server, "REUSE_HOURS", 24):
+            asked = []
+            sid = self.create(date_from=day(2), date_to=day(28)).get_json()["id"]
+            data = self.run_worker(sid, lambda p, o, dep, ret, ret_to=None: asked.append(dep) or [flight(90, dep, ret)])
+            self.assertEqual((sorted(asked), data["status"], sorted(f["price"] for f in data["flights"])), ([day(6), day(7), day(8)], "done", [90] * 3 + [100] * 4))
+            old_flight = next(f["id"] for f in data["flights"] if f["price"] == 100)
+            self.assertEqual([h["price"] for h in self.http.get("/api/flights/%d/history" % old_flight).get_json()], [100])
+            two = self.create(date_from=day(0), date_to=day(25), adults=2).get_json()["id"]  # iný počet ľudí má iné ceny
+            self.assertEqual(self.http.get("/api/searches/%d" % two).get_json()["done"], 0)
+            self.http.post("/api/searches/%d/refresh" % sid, headers=self.head)
+            self.assertEqual(self.http.get("/api/searches/%d" % sid).get_json()["done"], 0)  # obnova načíta všetko
+        for x in (old, sid, two):
             self.http.delete("/api/searches/%d" % x, headers=self.head)
 
     def test_interrupted_search_continues(self):
