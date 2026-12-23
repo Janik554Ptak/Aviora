@@ -78,7 +78,7 @@ async function refresh() {
     const isNew = !state.data;
     state.data = data;
     if (isNew) fillForm(data.params);
-    const signature = JSON.stringify([data.status, data.done, data.verify, data.more, data.flights.map(f => f.id).join()]);
+    const signature = JSON.stringify([data.status, data.status === 'queued' && (runningNow() || {}).id, data.done, data.verify, data.more, data.flights.map(f => f.id).join()]);
     if (signature !== state.signature) { state.signature = signature; render(); }
     const busy = ['queued', 'running'].includes(data.status) || Object.values(data.verify).some(v => v.state === 'queued' || v.state === 'running');
     again = busy ? 1200 : 0;
@@ -99,7 +99,7 @@ function render() {
   $('r-title').textContent = `${originText(p)} – ${p.dest.label}`;
   $('r-sub').textContent = [tripText(p), periodText(p), p.days.length ? t('only_days', daysList(p.days)) : null, peopleText(p), t(p.cabin), t('kinds_' + p.kinds), p.max_stops ? t('max_stops', p.max_stops) : null, p.bags.length ? `${t('bags')}: ${lower(BAGS().filter(([k]) => p.bags.includes(k)).map(b => b[1]).join(', '))}` : null].filter(Boolean).join(' · ');
 
-  const act = (path, text) => el('button', { type: 'button', onclick: async () => { await api(`/searches/${d.id}/${path}`, { method: 'POST' }).catch(e => toast(e.message)); await watchSearches(); refresh(); } }, text);
+  const act = (path, text) => el('button', { type: 'button', onclick: () => searchAction(d.id, path) }, text);
   $('r-actions').replaceChildren(...[
     el('button', { type: 'button', id: 'edit-search', 'aria-expanded': String(document.body.classList.contains('editing')), onclick: toggleEdit }, t('edit')),
     busy ? act('stop', t('stop_btn')) : null,
@@ -112,7 +112,10 @@ function render() {
     const share = d.done / d.total;
     if (!$('r-fly').children.length) $('r-fly').replaceChildren(...flyScene(placeCode(p.origin), placeCode(p.dest), share));
     $('r-fly').querySelector('i').style.width = $('r-fly').querySelector('.plane').style.left = 100 * share + '%';
-    $('r-progress').querySelector('p').textContent = d.status === 'queued' ? t('waiting_other') : isPlaces() ? t('progress_places', d.done, d.total, duration(d.left)) : d.rough_left ? t('progress_rough', duration(d.rough_left_s), duration(d.left))
+    const other = d.status === 'queued' && runningNow();
+    $('go-first').hidden = d.status !== 'queued';
+    if (other) $('r-progress').querySelector('p').replaceChildren(t('s_queued') + ' · ', el('button', { type: 'button', class: 'link', onclick: () => { location.hash = other.id; } }, t('q_now', `${fullName(other.params)} (${searchDates(other.params)})`)));
+    else $('r-progress').querySelector('p').textContent = d.status === 'queued' ? t('waiting_other') : isPlaces() ? t('progress_places', d.done, d.total, duration(d.left)) : d.rough_left ? t('progress_rough', duration(d.rough_left_s), duration(d.left))
       : p.jobs > d.days.length && !p.exact ? t('progress_exact', d.done, d.total, duration(d.left)) : t('progress', d.done, d.total, duration(d.left));
   } else $('r-fly').replaceChildren();
   const notice = d.past ? t('past_trip') : d.status === 'error' ? `${errorText(d.error)} ${t('try_later')}` : !busy && d.failed ? t('failed_dates', d.failed) : '';
