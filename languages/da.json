@@ -113,7 +113,7 @@
   "when_exact": "Præcise datoer",
   "exact_hint": "Klik på afrejsedagen og derefter på hjemrejsedagen.",
   "cal_back": "Anslået pris for hele rejsen ved hjemrejse den dag, afrejse {0}.",
-  "note_bags": "Priserne er med bagage. Skyscanner viser dem uden, så de kan ikke kontrolleres her.",
+  "note_bags": "Priserne er med bagage. Skyscanner kontrolleres med den samme bagage.",
   "near_dates": "Priser på dagene omkring",
   "near_dates_sub": "Kolonner er afrejsedage, rækker er hjemrejsedage. Klik på en pris for at finde alle fly på de dage.",
   "load_more": "Hent flere fly",
