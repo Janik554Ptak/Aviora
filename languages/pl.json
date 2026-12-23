@@ -399,6 +399,13 @@
   "e_update_check": "Nie udało się sprawdzić nowej wersji. Sprawdź internet i spróbuj ponownie.",
   "e_update": "Aktualizacja się nie udała. Spróbuj ponownie.",
 
+  "near": "Lotniska w twojej okolicy",
+  "near_hint": "Aviora proponuje je na podstawie przybliżonego miejsca twojego połączenia z internetem. Nie ustala dokładnej lokalizacji. Miejsce szacuje usługa GeoJS i jest zapisywane tylko na tym komputerze.",
+  "near_note": "Odległości są liczone w przybliżeniu od ciebie.",
+
+  "back_search": "Wróć do wyszukiwania",
+  "show_results": "Pokaż wyniki",
+
   "tray_open": "Otwórz Aviora",
   "tray_quit": "Zakończ śledzenie",
   "tray_tip": "Aviora śledzi twoje ulubione loty",
