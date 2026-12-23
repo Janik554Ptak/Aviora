@@ -162,7 +162,7 @@ function renderFavorite() {
       el('p', { class: 'hint' }, [oneName(f.airlines), bagText(f)].filter(Boolean).join(' · '))),
     el('div', { class: 'links' },
       v.past ? null : el('button', { type: 'button', class: 'primary', disabled: busy, onclick: () => checkFavorite(v.id) }, t('check_now')),
-      v.past || p.bags.length ? null : el('button', { type: 'button', disabled: busy, onclick: () => verifyFavorite(v.id) }, t('verify_sky')),
+      v.past ? null : el('button', { type: 'button', disabled: busy, onclick: () => verifyFavorite(v.id) }, t('verify_sky')),
       el('a', { class: 'button', href: `/api/favorites/${v.id}/skyscanner`, target: '_blank', rel: 'noopener' }, t('open_sky')),
       kiwiUrl ? el('a', { class: 'button', href: kiwiUrl, target: '_blank', rel: 'noopener' }, t('open_kiwi')) : null),
     el('h4', {}, t('past_prices')), v.prices.filter(x => x.source === 'kiwi').length > 2 ? chart : null, el('div', { class: 'fav-scroll' }, table),
