@@ -130,7 +130,7 @@ def _search_row(row):
 
 
 COUNTS = """(SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id) AS total,
-            (SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id AND j.status != 'pending') AS done,
+            (SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id AND j.status NOT IN ('pending', 'again')) AS done,
             (SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id AND j.status = 'error') AS failed,
             (SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id AND j.rough AND j.status = 'pending') AS rough_left"""
 
@@ -156,7 +156,7 @@ def get_search(search_id):
         # Termín je chybný alebo prázdny, až keď je taká každá jeho požiadavka.
         out["days"] = [dict(r) for r in con.execute("""
             SELECT dep, MIN(ret) AS ret, MAX(fetched_at) AS fetched_at,
-                   CASE WHEN SUM(status = 'ok') THEN 'ok' WHEN SUM(status = 'pending') THEN 'pending' WHEN SUM(status = 'empty') THEN 'empty' WHEN SUM(status = 'past') THEN 'past' ELSE 'error' END AS status
+                   CASE WHEN SUM(status = 'ok') THEN 'ok' WHEN SUM(status IN ('pending', 'again')) THEN 'pending' WHEN SUM(status = 'empty') THEN 'empty' WHEN SUM(status = 'past') THEN 'past' ELSE 'error' END AS status
             FROM jobs WHERE search_id = ? GROUP BY dep ORDER BY dep""", (search_id,))]
     return out
 
@@ -197,15 +197,47 @@ def get_status(search_id):
 
 
 def next_jobs(search_id, count):
-    """Najprv rýchly prechod, potom presné ceny od najsľubnejších termínov. Tieto dve časti sa nemiešajú."""
+    """Najprv rýchly prechod, potom presné ceny od najsľubnejších termínov a nakoniec overenie prázdnych (again). Časti sa nemiešajú."""
     with connect() as con:
         rows = con.execute("""
             SELECT j.* FROM jobs j
             LEFT JOIN (SELECT dep, MIN(price) AS low FROM flights WHERE search_id = :id AND source = 'kiwi' GROUP BY dep) f ON f.dep = j.dep
-            WHERE j.search_id = :id AND j.status = 'pending'
-            ORDER BY j.rough DESC, CASE WHEN EXISTS (SELECT 1 FROM jobs r WHERE r.search_id = :id AND r.rough) AND NOT j.rough THEN COALESCE(f.low, 1e9) END, j.dep, j.ret, j.rowid
+            WHERE j.search_id = :id AND j.status IN ('pending', 'again')
+            ORDER BY j.status = 'again', j.rough DESC, CASE WHEN NOT j.rough THEN COALESCE(f.low, 1e9) END, j.dep, j.ret, j.rowid
             LIMIT :count""", {"id": search_id, "count": count}).fetchall()
-    return [dict(r) for r in rows if r["rough"] == rows[0]["rough"]]
+    part = lambda r: (r["rough"], r["status"] == "again")
+    return [dict(r) for r in rows if part(r) == part(rows[0])]
+
+
+def days_without_price(search_id):
+    """Dni odletu, ktoré ešte čakajú na presnú cenu a nemajú ani odhad."""
+    with connect() as con:
+        return [r["dep"] for r in con.execute("""SELECT DISTINCT dep FROM jobs WHERE search_id = :id AND NOT rough AND status = 'pending'
+                                                 AND dep NOT IN (SELECT dep FROM flights WHERE search_id = :id AND source = 'kiwi') ORDER BY dep""", {"id": search_id})]
+
+
+def give_up(search_id, origin):
+    """Keď sa na trase nenašlo vôbec nič, ostatné prázdne termíny netreba overovať po jednom."""
+    with connect(write=True) as con:
+        con.execute("""UPDATE jobs SET status = 'empty' WHERE search_id = :id AND origin = :origin AND status = 'again'
+                       AND NOT EXISTS (SELECT 1 FROM flights WHERE search_id = :id AND origin = :origin AND source = 'kiwi')""", {"id": search_id, "origin": origin})
+
+
+def reuse(search_id, older, newer_than):
+    """Termíny, ktoré nedávno načítalo hľadanie s rovnakým zadaním, sa prevezmú aj s vývojom ceny. older: najnovšie prvé."""
+    cols = ", ".join(("dep", "ret", "origin", "source", "manual", "partial", "rough", "fetched_at", "price") + FLIGHT_COLS)
+    with connect(write=True) as con:
+        for old in older:
+            found = con.execute("""SELECT n.dep, n.ret, n.origin, o.status, o.fetched_at FROM jobs n JOIN jobs o USING (dep, ret, origin)
+                                   WHERE n.search_id = ? AND n.status = 'pending' AND NOT n.rough AND o.search_id = ? AND NOT o.rough
+                                   AND o.status IN ('ok', 'empty') AND o.fetched_at > ?""", (search_id, old, newer_than)).fetchall()
+            same = "WHERE search_id = ? AND dep = ? AND ret = ? AND origin = ?"
+            days = [(search_id, old, j["dep"], j["ret"], j["origin"]) for j in found]
+            con.executemany("INSERT INTO flights (search_id, %s) SELECT ?, %s FROM flights %s AND source = 'kiwi' AND NOT rough" % (cols, cols, same), days)
+            con.executemany("INSERT INTO price_history (search_id, dep, ret, origin, source, price, at) SELECT ?, dep, ret, origin, source, price, at FROM price_history %s AND source = 'kiwi'" % same, days)
+            con.executemany("UPDATE jobs SET status = ?, fetched_at = ? %s AND NOT rough" % same, [(j["status"], j["fetched_at"], search_id, j["dep"], j["ret"], j["origin"]) for j in found])
+        con.execute("""UPDATE jobs SET status = 'ok' WHERE search_id = :id AND rough = 1
+                       AND dep NOT IN (SELECT dep FROM jobs WHERE search_id = :id AND NOT rough AND status = 'pending')""", {"id": search_id})
 
 
 def skip_past(search_id):
@@ -274,6 +306,13 @@ def save_rough(search_id, dep, flights):
             _insert_flights(con, search_id, "kiwi", [dict(f, dep=dep) for f in flights], rough=True)
 
 
+def save_preview(search_id, flights):
+    """Prvý odhad iba pre dni, ktoré ešte žiadnu cenu nemajú."""
+    days = set(days_without_price(search_id))
+    with connect(write=True) as con:
+        _insert_flights(con, search_id, "kiwi", [f for f in flights if f["dep"] in days], rough=True)
+
+
 def save_places(search_id, airports, flights):
     """Lety z hľadania „Kamkoľvek“: nahradia skoršie lety na tie isté letiská."""
     airports = sorted(set(airports) | {f["out_to"] for f in flights})
@@ -292,8 +331,8 @@ def price_pairs():
     """Najnižšia cena Kiwi a Skyscannera pre tie isté dni a rovnaký druh letu, z nich sa počíta zvyčajný rozdiel."""
     with connect() as con:
         return con.execute("""
-            SELECT s.low AS sky, k.low AS kiwi FROM
-              (SELECT search_id, dep, ret, origin, {via} AS via, MIN(price) AS low FROM flights WHERE source = 'skyscanner' AND NOT manual GROUP BY 1, 2, 3, 4, 5) s JOIN
+            SELECT s.low AS sky, k.low AS kiwi, s.airlines FROM
+              (SELECT search_id, dep, ret, origin, {via} AS via, MIN(price) AS low, airlines FROM flights WHERE source = 'skyscanner' AND NOT manual GROUP BY 1, 2, 3, 4, 5) s JOIN
               (SELECT search_id, dep, ret, origin, {via} AS via, MIN(price) AS low FROM flights WHERE source = 'kiwi'
                  AND (out_to = in_from OR out_to IS NULL) GROUP BY 1, 2, 3, 4, 5) k USING (search_id, dep, ret, origin, via)""".replace("{via}", VIA)).fetchall()
 
