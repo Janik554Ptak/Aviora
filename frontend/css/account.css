@@ -2,14 +2,28 @@
 #gate { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: 56px; align-items: start; max-width: 1040px; margin-inline: auto; padding: 48px 24px; }
 .gate-text { padding-top: 26px; }
 .gate-text h1 { font-size: clamp(26px, 1.6vw + 18px, 42px); font-weight: 600; line-height: 1.2; text-wrap: balance; }
-.gate-text p { color: var(--top-ink-2); font-size: 17px; margin-top: 12px; max-width: 46ch; }
+.gate-text .slogan { width: fit-content; margin-top: 8px; font-size: clamp(20px, 1vw + 14px, 28px); font-weight: 600; color: var(--accent); }
+.sky { display: block; width: 100%; height: auto; margin-top: 26px; border-radius: 22px; box-shadow: var(--shadow); }
+.sky-1 { stop-color: light-dark(#2563EB, #0F1D36); } .sky-2 { stop-color: light-dark(#38BDF8, #1D4ED8); } .sky-3 { stop-color: light-dark(#FFD9A8, #7C5CC4); }
+.glow-1 { stop-color: light-dark(rgb(255 241 207 / .85), rgb(255 241 207 / .3)); } .glow-2 { stop-color: rgb(255 241 207 / 0); }
+.sun { fill: light-dark(#FFF4DA, #F8E7C0); }
+.cloud { fill: #FFFFFF; opacity: .62; animation: drift 13s ease-in-out infinite alternate; }
+.cloud.slow { opacity: .8; animation-duration: 19s; }
+.hill { fill: light-dark(#1D55D3, #0B1220); opacity: .55; } .hill.far { fill: light-dark(#6FA8F5, #172B4D); opacity: .6; }
+.way { fill: none; stroke: #FFFFFF; stroke-opacity: .55; stroke-width: 2; stroke-dasharray: 2 9; stroke-linecap: round; }
+.trail { fill: none; stroke: #FFFFFF; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 40; animation: trail 8s ease-in-out infinite; }
+.pin { fill: #FFFFFF; stroke: var(--electric); stroke-width: 3; }
+.flying { fill: #FFFFFF; offset-path: path("M56 236C130 84 300 50 462 120"); offset-rotate: auto; offset-distance: 60%; animation: flight 8s ease-in-out infinite; }
+@keyframes flight { 0% { offset-distance: 0%; opacity: 0; } 6% { opacity: 1; } 82% { offset-distance: 100%; opacity: 1; } 92%, 100% { offset-distance: 100%; opacity: 0; } }
+@keyframes trail { 0% { stroke-dashoffset: 100; opacity: 0; } 6% { opacity: 1; } 82% { stroke-dashoffset: 0; opacity: 1; } 92%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes drift { from { transform: translateX(-16px); } to { transform: translateX(30px); } }
 .gate-card { padding: 26px; }
 #gate-form { display: grid; gap: 16px; }
 #gate-form .choices { justify-self: start; }
 .field small { font-weight: 400; }
 .field .tick { font-weight: 400; }
 .field .tick input { width: auto; padding: 0; }
-#gate .field input:not([type=checkbox]), #part-account .field input:not([type=checkbox]) { width: 100%; padding: 9px 12px; border: 1px solid var(--field); border-radius: 8px; background: var(--surface); font-weight: 400; font-size: 15px; }
+#gate .field input:not([type=checkbox]), #part-account .field input:not([type=checkbox]), .field select { width: 100%; padding: 9px 12px; border: 1px solid var(--field); border-radius: 8px; background: var(--surface); font-weight: 400; font-size: 15px; }
 .field-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .google { font-weight: 600; }
 .or { text-align: center; color: var(--ink-2); font-size: 14px; }
@@ -17,9 +31,14 @@
 .gate-more:empty { display: none; }
 .gate-skip { display: grid; justify-items: start; border-top: 1px solid var(--line); padding-top: 12px; }
 #gate .add-place, #part-account .add-place { width: 100%; max-width: none; }
-body[data-gate] .hero, body[data-gate] main, body[data-gate] #last, body[data-gate] #compare-bar, body[data-gate] .queue, body[data-gate] #open-favorites, body[data-gate] #open-account { display: none; }
+body[data-gate] .hero, body[data-gate] main, body[data-gate] #last, body[data-gate] #compare-bar, body[data-gate] .menu { display: none; }
+.field-pair .field { align-content: start; min-width: 0; }
+#terms { width: min(680px, calc(100vw - 24px)); }
+.terms { display: grid; gap: 8px; margin-top: 14px; max-height: min(64vh, 620px); overflow-y: auto; padding-right: 8px; }
+.terms h4 { margin-top: 12px; font-size: 16px; }
+.terms li { margin-left: 20px; }
 #part-account form.setting { align-content: start; }
 #part-account { max-height: 66vh; overflow-y: auto; padding-right: 6px; }
 .account-back { display: grid; place-content: center; gap: 10px; text-align: center; padding: 24px; }
-@media (max-width: 820px) { #gate { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-block: 24px; } }
+@media (max-width: 820px) { .gate-text { padding-top: 0; } .sky { height: 170px; margin-top: 16px; } #gate { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-block: 24px; } }
 @media (max-width: 480px) { .field-pair { grid-template-columns: 1fr; } .gate-card { padding: 18px; } }
