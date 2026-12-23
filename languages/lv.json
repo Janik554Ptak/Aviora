@@ -406,6 +406,12 @@
   "back_search": "Atpakaļ uz meklēšanu",
   "show_results": "Rādīt rezultātus",
 
+  "tray_keep": "Atstāt darboties pie pulksteņa",
+  "tray_keep_hint": "Aizvēršanas poga tikai paslēpj logu, un meklēšana turpinās. Noklikšķini uz ikonas pie pulksteņa, lai atgrieztos tur, kur beidzi. Lai izietu pavisam, noklikšķini uz tās ar labo pogu.",
+  "tray_still": "Aviora joprojām darbojas",
+  "tray_still_text": "Noklikšķini uz šīs ikonas, lai atgrieztos. Labā poga – iziet.",
+  "tray_exit": "Iziet no Aviora",
+  "news": "Kas jauns",
   "tray_open": "Atvērt Aviora",
   "tray_quit": "Beigt uzraudzību",
   "tray_tip": "Aviora uzrauga tavus izlases lidojumus",
