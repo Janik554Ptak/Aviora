@@ -388,6 +388,17 @@
   "e_kiwi_refused": "Kiwi je zavrnil zahtevo.",
   "e_unexpected": "Nepričakovana napaka: {0}",
 
+  "upd_title": "Nova različica {0}",
+  "upd_text": "Imaš različico {0}. Tvoja iskanja, priljubljeni in nastavitve ostanejo. Aplikacija se zapre in sama znova odpre.",
+  "upd_now": "Posodobi",
+  "upd_later": "Pozneje",
+  "upd_check": "Preveri posodobitve",
+  "upd_latest": "Imaš najnovejšo različico.",
+  "upd_loading": "Prenašanje … {0} %",
+  "upd_installing": "Nameščanje, aplikacija se bo kmalu znova odprla.",
+  "e_update_check": "Nove različice ni bilo mogoče preveriti. Preveri internet in poskusi znova.",
+  "e_update": "Posodobitev ni uspela. Poskusi znova.",
+
   "tray_open": "Odpri Aviora",
   "tray_quit": "Ustavi spremljanje",
   "tray_tip": "Aviora spremlja tvoje priljubljene lete",
