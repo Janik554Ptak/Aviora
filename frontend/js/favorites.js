@@ -84,7 +84,7 @@ function renderFavorites() {
   $('fav-list').replaceChildren(...(favorites.length ? [...favorites].sort((a, b) => a.past - b.past).map(favoriteCard) : [el('p', { class: 'hint' }, t('fav_empty'))]));
   $('check-all').hidden = !favorites.some(v => !v.past);
   $('check-all').disabled = favorites.some(v => v.status === 'queued' || v.status === 'running');
-  const top = favorites.filter(v => !v.past).sort((a, b) => change1(a) - change1(b)).slice(0, 3);
+  const top = favorites.filter(v => !v.past).sort((a, b) => change1(a) - change1(b)).slice(0, 5);
   $('home-favorites').hidden = !top.length;
   $('home-fav-list').replaceChildren(...top.map(favoriteCard));
   if (openFavorite != null) renderFavorite();
