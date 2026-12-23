@@ -113,7 +113,7 @@
   "when_exact": "Eksaktong petsa",
   "exact_hint": "I-click ang araw ng alis at pagkatapos ang araw ng balik.",
   "cal_back": "Tinatayang presyo ng buong biyahe kung babalik sa araw na iyon, alis {0}.",
-  "note_bags": "Kasama sa presyo ang bagahe. Ipinapakita ito ng Skyscanner nang walang bagahe, kaya hindi ito mabe-verify dito.",
+  "note_bags": "Kasama sa presyo ang bagahe. Sinusuri ang Skyscanner nang may parehong bagahe.",
   "near_dates": "Presyo ng mga kalapit na araw",
   "near_dates_sub": "Ang mga column ay araw ng alis at ang mga row ay araw ng balik. I-click ang presyo para hanapin ang lahat ng flight sa mga araw na iyon.",
   "load_more": "Mag-load pa ng mga flight",
