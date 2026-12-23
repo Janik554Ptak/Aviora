@@ -31,6 +31,15 @@ class News(unittest.TestCase):
             form.WindowState, frame.hidden = 0, True
             self.assertTrue(frame.away())
 
+    def test_page_starts_again_after_hiding(self):
+        """Nedokončená registrácia: skryté okno sa vráti na prihlásenie. Inak stránka ostane, ako bola."""
+        for unfinished in (False, True):
+            frame = Frame()
+            frame.on_hide = lambda: unfinished
+            with self.subTest(unfinished), mock.patch.object(frame, "_run") as run:
+                frame._after_hide()
+                self.assertEqual([c.args for c in run.call_args_list], [("freshPage()",)] * unfinished)
+
     def test_background_news(self):
         fav = lambda now, old, at="2", **k: dict({"id": 1, "past": False, "status": "idle", "checked_at": at, "target": None, "dep": "2027-05-12", "params": {"dest": {"label": "Neapol"}},
                                                   "current": {"value": now}, "previous": {"value": old}}, **k)
