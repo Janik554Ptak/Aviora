@@ -19,7 +19,7 @@ from flights import dayprices
 from flights import kiwi
 from places import places
 from flights import skyscanner
-from version import VERSION
+from app.version import VERSION
 
 MAX_ID = 2147483647
 MAX_JOBS = 800    # požiadaviek na Kiwi v jednom hľadaní, asi pol hodiny

@@ -8,7 +8,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
-from version import VERSION  # noqa: E402
+from app.version import VERSION  # noqa: E402
 
 iscc, work, output = (os.path.abspath(p) for p in sys.argv[1:4])
 
