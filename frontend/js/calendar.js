@@ -4,6 +4,7 @@ const shiftMonth = (m, n) => iso(new Date(+m.slice(0, 4), +m.slice(5) - 1 + n, 1
 const thisMonth = () => iso(new Date()).slice(0, 7);
 
 function pickMonth(m) {
+  if (form.exact) { form.month = m > shiftMonth(thisMonth(), 11) ? shiftMonth(m, -1) : m; renderForm(); return; }
   // Ďalší mesiac obdobie predĺži, opätovné kliknutie ho začne odznova.
   let from = m, to = m;
   if (form.from && form.to) {
@@ -17,7 +18,8 @@ function pickMonth(m) {
   renderForm();
 }
 function pickDay(day) {
-  if (!form.from || form.to) { form.from = day; form.to = null; }
+  if (form.exact && form.oneway) form.from = form.to = day;
+  else if (!form.from || form.to || form.exact && day <= form.from) { form.from = day; form.to = null; }
   else if (day < form.from) form.from = day;
   else form.to = day;
   renderForm();
@@ -37,17 +39,21 @@ function monthGrid(m) {
 
 /* ---------- farby dní podľa ceny ---------- */
 const dayPrices = { key: '', days: {}, left: 0, error: null };
-const tripBody = () => ({ origin: form.origin, dest: form.dest, nearby: form.nearby, oneway: form.oneway, days: form.days, nights: form.nights || null, nights_to: form.nights_to, adults: form.adults, children: form.children,
+const tripBody = () => ({ origin: form.origin, dest: form.dest, nearby: form.nearby, oneway: form.oneway, days: form.exact ? [] : form.days, exact: form.exact, nights: form.nights || (form.exact ? STAYS[1] : null), nights_to: form.exact ? null : form.nights_to,
+  flex: form.exact ? 0 : form.flex, bags: form.bags, adults: form.adults, children: form.children,
   infants: form.infants, child_ages: form.child_ages, cabin: form.cabin, kinds: kindsOf(form), max_stops: form.via ? form.max_stops : 0, self_transfer: form.self_transfer });
+
+/* Pri presných dátumoch sa po výbere odletu ukazujú ceny podľa dňa návratu. */
+const backFrom = () => form.exact && !form.oneway && form.from || null;
 
 /* Kým je kalendár otvorený, pýta sa na ceny dvoch zobrazených mesiacov. */
 async function askPrices() {
   clearTimeout(askPrices.timer);
   const mine = askPrices.seq = (askPrices.seq || 0) + 1;
   if ($('when-pop').hidden) return;
-  const body = tripBody(), key = JSON.stringify({ ...body, origin: form.origin && form.origin.kiwi, dest: form.dest && form.dest.kiwi });
+  const body = { ...tripBody(), back: backFrom() }, key = JSON.stringify({ ...body, origin: form.origin && form.origin.kiwi, dest: form.dest && form.dest.kiwi });
   if (key !== dayPrices.key) Object.assign(dayPrices, { key, days: {}, left: 0, error: null });
-  if (form.origin && form.dest && (form.nights || form.oneway)) {
+  if (form.origin && form.dest && (body.nights || form.oneway)) {
     try {
       const got = await api('/calendar', { method: 'POST', body: { ...body, from: form.month + '-01', to: monthEnd(shiftMonth(form.month, 1)) } });
       if (mine !== askPrices.seq) return;
@@ -80,13 +86,13 @@ function paintPrices() {
     const guess = !day && !button.disabled && dayPrices.left && limits ? guessPrice(button.dataset.day) : null, value = price ?? guess;
     const level = value != null && limits && flyDay(button.dataset.day) ? (value <= limits[0] ? 'c1' : value <= limits[1] ? 'c2' : 'c3') : null;
     button.classList.remove('c1', 'c2', 'c3', 'rough', 'guess');
-    if (guess != null) button.classList.add('guess');
+    if (guess != null && !button.classList.contains('edge')) button.classList.add('guess');
     if (level) button.classList.add(level);
     if (price != null && !day.exact) button.classList.add('rough');
     note.textContent = price != null ? moneyShort(price) : day && day.exact && !button.disabled ? '–' : '';
     note.classList.toggle('long', note.textContent.length > 7);
     button.title = price != null ? `${day.exact ? '' : t('about') + ' '}${money(price)}` : day && day.exact ? t('no_flight') : '';
   }
-  $('cal-status').textContent = !form.origin || !form.dest ? t('cal_need') : !form.nights && !form.oneway ? t('stay_empty') : dayPrices.error && !dayPrices.left ? dayPrices.error
-    : [t('cal_what', lower(tripText(form))), persons(form) > 1 ? t('note_all') : null, dayPrices.left ? t('cal_left', dayPrices.left) : null].filter(Boolean).join(' ');
+  $('cal-status').textContent = !form.origin || !form.dest ? t('cal_need') : !form.nights && !form.oneway && !form.exact ? t('stay_empty') : dayPrices.error && !dayPrices.left ? dayPrices.error
+    : [backFrom() ? t('cal_back', dayFull(form.from)) : t('cal_what', lower(form.exact && !form.oneway ? t('days', form.nights || STAYS[1]) : tripText(form))), persons(form) > 1 ? t('note_all') : null, dayPrices.left ? t('cal_left', dayPrices.left) : null].filter(Boolean).join(' ');
 }
