@@ -267,13 +267,16 @@
   "no_times": "No es coneix la durada d’aquests vols.",
 
   "k_low": "Preu més baix",
-  "k_avg": "Mitjana a Kiwi",
   "k_checked": "Dates verificades",
   "k_diff": "Skyscanner és de mitjana un {0}% més barat que Kiwi",
   "k_diff_up": "Skyscanner és de mitjana un {0}% més car que Kiwi",
   "k_nodiff": "Verifica algunes dates per veure la diferència",
-  "k_avg_sub": "dels preus més baixos de cada dia de sortida",
 
+  "g_scatter": "Preu i durada del viatge",
+  "g_scatter_sub": "Cap altre vol supera els punts destacats en preu i temps alhora. Fes clic en un punt per obrir el vol.",
+  "g_grid": "Preu segons la sortida i el nombre de nits",
+  "k_usual": "Preu habitual",
+  "k_usual_sub": "la meitat dels dies de sortida és en aquest interval",
   "g_line": "Preu més baix per dia de sortida",
   "g_line_aria": "Preu més baix per dia de sortida. Amb les fletxes canvies de dia i amb Retorn obres la data.",
   "g_cal": "Calendari de preus",
