@@ -388,6 +388,17 @@
   "e_kiwi_refused": "Kiwi a refuzat cererea.",
   "e_unexpected": "Eroare neașteptată: {0}",
 
+  "upd_title": "Versiune nouă {0}",
+  "upd_text": "Ai versiunea {0}. Căutările, favoritele și setările tale rămân. Aplicația se închide și se deschide din nou singură.",
+  "upd_now": "Actualizează",
+  "upd_later": "Mai târziu",
+  "upd_check": "Caută actualizări",
+  "upd_latest": "Ai cea mai nouă versiune.",
+  "upd_loading": "Se descarcă… {0}%",
+  "upd_installing": "Se instalează, aplicația se va deschide din nou imediat.",
+  "e_update_check": "Nu s-a putut verifica dacă există o versiune nouă. Verifică internetul și încearcă din nou.",
+  "e_update": "Actualizarea nu a reușit. Încearcă din nou.",
+
   "tray_open": "Deschide Aviora",
   "tray_quit": "Oprește urmărirea",
   "tray_tip": "Aviora îți urmărește zborurile favorite",
