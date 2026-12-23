@@ -406,6 +406,12 @@
   "back_search": "Atgal į paiešką",
   "show_results": "Rodyti rezultatus",
 
+  "tray_keep": "Palikti veikti prie laikrodžio",
+  "tray_keep_hint": "Uždarymo mygtukas tik paslepia langą, o paieška tęsiama. Spustelėkite piktogramą prie laikrodžio ir grįšite ten, kur baigėte. Norėdami visai išeiti, spustelėkite ją dešiniuoju mygtuku.",
+  "tray_still": "Aviora vis dar veikia",
+  "tray_still_text": "Spustelėkite šią piktogramą, kad grįžtumėte. Dešinysis mygtukas – išeiti.",
+  "tray_exit": "Išeiti iš Aviora",
+  "news": "Kas naujo",
   "tray_open": "Atidaryti „Aviora“",
   "tray_quit": "Baigti stebėjimą",
   "tray_tip": "„Aviora“ stebi tavo mėgstamus skrydžius",
