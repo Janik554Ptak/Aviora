@@ -176,8 +176,9 @@ function setupResults() {
   });
   $('more').addEventListener('click', () => { state.all = !state.all; renderSimple(); });
   $('load-more').addEventListener('click', async () => {
+    const id = state.id;
     $('load-more').disabled = true;
-    try { await api(`/searches/${state.id}/more`, { method: 'POST' }); state.all = true; state.rows += ROWS; await refresh(); } catch (e) { toast(e.message); }
+    try { await api(`/searches/${id}/more`, { method: 'POST' }); if (id === state.id) { state.all = true; state.rows += ROWS; await refresh(); } } catch (e) { toast(e.message); }
     $('load-more').disabled = false;
   });
   $('more-rows').addEventListener('click', () => { state.rows += ROWS; renderTable(); });
