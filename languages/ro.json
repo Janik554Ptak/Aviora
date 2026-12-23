@@ -267,13 +267,16 @@
   "no_times": "Durata acestor zboruri nu este cunoscută.",
 
   "k_low": "Cel mai mic preț",
-  "k_avg": "Media pe Kiwi",
   "k_checked": "Date verificate",
   "k_diff": "Skyscanner este în medie cu {0}% mai ieftin decât Kiwi",
   "k_diff_up": "Skyscanner este în medie cu {0}% mai scump decât Kiwi",
   "k_nodiff": "Verifică câteva date ca să vezi diferența",
-  "k_avg_sub": "din cele mai mici prețuri ale fiecărei zile de plecare",
 
+  "g_scatter": "Preț și durata călătoriei",
+  "g_scatter_sub": "Punctele evidențiate nu sunt depășite de niciun alt zbor la preț și timp simultan. Apasă pe un punct pentru a deschide zborul.",
+  "g_grid": "Preț după plecare și numărul de nopți",
+  "k_usual": "Preț obișnuit",
+  "k_usual_sub": "jumătate din zilele de plecare sunt în acest interval",
   "g_line": "Cel mai mic preț după ziua plecării",
   "g_line_aria": "Cel mai mic preț după ziua plecării. Cu săgețile schimbi ziua, cu Enter deschizi data.",
   "g_cal": "Calendarul prețurilor",
