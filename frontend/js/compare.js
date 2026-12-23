@@ -48,7 +48,7 @@ function openCompare() {
     ['c_total', best(total, hours)],
     ['c_airline', f => el('span', { class: 'with-logo' }, airlineLogo(f.airlines), f.airlines || '–')],
     flights.some(bagText) ? ['bags', f => bagText(f) || '–'] : null,
-    ['', f => el('div', { class: 'links' }, withBags() || f.open_jaw || isPlaces() ? null : el('a', { class: 'button', href: skyUrl(f), target: '_blank', rel: 'noopener', title: t('open_sky') }, 'Skyscanner'), kiwi(f) ? el('a', { class: 'button', href: kiwi(f), target: '_blank', rel: 'noopener', title: t('open_kiwi') }, 'Kiwi') : null)],
+    ['', f => el('div', { class: 'links' }, f.open_jaw || isPlaces() ? null : el('a', { class: 'button', href: skyUrl(f), target: '_blank', rel: 'noopener', title: t('open_sky') }, 'Skyscanner'), kiwi(f) ? el('a', { class: 'button', href: kiwi(f), target: '_blank', rel: 'noopener', title: t('open_kiwi') }, 'Kiwi') : null)],
   ].filter(Boolean);
   $('compare-table').className = 'compare-table n' + flights.length;
   $('compare-table').replaceChildren(el('tbody', {}, rows.map(([key, cell]) => el('tr', {}, el('th', { scope: 'row' }, key === 'when' ? `${t('c_dep')}${isOneway() ? '' : ` – ${t('c_ret')}`}` : key ? t(key) : ''), flights.map(f => el('td', {}, cell(f)))))));
