@@ -388,6 +388,17 @@
   "e_kiwi_refused": "Kiwi hylkäsi pyynnön.",
   "e_unexpected": "Odottamaton virhe: {0}",
 
+  "upd_title": "Uusi versio {0}",
+  "upd_text": "Sinulla on versio {0}. Hakusi, suosikkisi ja asetuksesi säilyvät. Sovellus sulkeutuu ja avautuu itsestään uudelleen.",
+  "upd_now": "Päivitä",
+  "upd_later": "Myöhemmin",
+  "upd_check": "Tarkista päivitykset",
+  "upd_latest": "Sinulla on uusin versio.",
+  "upd_loading": "Ladataan… {0} %",
+  "upd_installing": "Asennetaan, sovellus avautuu pian uudelleen.",
+  "e_update_check": "Uutta versiota ei voitu tarkistaa. Tarkista internetyhteys ja yritä uudelleen.",
+  "e_update": "Päivitys ei onnistunut. Yritä uudelleen.",
+
   "tray_open": "Avaa Aviora",
   "tray_quit": "Lopeta seuranta",
   "tray_tip": "Aviora seuraa suosikkilentojasi",
