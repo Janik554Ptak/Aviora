@@ -402,6 +402,13 @@
   "e_update_check": "Could not check for a new version. Check your internet connection and try again.",
   "e_update": "The update did not work. Try again.",
 
+  "near": "Airports near you",
+  "near_hint": "Aviora suggests them from the approximate place of your internet connection. It does not find your exact location. The place is estimated by the GeoJS service and is saved only on this computer.",
+  "near_note": "Distances are roughly from you.",
+
+  "back_search": "Back to search",
+  "show_results": "Show results",
+
   "tray_open": "Open Aviora",
   "tray_quit": "Stop watching",
   "tray_tip": "Aviora is watching your favourite flights",
