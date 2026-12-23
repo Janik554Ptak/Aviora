@@ -406,6 +406,12 @@
   "back_search": "Nazad na pretragu",
   "show_results": "Prikaži rezultate",
 
+  "tray_keep": "Ostavi pokrenuto kraj sata",
+  "tray_keep_hint": "Krstić samo skriva prozor, a pretraga se nastavlja. Klik na ikonu kraj sata vraća te gde si stao. Aplikaciju potpuno zatvaraš desnim klikom na tu ikonu.",
+  "tray_still": "Aviora i dalje radi",
+  "tray_still_text": "Klikni na ovu ikonu za povratak. Desnim klikom je zatvaraš.",
+  "tray_exit": "Zatvori Aviora",
+  "news": "Šta je novo",
   "tray_open": "Otvori Aviora",
   "tray_quit": "Zaustavi praćenje",
   "tray_tip": "Aviora prati tvoje omiljene letove",
