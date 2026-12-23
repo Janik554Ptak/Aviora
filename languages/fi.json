@@ -267,13 +267,16 @@
   "no_times": "Näiden lentojen matka-aikaa ei tiedetä.",
 
   "k_low": "Alin hinta",
-  "k_avg": "Keskiarvo Kiwissä",
   "k_checked": "Tarkistetut ajankohdat",
   "k_diff": "Skyscanner on keskimäärin {0} % halvempi kuin Kiwi",
   "k_diff_up": "Skyscanner on keskimäärin {0} % kalliimpi kuin Kiwi",
   "k_nodiff": "Tarkista muutama ajankohta, niin näet eron",
-  "k_avg_sub": "kunkin lähtöpäivän alimmista hinnoista",
 
+  "g_scatter": "Hinta ja matka-aika",
+  "g_scatter_sub": "Mikään muu lento ei voita korostettuja pisteitä sekä hinnassa että ajassa. Avaa lento napsauttamalla pistettä.",
+  "g_grid": "Hinta lähdön ja öiden määrän mukaan",
+  "k_usual": "Tavallinen hinta",
+  "k_usual_sub": "puolet lähtöpäivistä on tällä välillä",
   "g_line": "Alin hinta lähtöpäivän mukaan",
   "g_line_aria": "Alin hinta lähtöpäivän mukaan. Vaihda päivää nuolilla ja avaa Enterillä.",
   "g_cal": "Hintakalenteri",
