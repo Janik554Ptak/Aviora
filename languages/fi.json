@@ -399,6 +399,13 @@
   "e_update_check": "Uutta versiota ei voitu tarkistaa. Tarkista internetyhteys ja yritä uudelleen.",
   "e_update": "Päivitys ei onnistunut. Yritä uudelleen.",
 
+  "near": "Lentoasemat lähelläsi",
+  "near_hint": "Aviora ehdottaa niitä internetyhteytesi likimääräisen paikan perusteella. Tarkkaa sijaintiasi ei selvitetä. Paikan arvioi GeoJS-palvelu, ja se tallennetaan vain tälle tietokoneelle.",
+  "near_note": "Etäisyydet ovat suunnilleen sinusta.",
+
+  "back_search": "Takaisin hakuun",
+  "show_results": "Näytä tulokset",
+
   "tray_open": "Avaa Aviora",
   "tray_quit": "Lopeta seuranta",
   "tray_tip": "Aviora seuraa suosikkilentojasi",
