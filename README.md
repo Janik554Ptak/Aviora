@@ -12,7 +12,7 @@ You pick a place, a period and how many nights you want to stay. Aviora checks e
 - **Exact dates** – all flights on the chosen days and the prices up to 3 days earlier and later
 - **Price with baggage** – cabin or checked baggage can be included already when searching
 - **Travel to the airport** – tick it, choose your town and Aviora adds a bus or train there and back, so airports are compared by the whole price
-- **Airports near you** – up to 300 km away, sorted by how many places you can fly to directly. They are chosen by the town in your profile, or by the approximate place of your internet connection, which can be turned off
+- **Airports near you** – up to 300 km away, sorted by how many places you can fly to directly. They are chosen by the city in your profile, or by the approximate place of your internet connection, which can be turned off
 - **Up to 3 departure places** – compares them side by side, for example Vienna, Budapest and London
 - **Anywhere** – no destination in mind? It finds the cheapest places in Europe or in the whole world
 - **Return or one way**, direct flights or flights with stops
@@ -52,7 +52,7 @@ The interface is a web page shown in a desktop window. A small server inside the
 ## Installation
 
 Download `Aviora-Setup.exe` from the [latest release](https://github.com/Janik554Ptak/Aviora/releases/latest) and run it. It installs only for the current user and needs no administrator rights. You can choose the folder and the shortcuts.
-The app looks for a new version by itself and offers to install it. Your searches and favourites stay.
+The app looks for a new version when it starts and offers to install it. If you are signed in, it also looks every 5 minutes while it is open. Your searches and favourites stay.
 
 **Requirements:** 64-bit Windows 10 (version 1803 or newer) or Windows 11, Microsoft Edge WebView2 Runtime (usually already installed) and an internet connection.
 
@@ -84,7 +84,7 @@ The tests do not use the internet.
 2. Describe the new version at the top of `docs/changelog.json`, in English and Slovak.
 3. Raise the number in `app/version.py` and push it too.
 
-GitHub Actions then runs the tests, builds the installer and publishes it as a [release](https://github.com/Janik554Ptak/Aviora/releases). Installed apps offer it at the next start and show what is new.
+GitHub Actions then runs the tests, builds the installer and publishes it as a [release](https://github.com/Janik554Ptak/Aviora/releases). Installed apps offer it at the next start, or within a few minutes if the person is signed in, and show what is new.
 
 ### Build the installer yourself
 
@@ -147,7 +147,7 @@ frontend/          the page shown in the window, without a framework
 .github/           builds and publishes a release
 installer/         icon, PyInstaller and Inno Setup scripts
 tests/             automated tests
-docs/              screenshots, changelog.json and database.sql
+docs/              screenshots, changelog.json, database.sql, terms and e-mail templates
 ```
 
 Comments in the code are in Slovak.
@@ -162,18 +162,20 @@ If you choose another currency than the euro, it also downloads the daily rates 
 
 ### Account
 
-With an account, your e-mail, name, town, settings, favourites, watched routes and searches are also saved in a Supabase database in Frankfurt. Searches are deleted there after 7 days. The author of Aviora manages the database and can see them.
+With an account, your e-mail, profile (name, year of birth, gender, country of origin, city, postal code and country, all optional), settings, favourites, watched routes and searches are also saved in a Supabase database in Frankfurt. Searches are deleted there after 7 days. The author of Aviora manages the database and can see them.
 
 - Passwords go straight to Supabase, which stores only their hash. The app never saves them.
 - The sign-in saved on your computer is encrypted by Windows and works only for your Windows user.
 - Rules in the database let each person read and change only their own rows. The key in the source code is public and opens nothing by itself.
-- In the settings you can download everything saved about you or delete the account with all its data.
+- In your profile you can download everything saved about you or delete the account with all its data.
 
-Anyone can create an account, up to 200 people for now. To run your own copy, create a Supabase project, run `docs/database.sql` in its SQL editor and put its address and publishable key in `account/cloud.py`.
+The full text is in [Terms and privacy](docs/terms.en.md) ([slovensky](docs/terms.sk.md)). The app shows it in the menu.
+
+Anyone can create an account, up to 200 people for now. To run your own copy, create a Supabase project, run `docs/database.sql` in its SQL editor and put its address and publishable key in `account/cloud.py`. For e-mails to anyone, set your own SMTP server in the Supabase dashboard and paste `docs/email-confirm.html` and `docs/email-password.html` into its e-mail templates.
 
 ## Languages
 
-The app starts in the language and currency of your Windows. You can change both in the settings.
+The app starts in English and in the currency of your Windows. You can change both in the settings.
 To add a language, copy `languages/en.json`, save it under the code of the language and translate the texts. City and country names come from Wikidata and Unicode CLDR.
 
 ## Good to know
