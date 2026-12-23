@@ -154,7 +154,7 @@ class Whole(AppTest):
     def test_towns(self):
         found = [{"id": "ke", "name": "Košice", "country": "SK", "at": [48.721, 21.258]}, {"id": "a", "name": "Košice Airport", "country": "SK", "at": [48.66, 21.24]}]
         with mock.patch.object(rides, "_flix_towns", return_value=found), mock.patch.object(rides, "_regio_stations", return_value=[{"town": "Košice", "country": "SK", "at": [48.72, 21.26]}, {"town": "Kolín", "country": "CZ", "at": [50, 15.2]}]):
-            self.assertEqual(self.http.get("/api/towns?q=ko").get_json(), [{"label": "Košice", "country": "Slovensko", "lat": 48.72, "lon": 21.26}, {"label": "Kolín", "country": "Česko", "lat": 50, "lon": 15.2}])
+            self.assertEqual(self.http.get("/api/towns?q=ko").get_json(), [{"label": "Košice", "country": "Slovensko", "code": "SK", "lat": 48.72, "lon": 21.26}, {"label": "Kolín", "country": "Česko", "code": "CZ", "lat": 50, "lon": 15.2}])
             self.assertEqual(self.http.get("/api/towns?q=k").get_json(), [])
         with mock.patch.object(rides, "_flix_towns", side_effect=OSError), mock.patch.object(rides, "_remember", side_effect=OSError):
             self.assertEqual(self.http.get("/api/towns?q=ko").status_code, 502)
