@@ -530,7 +530,7 @@
   "ac_logout_all": "Log keluar di semua tempat",
   "ac_wipe": "Buang juga carian dan kegemaran saya daripada komputer ini",
   "ac_delete": "Padam akaun",
-  "ac_delete_text": "Akaun dan semua yang disimpan di dalamnya akan dipadam. Ini tidak boleh dibatalkan. Apa yang ada pada komputer ini kekal.",
+  "ac_delete_text": "Akaun dan semua yang disimpan di dalamnya akan dipadam. Ini tidak boleh dibatalkan.",
   "ac_deleted": "Akaun telah dipadam.",
   "ac_page_ok": "Selesai. Anda boleh menutup halaman ini dan kembali ke Aviora.",
   "ac_page_bad": "Tidak berjaya. Kembali ke Aviora dan cuba lagi.",
