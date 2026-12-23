@@ -18,6 +18,14 @@
 .count { background: var(--electric); color: var(--cloud); border-radius: 10px; padding: 0 7px; font-size: 13px; font-weight: 600; }
 
 /* prehľad hľadaní */
+.menu { position: relative; }
+.icon-btn .menu-down { width: 16px; height: 16px; }
+#menu-pop { left: auto; right: 0; z-index: 30; display: grid; min-width: 240px; padding: 6px; }
+#menu-pop button { display: flex; align-items: center; gap: 12px; border: 0; background: none; padding: 10px 12px; text-align: left; white-space: nowrap; }
+#menu-pop button:hover, #menu-pop button:focus-visible { background: var(--wash); }
+#menu-pop svg { color: var(--ink-2); }
+#menu-pop .count { margin-left: auto; }
+#menu-pop #menu-logout { border-top: 1px solid var(--line); border-radius: 0 0 8px 8px; margin-top: 4px; }
 #queue-pop { left: auto; right: 0; z-index: 30; width: min(460px, calc(100vw - 28px)); max-height: min(70vh, 620px); overflow-y: auto; padding: 8px; }
 #queue-list { display: grid; }
 #queue-list > .hint { padding: 12px; }
