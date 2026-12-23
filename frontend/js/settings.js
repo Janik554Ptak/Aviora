@@ -43,9 +43,20 @@ function setupSettings() {
     document.querySelector(`[data-part="${next}"]`).focus();
   });
   $('play-sound').addEventListener('click', () => playSound());
+  document.querySelectorAll('[data-terms]').forEach(b => b.addEventListener('click', showTerms));
   $('forget').addEventListener('click', () => api('/window/forget', { method: 'POST' }).then(() => toast(t('forgotten')), e => toast(e.message)));
   $('s-volume').addEventListener('input', e => { $('s-volume-text').textContent = e.target.value + ' %'; });
   $('s-volume').addEventListener('change', e => { change({ volume: +e.target.value }); playSound(); });
+}
+
+/* Podmienky a ochrana súkromia z docs/terms.*.md: dvojice značka a text, prvý je nadpis okna. */
+async function showTerms() {
+  try {
+    const lines = await api('/terms');
+    $('terms-text').replaceChildren(...lines.slice(1).map(([tag, text]) => el(tag, {}, text)));
+    if (!$('terms').open) $('terms').showModal();
+    $('terms-text').scrollTop = 0;
+  } catch (e) { toast(e.message); }
 }
 
 /* Prekreslí celú stránku po zmene jazyka alebo meny. */
