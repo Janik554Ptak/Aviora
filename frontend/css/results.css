@@ -84,3 +84,4 @@ td .heart, td .heart:hover { vertical-align: middle; margin-left: 4px; padding: 
 .links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .more { justify-self: center; padding: 10px 22px; }
 .none { padding: 34px 20px; text-align: center; color: var(--ink-2); }
+.card-links { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 14px; }
