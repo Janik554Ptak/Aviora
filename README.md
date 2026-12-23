@@ -157,12 +157,14 @@ Comments in the code are in Slovak.
 There are no analytics. Without an account, searches, favourites and settings stay in `%LOCALAPPDATA%\Aviora`, or in the `data` folder when you run the app from source.
 The app connects to Kiwi.com for flights and airline logos, to Skyscanner when you verify a price or open a link, and to GitHub to look for a new version.
 To suggest airports near you, it asks [GeoJS](https://www.geojs.io) for the approximate place of your internet connection and saves it on your computer, rounded to about 10 km. You can turn this off in the settings.
+When you type a town, it is looked up in [Open-Meteo](https://open-meteo.com) (places © [GeoNames](https://www.geonames.org), CC BY 4.0) and among the stops of FlixBus and RegioJet.
+
 Only if you turn on travel to the airport, the town you typed, the airport and the day are sent to FlixBus and RegioJet, and the town and the airport to [OSRM](https://project-osrm.org) for the driving distance (map data © OpenStreetMap contributors).
 If you choose another currency than the euro, it also downloads the daily rates from the European Central Bank.
 
 ### Account
 
-With an account, your e-mail, profile (name, year of birth, gender, country of origin, city, postal code and country, all optional), settings, favourites, watched routes and searches are also saved in a Supabase database in Frankfurt. Searches are deleted there after 7 days. The author of Aviora manages the database and can see them.
+With an account, your e-mail, profile (name, year of birth, gender, city, postal code and country, all optional), settings, favourites, watched routes and searches are also saved in a Supabase database in Frankfurt. Searches are deleted there after 7 days. The author of Aviora manages the database and can see them.
 
 - Passwords go straight to Supabase, which stores only their hash. The app never saves them.
 - The sign-in saved on your computer is encrypted by Windows and works only for your Windows user.
