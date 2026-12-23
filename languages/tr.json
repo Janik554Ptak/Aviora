@@ -388,6 +388,17 @@
   "e_kiwi_refused": "Kiwi isteği reddetti.",
   "e_unexpected": "Beklenmeyen hata: {0}",
 
+  "upd_title": "Yeni sürüm {0}",
+  "upd_text": "Şu anki sürümün: {0}. Aramaların, favorilerin ve ayarların korunur. Uygulama kapanır ve kendiliğinden yeniden açılır.",
+  "upd_now": "Güncelle",
+  "upd_later": "Daha sonra",
+  "upd_check": "Güncellemeleri denetle",
+  "upd_latest": "En yeni sürümü kullanıyorsun.",
+  "upd_loading": "İndiriliyor… %{0}",
+  "upd_installing": "Yükleniyor, uygulama birazdan yeniden açılacak.",
+  "e_update_check": "Yeni sürüm denetlenemedi. İnternetini kontrol et ve yeniden dene.",
+  "e_update": "Güncelleme başarısız oldu. Yeniden dene.",
+
   "tray_open": "Aviora’yı aç",
   "tray_quit": "İzlemeyi durdur",
   "tray_tip": "Aviora favori uçuşlarını izliyor",
