@@ -388,6 +388,17 @@
   "e_kiwi_refused": "Kiwi 拒绝了请求。",
   "e_unexpected": "意外错误：{0}",
 
+  "upd_title": "新版本 {0}",
+  "upd_text": "你当前的版本是 {0}。你的搜索、收藏和设置都会保留。应用会关闭并自动重新打开。",
+  "upd_now": "更新",
+  "upd_later": "以后再说",
+  "upd_check": "检查更新",
+  "upd_latest": "已是最新版本。",
+  "upd_loading": "正在下载… {0}%",
+  "upd_installing": "正在安装，应用很快会重新打开。",
+  "e_update_check": "无法检查新版本。请检查网络后重试。",
+  "e_update": "更新失败，请重试。",
+
   "tray_open": "打开 Aviora",
   "tray_quit": "停止关注",
   "tray_tip": "Aviora 正在关注你收藏的航班",
