@@ -494,7 +494,7 @@
   "ac_man": "Muškarac",
   "ac_else": "Drugo",
   "ac_unset": "Nije navedeno",
-  "ac_origin": "Zemlja porekla",
+  "town_none": "Ovo mesto nije pronađeno. Izaberi veći grad u blizini.",
   "ac_post": "Poštanski broj",
   "ac_country": "Država",
   "ac_blank": "Sve možeš da ostaviš prazno.",
