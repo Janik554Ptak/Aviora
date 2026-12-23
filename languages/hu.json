@@ -494,7 +494,7 @@
   "ac_man": "Férfi",
   "ac_else": "Egyéb",
   "ac_unset": "Nincs megadva",
-  "ac_origin": "Származási ország",
+  "town_none": "Ez a hely nem található. Válassz egy nagyobb várost a közelben.",
   "ac_post": "Irányítószám",
   "ac_country": "Ország",
   "ac_blank": "Bármit üresen hagyhatsz.",
