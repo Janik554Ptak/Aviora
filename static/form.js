@@ -1,47 +1,85 @@
-/* Vyhľadávací pás: miesta, kalendár obdobia, cestujúci. */
-const form = { origin: null, dest: null, from: null, to: null, adults: 1, children: 0, infants: 0, cabin: 'economy', max_stops: null, self_transfer: false, month: iso(new Date()).slice(0, 7) };
+/* Vyhľadávací pás: miesta, kalendár obdobia, dĺžka pobytu, cestujúci. */
+const form = { origin: null, dest: null, nearby: [], around: [], from: null, to: null, nights: 20, nights_to: null, adults: 1, children: 0, infants: 0, child_ages: [], cabin: 'economy', max_stops: null, self_transfer: false, month: iso(new Date()).slice(0, 7) };
 const CABINS = ['economy', 'premiumeconomy', 'business', 'first'];
 const STOP_OPTIONS = () => [[null, t('stops_any')], [0, t('stops_0')], [1, t('stops_1')], [2, t('stops_2')]];
+const STAYS = [3, 7, 10, 14, 21];
+const SPREAD = 30;
+
+/* ---------- miesta ---------- */
+const plainText = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const commits = {};  // potvrdenie rozpísaného miesta pred odoslaním
 
 function setupPlace(key) {
   const input = $(key), list = $(key + '-options');
-  let items = [], active = -1, timer, seq = 0;
+  let items = [], active = -1, seq = 0, typed = '', pending = Promise.resolve();
   const close = () => { list.hidden = true; input.setAttribute('aria-expanded', 'false'); active = -1; };
-  const pick = place => { form[key] = place; input.value = placeName(place); close(); };
+  const pick = place => { form[key] = place; items = []; input.value = placeName(place); close(); if (key === 'origin') originChanged(); };
   const mark = () => [...list.children].forEach((li, i) => {
     li.setAttribute('aria-selected', i === active);
     if (i === active) li.scrollIntoView({ block: 'nearest' });
   });
-  const load = async () => {
+  const load = async complete => {
     const mine = ++seq;
-    const found = await api('/places?q=' + encodeURIComponent(input.value)).catch(() => []);
-    if (mine !== seq || document.activeElement !== input) return;
+    typed = input.value;
+    const found = typed.trim() ? await api(`/places?for=${key}&q=${encodeURIComponent(typed)}`).catch(() => []) : [];
+    if (mine !== seq) return;
     items = found;
-    list.replaceChildren(...items.map(p => el('li', { role: 'option', onmousedown: e => { e.preventDefault(); pick(p); } }, placeName(p), el('small', {}, placeDetail(p)))));
+    if (document.activeElement !== input) return;
+    // Zvyšok názvu sa doplní rovno do poľa a ostane označený, takže ďalšie písmeno ho prepíše.
+    const best = items[0] && placeName(items[0]);
+    if (complete && best && !items[0].weak && input.selectionEnd === typed.length && plainText(best).startsWith(plainText(typed)) && best.length > typed.length) {
+      input.value = typed + best.slice(typed.length);
+      input.setSelectionRange(typed.length, best.length);
+    }
+    list.replaceChildren(...items.map(p => el('li', { role: 'option', class: p.child ? 'child' : null, onmousedown: e => { e.preventDefault(); pick(p); } },
+      el('span', {}, placeName(p)), el('small', {}, placeDetail(p)))));
+    if (!items.length && typed.trim()) list.replaceChildren(el('li', { class: 'nothing', 'aria-disabled': 'true' }, t('place_none')));
     active = items.length ? 0 : -1;
     mark();
-    list.hidden = !items.length;
+    list.hidden = !typed.trim();
     input.setAttribute('aria-expanded', String(!list.hidden));
   };
-  input.addEventListener('input', () => { form[key] = null; clearTimeout(timer); timer = setTimeout(load, 130); });
+  commits[key] = async () => {
+    // Kto napíše miesto a neklikne naň, dostane prvú možnosť. Pri slabej zhode radšej nič.
+    await pending;
+    if (!form[key] && items.length && !items[0].weak) pick(items[0]);
+  };
+  input.addEventListener('input', e => { form[key] = null; if (key === 'origin') originChanged(); pending = load(!/^delete/.test(e.inputType || '')); });
   input.addEventListener('focus', () => { closePops(); input.select(); });
-  input.addEventListener('blur', () => {
-    // Kto napíše miesto a neklikne, dostane prvú možnosť.
-    if (!form[key] && items.length && !list.hidden) pick(items[0]);
-    close();
-  });
+  input.addEventListener('blur', () => { commits[key](); close(); });
   input.addEventListener('keydown', e => {
-    if (list.hidden) return;
+    if (e.key === 'Enter' && !form[key]) { e.preventDefault(); active >= 0 && items[active] ? pick(items[active]) : commits[key](); return; }
+    if (list.hidden || !items.length) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       active = (active + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
       mark(); e.preventDefault();
-    } else if (e.key === 'Enter' && active >= 0) { pick(items[active]); e.preventDefault(); }
-    else if (e.key === 'Escape') close();
+    } else if (e.key === 'Escape') close();
+  });
+}
+
+/* Letiská v okolí odletu, napríklad pri Viedni Bratislava. */
+async function originChanged(keep) {
+  const place = form.origin, mine = originChanged.seq = (originChanged.seq || 0) + 1;
+  if (!keep) form.nearby = [];
+  form.around = keep || [];
+  renderNearby(); renderEstimate();
+  if (!place) return;
+  const found = await api(`/nearby?type=${place.type}&kiwi=${encodeURIComponent(place.kiwi)}`).catch(() => []);
+  if (mine !== originChanged.seq) return;
+  form.around = found;
+  renderNearby();
+}
+function renderNearby() {
+  $('nearby').hidden = !form.around.length;
+  const on = new Set(form.nearby.map(p => p.kiwi));
+  choices($('nearby-list'), form.around.map(p => [p.kiwi, [placeName(p), p.km ? el('small', {}, `${p.km} km`) : null].filter(Boolean)]), on, code => {
+    form.nearby = on.has(code) ? form.nearby.filter(p => p.kiwi !== code) : [...form.nearby, form.around.find(p => p.kiwi === code)];
+    renderNearby(); renderEstimate();
   });
 }
 
 /* ---------- vyskakovacie okienka pásu ---------- */
-const POPS = [['when-btn', 'when-pop'], ['who-btn', 'who-pop']];
+const POPS = [['when-btn', 'when-pop'], ['stay-btn', 'stay-pop'], ['who-btn', 'who-pop']];
 function closePops() { for (const [b, p] of POPS) { $(p).hidden = true; $(b).setAttribute('aria-expanded', 'false'); } }
 function setupPops() {
   for (const [b, p] of POPS) {
@@ -89,14 +127,48 @@ function monthGrid(m) {
   return el('div', {}, el('h3', {}, `${monthName(m + '-01')} ${m.slice(0, 4)}`), el('div', { class: 'days' }, weekdays, cells));
 }
 
+/* ---------- dĺžka pobytu ---------- */
+const stayText = (a, b) => b == null || b === a ? t('days', a) : t('days_range', a, b);
+function renderStay() {
+  const range = form.nights_to != null;
+  $('stay-text').textContent = form.nights ? stayText(form.nights, form.nights_to) : t('stay_empty');
+  choices($('stay-mode'), [[false, t('stay_exact')], [true, t('stay_range')]], range, on => {
+    form.nights_to = on ? Math.min(180, (form.nights || 14) + 4) : null;
+    renderStay(); renderEstimate();
+    $('nights').value = form.nights || ''; $('nights-to').value = form.nights_to ?? '';
+    $('nights').focus();
+  });
+  $('stay-to').hidden = !range;
+  $('stay-from-label').textContent = range ? t('stay_from') : t('stay_length');
+  $('stay-presets').hidden = range;
+  choices($('stay-presets'), STAYS.map(n => [n, t('days', n)]), form.nights, n => { form.nights = n; $('nights').value = n; renderStay(); renderEstimate(); });
+}
+
 /* ---------- cestujúci ---------- */
 function stepper(key, label, hint, min, max) {
-  const change = by => { form[key] = Math.min(max, Math.max(min, form[key] + by)); renderForm(); $('steppers').querySelector(`[data-step="${key}${by}"]`).focus(); };
+  const change = by => {
+    form[key] = Math.min(max, Math.max(min, form[key] + by));
+    if (key === 'children') form.child_ages = [...Array(form.children)].map((_, i) => form.child_ages[i] ?? 8);
+    renderForm(); $('steppers').querySelector(`[data-step="${key}${by}"]`).focus();
+  };
   const button = (by, sign, name) => el('button', { type: 'button', class: 'round', 'data-step': key + by, 'aria-disabled': String(by < 0 ? form[key] <= min : form[key] >= max), 'aria-label': `${label}: ${name}`, onclick: () => change(by) }, sign);
   return el('div', { class: 'stepper' }, el('span', {}, label, hint ? el('small', {}, hint) : null), button(-1, '−', t('less')), el('b', { 'aria-live': 'polite' }, String(form[key])), button(1, '+', t('more_n')));
 }
+function ageSelects() {
+  if (!form.children) return null;
+  return el('div', { class: 'ages' }, form.child_ages.map((age, i) => el('label', {}, el('small', {}, t('child_age', i + 1)),
+    el('select', { onchange: e => { form.child_ages[i] = +e.target.value; } }, [...Array(10)].map((_, n) => el('option', { value: n + 2, selected: n + 2 === age }, t('years', n + 2)))))));
+}
 
-const dateCount = () => { const n = +$('nights').value; return form.from && form.to && n ? daysBetween(form.from, form.to) - n + 1 : null; };
+/* Rovnaký výpočet ako plan_jobs na serveri: koľko požiadaviek hľadanie potrebuje. */
+function plannedJobs() {
+  if (!form.from || !form.to || !form.nights) return null;
+  const last = daysBetween(form.from, form.to), top = Math.max(form.nights, form.nights_to ?? form.nights), airports = 1 + form.nearby.length;
+  let departures = 0, exact = 0;
+  for (let i = 0; i + form.nights <= last; i++) { departures++; exact += Math.min(top, last - i) - form.nights + 1; }
+  const several = top > form.nights || airports > 1;
+  return { departures, several, all: exact * airports + (several ? departures : 0) };
+}
 
 function renderForm() {
   $('months').replaceChildren(...[...Array(12)].map((_, i) => {
@@ -111,27 +183,33 @@ function renderForm() {
   $('when-text').classList.toggle('empty', !period);
   $('cal-text').textContent = form.from && !form.to ? `${dayFull(form.from)}, ${t('pick_end')}` : period;
 
-  $('steppers').replaceChildren(stepper('adults', t('adults'), '', 1, 9), stepper('children', t('children'), t('children_age'), 0, 8), stepper('infants', t('infants'), t('infants_age'), 0, 4));
+  $('steppers').replaceChildren(...[stepper('adults', t('adults'), '', 1, 9), stepper('children', t('children'), t('children_age'), 0, 8), ageSelects(), stepper('infants', t('infants'), t('infants_age'), 0, 4)].filter(Boolean));
   choices($('cabins'), CABINS.map(c => [c, t(c)]), form.cabin, c => { form.cabin = c; renderForm(); });
   $('who-text').textContent = `${t('n_people', persons(form))}, ${t(form.cabin).toLowerCase()}`;
   choices($('stops'), STOP_OPTIONS(), form.max_stops, s => { form.max_stops = s; renderForm(); });
   $('self-transfer').checked = form.self_transfer;
   $('self-transfer').parentElement.title = t('self_transfer_hint');
   for (const key of ['origin', 'dest']) if (form[key]) $(key).value = placeName(form[key]);
-  renderEstimate();
+  renderStay(); renderNearby(); renderEstimate();
 }
 function renderEstimate() {
-  const n = dateCount();
-  $('estimate').textContent = n == null ? '' : n < 1 ? t('no_fit') : t('estimate', n, duration(n * SECONDS_PER_DATE));
+  const n = plannedJobs(), speed = SETTINGS.speed[form.cabin], box = $('estimate');
+  const tooMany = n && n.all > SETTINGS.max_jobs;
+  box.classList.toggle('warn', !!tooMany);
+  box.textContent = !n ? '' : n.departures < 1 ? t('no_fit') : tooMany ? errorText('too_long', [n.all, SETTINGS.max_jobs])
+    : n.several ? t('estimate_two', n.departures, duration(n.departures * speed), duration(n.all * speed)) : t('estimate', n.departures, duration(n.all * speed));
 }
 
 /* Vyplní pás údajmi uloženého hľadania, aby sa dalo upraviť. */
 function fillForm(p) {
-  Object.assign(form, { origin: p.origin, dest: p.dest, from: p.date_from, to: p.date_to, adults: p.adults, children: p.children, infants: p.infants, cabin: p.cabin, max_stops: p.max_stops, self_transfer: p.self_transfer });
+  Object.assign(form, { origin: p.origin, dest: p.dest, nearby: [...p.nearby], from: p.date_from, to: p.date_to, nights: p.nights, nights_to: p.nights_to > p.nights ? p.nights_to : null,
+    adults: p.adults, children: p.children, infants: p.infants, child_ages: [...p.child_ages], cabin: p.cabin, max_stops: p.max_stops, self_transfer: p.self_transfer });
   const m = p.date_from.slice(0, 7);
   form.month = m < thisMonth() ? thisMonth() : m;
-  $('nights').value = p.nights;
+  $('nights').value = form.nights;
+  $('nights-to').value = form.nights_to ?? '';
   renderForm();
+  originChanged(form.nearby);
 }
 
 async function submitForm(e) {
@@ -139,9 +217,10 @@ async function submitForm(e) {
   closePops();
   $('form-error').hidden = true;
   $('submit').disabled = true;
-  const body = { origin: form.origin, dest: form.dest, nights: $('nights').value === '' ? null : +$('nights').value, date_from: form.from, date_to: form.to,
-    adults: form.adults, children: form.children, infants: form.infants, cabin: form.cabin, max_stops: form.max_stops, self_transfer: form.self_transfer };
   try {
+    await Promise.all([commits.origin(), commits.dest()]);
+    const body = { origin: form.origin, dest: form.dest, nearby: form.nearby, nights: form.nights || null, nights_to: form.nights_to, date_from: form.from, date_to: form.to,
+      adults: form.adults, children: form.children, infants: form.infants, child_ages: form.child_ages, cabin: form.cabin, max_stops: form.max_stops, self_transfer: form.self_transfer };
     const { id } = await api('/searches', { method: 'POST', body });
     localStorage.setItem('origin', JSON.stringify(form.origin));
     await watchSearches();
@@ -156,13 +235,24 @@ function setupForm() {
   setupPlace('origin'); setupPlace('dest'); setupPops();
   try { form.origin = JSON.parse(localStorage.getItem('origin')); } catch (e) { /* poškodený záznam sa ignoruje */ }
   $('form').addEventListener('submit', submitForm);
-  $('nights').addEventListener('input', renderEstimate);
+  for (const [id, key] of [['nights', 'nights'], ['nights-to', 'nights_to']]) {
+    $(id).addEventListener('input', e => { form[key] = /^\d+$/.test(e.target.value) ? +e.target.value : key === 'nights' ? 0 : form.nights; renderStay(); renderEstimate(); });
+    $(id).addEventListener('change', () => {  // rozsah napísaný naopak sa otočí
+      if (form.nights_to != null && form.nights_to < form.nights) [form.nights, form.nights_to] = [form.nights_to, form.nights];
+      if (form.nights_to != null) form.nights_to = Math.min(form.nights_to, form.nights + SPREAD);
+      $('nights').value = form.nights || ''; $('nights-to').value = form.nights_to ?? '';
+      renderStay(); renderEstimate();
+    });
+  }
+  $('nights').value = form.nights;
   $('self-transfer').addEventListener('change', e => { form.self_transfer = e.target.checked; });
   $('cal-prev').addEventListener('click', () => { form.month = shiftMonth(form.month, -1); renderForm(); });
   $('cal-next').addEventListener('click', () => { form.month = shiftMonth(form.month, 1); renderForm(); });
   $('swap').addEventListener('click', () => {
     [form.origin, form.dest] = [form.dest, form.origin];
     for (const key of ['origin', 'dest']) $(key).value = form[key] ? placeName(form[key]) : '';
+    originChanged();
   });
   renderForm();
+  originChanged();
 }
