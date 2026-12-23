@@ -43,22 +43,3 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 1px 0 0; flex: none; a
 input[type=range] { width: 100%; accent-color: var(--accent); margin: 0; }
 .tick { display: flex; gap: 9px; align-items: flex-start; cursor: pointer; }
 .tick small { display: block; }
-
-/* horná časť */
-.top { background: linear-gradient(var(--top), var(--page)); color: var(--ink); padding: 0 24px; }
-.bar-top, .hero, main { max-width: 1240px; margin-inline: auto; }
-.bar-top { display: flex; justify-content: space-between; align-items: center; padding-block: 14px; }
-.logo { display: flex; align-items: center; gap: 9px; border: 0; background: none; color: var(--ink); font-size: 22px; font-weight: 600; padding: 2px 4px; }
-.logo svg { width: 30px; height: 30px; stroke: none; }
-.top-tools { display: flex; gap: 12px; }
-.icon-btn { display: flex; align-items: center; gap: 8px; background: var(--chip); border-color: var(--top-line); }
-.hero { position: relative; padding-block: 34px 40px; display: grid; gap: 24px; }
-.hero > * { position: relative; }
-.route { position: absolute; inset: 0; width: 100%; height: 190px; pointer-events: none; }
-.route path { fill: none; stroke: var(--route); stroke-width: 2; stroke-dasharray: 2 9; stroke-linecap: round; }
-.route circle { fill: var(--accent); }
-.hero h1 { font-size: clamp(25px, 1.3vw + 17px, 44px); font-weight: 600; line-height: 1.2; text-wrap: balance; }
-.hero-text p { color: var(--top-ink-2); font-size: 17px; margin-top: 6px; }
-[data-page="results"] .route, [data-page="results"] .hero-text, [data-page="results"]:not(.editing) .hero, [data-page="favorites"] .hero { display: none; }
-[data-page="results"] .hero { padding-block: 6px 22px; }
-#fav-count { background: var(--electric); color: var(--cloud); border-radius: 10px; padding: 0 7px; font-size: 13px; font-weight: 600; }
