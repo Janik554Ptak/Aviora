@@ -530,7 +530,7 @@
   "ac_logout_all": "Izrakstīties visur",
   "ac_wipe": "Noņemt manus meklējumus un izlasi arī no šī datora",
   "ac_delete": "Dzēst kontu",
-  "ac_delete_text": "Konts un viss tajā saglabātais tiks dzēsts. To nevar atsaukt. Tas, kas ir šajā datorā, paliks.",
+  "ac_delete_text": "Konts un viss tajā saglabātais tiks dzēsts. To nevar atsaukt.",
   "ac_deleted": "Konts ir dzēsts.",
   "ac_page_ok": "Gatavs. Vari aizvērt šo lapu un atgriezties Aviora.",
   "ac_page_bad": "Tas neizdevās. Atgriezies Aviora un mēģini vēlreiz.",
