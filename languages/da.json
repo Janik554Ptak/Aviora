@@ -494,7 +494,7 @@
   "ac_man": "Mand",
   "ac_else": "Andet",
   "ac_unset": "Ikke angivet",
-  "ac_origin": "Oprindelsesland",
+  "town_none": "Stedet blev ikke fundet. Vælg en større by i nærheden.",
   "ac_post": "Postnummer",
   "ac_country": "Land",
   "ac_blank": "Du kan lade alt stå tomt.",
