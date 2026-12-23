@@ -22,6 +22,7 @@ from languages import texts
 from places import location
 from places import places
 from flights import skyscanner
+from updates import news
 from updates import updates
 from app.version import VERSION
 
@@ -42,6 +43,7 @@ SETTINGS = {  # možnosti nastavení, prvá je predvolená (okrem jazyka a meny)
     "volume": (70,) + tuple(range(101)),
     "background": ("off", "on"),
     "near": ("on", "off"),
+    "tray": ("on", "off"),
 }
 DEFAULTS = {k: options[0] for k, options in SETTINGS.items()}
 DEFAULTS.update(lang=texts.windows(), currency=rates.windows())  # prvé spustenie sa riadi podľa Windows
@@ -60,13 +62,19 @@ app.json.ensure_ascii = False
 worker = kiwi.Worker()
 calendar = dayprices.DayPrices()
 verifier = frame = None  # nastaví sa len v okne na ploche
+fresh = []  # verzie, ktorých novinky človek ešte nevidel
 on_background = lambda on: None  # čo sa má stať po zapnutí stráženia na pozadí
 
 
 def start(desktop=None):
     """desktop: okno appky (desktop.window.Frame), bez neho sa appka pozerá v prehliadači."""
-    global verifier, frame
+    global verifier, frame, fresh
     db.init()
+    before = db.get_settings().get("version")
+    if before != VERSION:
+        if before or db.list_searches():  # pri úplne prvom spustení nie je čo oznamovať
+            fresh = [n["version"] for n in (news.since(news.saved(), before) if before else news.saved()[:1])]
+        db.save_settings({"version": VERSION})
     places.use(settings()["lang"])
     db.queue_favorites(START_RECHECK)
     worker.start()
@@ -132,7 +140,7 @@ def index():
         page = f.read()
     now = settings()
     page = page.replace('<html lang="sk" data-theme="system">', '<html lang="%s" data-theme="%s" data-window="%s">' % (now["lang"], now["theme"], now["window"] if verifier else "browser"))
-    values = dict(now, key=KEY, desktop=verifier is not None, speed=kiwi.speed(), version=VERSION, updates=updates.able(), languages=texts.names(), currencies=rates.CODES, rates=rates.saved(), max_jobs=MAX_JOBS, max_origins=MAX_ORIGINS,
+    values = dict(now, key=KEY, desktop=verifier is not None, speed=kiwi.speed(), version=VERSION, fresh=fresh, updates=updates.able(), languages=texts.names(), currencies=rates.CODES, rates=rates.saved(), max_jobs=MAX_JOBS, max_origins=MAX_ORIGINS,
                   countries={kiwi_name: len(places.countries({"kiwi": kiwi_name}, {"type": "airport", "kiwi": "VIE"})) for _, kiwi_name, _ in places.ANYWHERE})
     for mark, data in (("/*SETTINGS*/{}", values), ("/*TEXT*/{}", texts.load(now["lang"]))):
         page = page.replace(mark, app.json.dumps(data).replace("<", "\\u003c"))
@@ -150,6 +158,8 @@ def change_settings():
         places.use(data["lang"])
     if data.get("near") == "off":
         location.forget()
+    if frame and ("tray" in data or "lang" in data):
+        frame.tray(settings()["tray"] == "on", texts.load(settings()["lang"]))
     if "background" in data and frame:
         on_background(data["background"] == "on")
     return jsonify(settings())
@@ -169,9 +179,15 @@ def page_rates():
 def update():
     """Je vonku novšia verzia? now=1 sa opýta GitHubu hneď."""
     try:
-        return jsonify(version=updates.check(now=request.args.get("now") == "1"), **updates.state())
+        version = updates.check(now=request.args.get("now") == "1")
+        return jsonify(version=version, news=news.view(updates.whats_new(), settings()["lang"]) if version else [], **updates.state())
     except (OSError, ValueError):
         fail("update_check", status=502)
+
+
+@app.get("/api/news")
+def whats_new():
+    return jsonify(news.view(news.saved(), settings()["lang"]))
 
 
 @app.post("/api/update")
