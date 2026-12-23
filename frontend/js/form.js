@@ -1,5 +1,5 @@
 /* Vyhľadávací pás: dĺžka pobytu, cestujúci a odoslanie. Miesta sú v places.js, kalendár v calendar.js. */
-const form = { origin: null, dest: null, nearby: [], around: [], from: null, to: null, exact: false, other: [null, null], oneway: false, days: [], nights: 20, nights_to: null, flex: 0, bags: [], adults: 1, children: 0, infants: 0, child_ages: [], cabin: 'economy', direct: true, via: true, max_stops: null, self_transfer: false, month: iso(new Date()).slice(0, 7) };
+const form = { origin: null, dest: null, nearby: [], around: [], from: null, to: null, exact: false, other: [null, null], oneway: false, days: [], nights: 20, nights_to: null, flex: 0, bags: [], adults: 1, children: 0, infants: 0, child_ages: [], cabin: 'economy', direct: true, via: true, max_stops: null, self_transfer: false, homeOn: false, home: null, month: iso(new Date()).slice(0, 7) };
 const CABINS = ['economy', 'premiumeconomy', 'business', 'first'];
 const STOP_OPTIONS = () => [[null, t('stops_any')], [0, t('stops_0')], ['via', t('kind_via_only')], [1, t('stops_1')], [2, t('stops_2')]];
 const kindsOf = f => f.direct && f.via ? 'both' : f.direct ? 'direct' : 'via';
@@ -112,6 +112,7 @@ function renderForm() {
   choices($('bags'), BAGS(), new Set(form.bags), b => { form.bags = form.bags.includes(b) ? form.bags.filter(x => x !== b) : [...form.bags, b].sort(); renderForm(); });
   $('self-transfer').checked = form.self_transfer;
   $('self-transfer').parentElement.title = t('self_transfer_hint');
+  showHome('home-', form.homeOn, form.home || homeTown);
   for (const key of ['origin', 'dest']) if (form[key]) $(key).value = form[key].label;
   renderStay(); renderNearby(); renderEstimate(); paintPrices(); askPrices();
 }
@@ -137,7 +138,7 @@ function exactMode(on) {
 function fillForm(p) {
   Object.assign(form, { origin: p.origin, dest: p.dest, nearby: p.nearby.slice(0, SETTINGS.max_origins - 1), from: p.date_from, to: p.date_to, exact: p.exact, other: p.exact === form.exact ? form.other : [null, null], oneway: p.oneway, days: [...p.days],
     nights: (p.flex ? p.stay : p.nights) || form.nights, nights_to: !p.flex && p.nights_to > p.nights ? p.nights_to : null, flex: p.flex, bags: [...p.bags],
-    adults: p.adults, children: p.children, infants: p.infants, child_ages: [...p.child_ages], cabin: p.cabin, direct: p.kinds !== 'via', via: p.kinds !== 'direct', max_stops: p.max_stops || null, self_transfer: p.self_transfer });
+    adults: p.adults, children: p.children, infants: p.infants, child_ages: [...p.child_ages], cabin: p.cabin, direct: p.kinds !== 'via', via: p.kinds !== 'direct', max_stops: p.max_stops || null, self_transfer: p.self_transfer, homeOn: p.home === undefined ? form.homeOn : !!p.home, home: p.home || null });
   const m = p.date_from.slice(0, 7);
   form.month = m < thisMonth() ? thisMonth() : m;
   $('nights').value = form.nights;
@@ -167,7 +168,7 @@ async function submitForm(e) {
   $('submit').disabled = true;
   try {
     await Promise.all([commits.origin(), commits.dest()]);
-    const body = { ...tripBody(), date_from: form.from, date_to: form.to };
+    const body = { ...tripBody(), date_from: form.from, date_to: form.to, home: form.homeOn ? form.home || homeTown || {} : null };
     const { id } = await api('/searches', { method: 'POST', body });
     localStorage.setItem('origin', JSON.stringify(form.origin));
     await watchSearches();
@@ -196,6 +197,7 @@ function setupForm() {
     });
   }
   $('nights').value = form.nights;
+  setupHome('home-', (on, town) => { form.homeOn = on; form.home = town; showHome('home-', on, town); });
   $('self-transfer').addEventListener('change', e => { form.self_transfer = e.target.checked; });
   $('cal-prev').addEventListener('click', () => { form.month = shiftMonth(form.month, -1); renderForm(); });
   $('cal-next').addEventListener('click', () => { form.month = shiftMonth(form.month, 1); renderForm(); });
