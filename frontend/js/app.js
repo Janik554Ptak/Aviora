@@ -69,7 +69,7 @@ function renderHero() {
     if (heroIndex >= last) heroIndex++;
     localStorage.setItem('hero', heroIndex);
   }
-  [$('hero-title').textContent, $('hero-sub').textContent] = list[heroIndex];
+  [$('hero-title').textContent, $('hero-sub').textContent] = list[heroIndex % list.length];  // jazyky nemajú rovnako veľa viet
 }
 
 translatePage(); setupWindow(); setupForm(); setupResults(); setupFavorites(); renderSettings();
