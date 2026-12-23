@@ -1,0 +1,68 @@
+/* veľké okno a celá obrazovka: širšia stránka, letenky v dvoch stĺpcoch */
+@media (min-width: 1560px) {
+  .bar-top, .hero { max-width: min(1760px, 100vw - 96px); }
+  main, main:has(#home-view:not([hidden])), main:has(#result-view:not([hidden])) { max-width: min(1808px, 100vw - 48px); }
+  .hero { padding-block: 52px 56px; }
+  #view-simple { max-width: none; }
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .cards > :only-child { grid-column: 1 / -1; }
+  #view-advanced { grid-template-columns: 270px minmax(0, 1fr); }
+  .plot { height: 310px; }
+  .calendar { width: 760px; }
+}
+@media (max-width: 1080px) {
+  .searchbar { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .place { grid-column: span 3; }
+  .when { grid-column: span 4; }
+  .stay { grid-column: span 2; }
+  .who { grid-column: span 4; }
+  .go-search { grid-column: span 2; width: auto; min-height: 46px; }
+  .when, .stay, .who { border-top: 1px solid var(--line); }
+  .searchbar .when, .searchbar .who { border-left: 0; }
+  .swap { left: 50%; top: 33px; }
+  .calendar { left: 0; translate: none; }
+  .stay-pop { left: auto; right: 0; translate: none; }
+  .people { left: 0; right: auto; }
+  #view-advanced { grid-template-columns: minmax(0, 1fr); }
+  .filter-toggle { display: flex; align-items: center; gap: 8px; justify-self: start; }
+  #view-advanced:not(.show-filters) .filters { display: none; }
+  .filters { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); column-gap: 28px; }
+  .filter-head, .filter:last-child { grid-column: 1 / -1; }
+  .filter { align-content: start; }
+  .airlines { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+}
+@media (max-width: 720px) {
+  #toast { top: 66px; bottom: auto; width: max-content; }  /* dole by zakrylo tlačidlá */
+  .top, main { padding-inline: 14px; }
+  .icon-btn span { display: none; }
+  .top-tools { gap: 8px; }
+  .hero-text p { font-size: 15px; }
+  .hero { padding-block: 18px 26px; }
+  .route { display: none; }
+  .place, .when, .stay, .who, .go-search { grid-column: 1 / -1; }
+  .searchbar .seg { border-left: 0; padding-left: 16px; }
+  .seg + .seg, .swap + .seg { border-top: 1px solid var(--line); }
+  .swap { left: auto; right: 0; top: 66px; }
+  .calendar, .people, .stay-pop { width: 100%; padding: 14px; left: 0; right: auto; }
+  .kpis, .fav-fields { grid-template-columns: minmax(0, 1fr); }
+  .fav-list { grid-template-columns: minmax(0, 1fr); }
+  .fly { gap: 20px; }
+  .fly > b { font-size: 14px; max-width: 84px; }
+  .months { grid-template-columns: repeat(4, 1fr); }
+  .cal-grid { grid-template-columns: 1fr; }
+  .cal-grid > :last-child { display: none; }
+  #estimate { margin-left: 0; }
+  .sorts button { padding: 10px 12px; }
+  .sorts b { font-size: 18px; }
+  .sorts button { overflow: hidden; }
+  .sorts button > :first-child { font-size: clamp(12.5px, 3.7vw, 15px); }
+  .flight-card { grid-template-columns: minmax(0, 1fr); }
+  .card-main { padding: 14px; }
+  .leg { grid-template-columns: 36px 50px minmax(0, 1fr) 64px; gap: 10px; }
+  .card-price { border-left: 0; border-top: 1px solid var(--line); padding: 14px; }
+  #view-charts { grid-template-columns: minmax(0, 1fr); }
+  .view-tabs button { padding: 10px 11px; }
+  .hbar { grid-template-columns: 110px minmax(0, 1fr) 58px; }
+  .heat-month { flex-basis: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } .fly.busy .plane { left: 50%; } }
