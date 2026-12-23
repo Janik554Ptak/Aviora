@@ -399,6 +399,13 @@
   "e_update_check": "Nem sikerült új verziót keresni. Ellenőrizd az internetet, és próbáld újra.",
   "e_update": "A frissítés nem sikerült. Próbáld újra.",
 
+  "near": "Repülőterek a közeledben",
+  "near_hint": "Az Aviora az internetkapcsolatod hozzávetőleges helye alapján ajánlja őket. A pontos helyzetedet nem állapítja meg. A helyet a GeoJS szolgáltatás becsüli meg, és csak ezen a számítógépen tárolódik.",
+  "near_note": "A távolságok hozzávetőlegesen tőled értendők.",
+
+  "back_search": "Vissza a kereséshez",
+  "show_results": "Találatok",
+
   "tray_open": "Aviora megnyitása",
   "tray_quit": "Figyelés leállítása",
   "tray_tip": "Az Aviora figyeli a kedvenc járataidat",
