@@ -75,9 +75,10 @@ function paintPrices() {
     button.classList.remove('c1', 'c2', 'c3', 'rough');
     if (level) button.classList.add(level);
     if (price != null && !day.exact) button.classList.add('rough');
-    note.textContent = price != null ? Math.round(price).toLocaleString(LOCALE()) : day && day.exact && !button.disabled ? '–' : '';
-    button.title = price != null ? `${day.exact ? '' : t('about') + ' '}${euro(price)}` : day && day.exact ? t('no_flight') : '';
+    note.textContent = price != null ? moneyShort(price) : day && day.exact && !button.disabled ? '–' : '';
+    note.classList.toggle('long', note.textContent.length > 7);
+    button.title = price != null ? `${day.exact ? '' : t('about') + ' '}${money(price)}` : day && day.exact ? t('no_flight') : '';
   }
   $('cal-status').textContent = !form.origin || !form.dest ? t('cal_need') : !form.nights && !form.oneway ? t('stay_empty') : dayPrices.error && !dayPrices.left ? dayPrices.error
-    : [t('cal_what', tripText(form).toLowerCase()), persons(form) > 1 ? t('note_all') : null, dayPrices.left ? t('cal_left', dayPrices.left) : null].filter(Boolean).join(' ');
+    : [t('cal_what', lower(tripText(form))), persons(form) > 1 ? t('note_all') : null, dayPrices.left ? t('cal_left', dayPrices.left) : null].filter(Boolean).join(' ');
 }
