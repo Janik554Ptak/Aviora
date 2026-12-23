@@ -31,7 +31,7 @@
 .options li.nothing { font-weight: 400; cursor: default; background: none; }
 .options li[aria-selected="true"], .options li:hover { background: var(--wash); }
 .pop-end { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
-.calendar { width: 640px; left: 50%; translate: -50% 0; display: grid; gap: 14px; }
+.calendar { width: 690px; left: 50%; translate: -50% 0; display: grid; gap: 14px; }
 .months { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
 .months button { padding: 6px 4px; font-size: 14px; white-space: nowrap; }
 .months button[aria-pressed="true"], .choices button[aria-pressed="true"] { background: var(--electric); border-color: var(--electric); color: var(--cloud); font-weight: 600; }
@@ -47,7 +47,8 @@
 .days i, .heat-days i { font-style: normal; font-size: 13px; color: var(--ink-2); text-align: center; padding-block: 3px; }
 .days button { border: 0; background: none; padding: 0; height: 44px; border-radius: 8px; line-height: 1.15; }
 .days button span, .days button small { display: block; }
-.days button small { font-size: 11.500px; min-height: 13px; color: inherit; font-weight: 400; }
+.days button small { font-size: 10.500px; white-space: nowrap; min-height: 13px; color: inherit; font-weight: 400; }
+.days button small.long { font-size: 9.500px; letter-spacing: -.3px; }
 .days button.rough small { opacity: .72; }
 .c1 { background: var(--c1) !important; } .c2 { background: var(--c2) !important; } .c3 { background: var(--c3) !important; }
 .days .c1, .days .c2, .days .c3 { border: 1px solid var(--surface); }
