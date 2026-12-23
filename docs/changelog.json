@@ -1,0 +1,83 @@
+[
+  {
+    "version": "1.4.0",
+    "en": {
+      "new": [
+        "The close button hides Aviora next to the clock and searches go on. One click on the icon brings you back where you left off, without the start logo. You can turn this off in the settings.",
+        "After a restart, a bar at the bottom offers your last search.",
+        "Aviora shows what is new in each version, before and after an update."
+      ],
+      "changed": [
+        "The home page shows the last 8 searches and up to 5 favourites. Nothing is deleted, the rest is one click away.",
+        "The calendar first asks for whole weeks and fills the remaining days with a paler estimate, then makes every price exact."
+      ],
+      "fixed": [
+        "Calendar colours of a later month no longer wait until the earlier months are finished."
+      ]
+    },
+    "sk": {
+      "new": [
+        "Krížik skryje Avioru k hodinám a hľadanie beží ďalej. Klik na ikonu ťa vráti tam, kde si skončil, bez úvodného loga. Dá sa to vypnúť v nastaveniach.",
+        "Po novom spustení ti pásik dole ponúkne posledné hľadanie.",
+        "Aviora ukáže, čo je v ktorej verzii nové, pred aktualizáciou aj po nej."
+      ],
+      "changed": [
+        "Na hlavnej stránke je posledných 8 hľadaní a najviac 5 obľúbených. Nič sa nemaže, ostatné sú na jedno kliknutie.",
+        "Kalendár sa najprv opýta na celé týždne a zvyšné dni bledšie odhadne, potom každú cenu spresní."
+      ],
+      "fixed": [
+        "Farby neskoršieho mesiaca v kalendári už nečakajú, kým sa dokončia skoršie mesiace."
+      ]
+    }
+  },
+  {
+    "version": "1.3.0",
+    "en": {
+      "new": [
+        "Airports near you, suggested by the approximate place of your internet connection.",
+        "A bar at the bottom leads back to your running or finished search.",
+        "The installer lets you choose the folder and the shortcuts."
+      ],
+      "changed": [
+        "Up to three prices are checked on Skyscanner at once."
+      ],
+      "fixed": [
+        "Clicks in the list of searches no longer get lost while a search is running."
+      ]
+    },
+    "sk": {
+      "new": [
+        "Letiská v tvojom okolí podľa približného miesta internetového pripojenia.",
+        "Pásik dole vedie späť k bežiacemu alebo hotovému hľadaniu.",
+        "V inštalačke sa dá vybrať priečinok a odkazy."
+      ],
+      "changed": [
+        "Na Skyscanneri sa overujú až tri ceny naraz."
+      ],
+      "fixed": [
+        "Kliknutia v zozname hľadaní sa počas hľadania už nestrácajú."
+      ]
+    }
+  },
+  {
+    "version": "1.2.0",
+    "en": {
+      "new": [
+        "37 languages and 30 currencies.",
+        "Aviora finds, checks and installs new versions by itself."
+      ],
+      "changed": [
+        "One search can have up to 1000 dates."
+      ]
+    },
+    "sk": {
+      "new": [
+        "37 jazykov a 30 mien.",
+        "Aviora si nové verzie sama nájde, skontroluje a nainštaluje."
+      ],
+      "changed": [
+        "Jedno hľadanie môže mať až 1000 termínov."
+      ]
+    }
+  }
+]
