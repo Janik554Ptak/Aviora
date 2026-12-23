@@ -19,7 +19,7 @@ function pickMonth(m) {
 }
 function pickDay(day) {
   if (form.exact && form.oneway) form.from = form.to = day;
-  else if (!form.from || form.to || form.exact && day <= form.from) { form.from = day; form.to = null; }
+  else if (!form.from || form.to || byDates() && day <= form.from) { form.from = day; form.to = null; }
   else if (day < form.from) form.from = day;
   else form.to = day;
   renderForm();
@@ -39,12 +39,12 @@ function monthGrid(m) {
 
 /* ---------- farby dní podľa ceny ---------- */
 const dayPrices = { key: '', days: {}, left: 0, error: null };
-const tripBody = () => ({ origin: form.origin, dest: form.dest, nearby: form.nearby, oneway: form.oneway, days: form.exact ? [] : form.days, exact: form.exact, nights: form.nights || (form.exact ? STAYS[1] : null), nights_to: form.exact ? null : form.nights_to,
-  flex: form.exact ? 0 : form.flex, bags: form.bags, adults: form.adults, children: form.children,
+const tripBody = () => ({ origin: form.origin, dest: form.dest, nearby: form.nearby, oneway: form.oneway, days: byDates() ? [] : form.days, exact: byDates(), nights: form.nights || (byDates() ? STAYS[1] : null), nights_to: byDates() ? null : form.nights_to,
+  flex: byDates() ? 0 : form.flex, bags: form.bags, adults: form.adults, children: form.children,
   infants: form.infants, child_ages: form.child_ages, cabin: form.cabin, kinds: kindsOf(form), max_stops: form.via ? form.max_stops : 0, self_transfer: form.self_transfer });
 
 /* Pri presných dátumoch sa po výbere odletu ukazujú ceny podľa dňa návratu. */
-const backFrom = () => form.exact && !form.oneway && form.from || null;
+const backFrom = () => byDates() && !form.oneway && form.from || null;
 
 /* Kým je kalendár otvorený, pýta sa na ceny dvoch zobrazených mesiacov. */
 async function askPrices() {
@@ -93,6 +93,6 @@ function paintPrices() {
     note.classList.toggle('long', note.textContent.length > 7);
     button.title = price != null ? `${day.exact ? '' : t('about') + ' '}${money(price)}` : day && day.exact ? t('no_flight') : '';
   }
-  $('cal-status').textContent = !form.origin || !form.dest ? t('cal_need') : !form.nights && !form.oneway && !form.exact ? t('stay_empty') : dayPrices.error && !dayPrices.left ? dayPrices.error
-    : [backFrom() ? t('cal_back', dayFull(form.from)) : t('cal_what', lower(form.exact && !form.oneway ? t('days', form.nights || STAYS[1]) : tripText(form))), persons(form) > 1 ? t('note_all') : null, dayPrices.left ? t('cal_left', dayPrices.left) : null].filter(Boolean).join(' ');
+  $('cal-status').textContent = !form.origin || !form.dest ? t('cal_need') : dayPrices.error && !dayPrices.left ? dayPrices.error
+    : [backFrom() ? t('cal_back', dayFull(form.from)) : t('cal_what', lower(byDates() && !form.oneway ? t('days', form.nights || STAYS[1]) : tripText(form))), persons(form) > 1 ? t('note_all') : null, dayPrices.left ? t('cal_left', dayPrices.left) : null].filter(Boolean).join(' ');
 }

@@ -94,7 +94,7 @@
   "stay_from": "De la (nopți)",
   "stay_to": "Până la (nopți)",
   "stay_length": "Număr de nopți",
-  "stay_empty": "Introdu nopțile",
+  "stay_empty": "După date",
 
   "nearby": "Compară și plecarea din",
   "nearby_label": "Loc de plecare",
@@ -182,6 +182,7 @@
   "progress": "{0} din {1} gata, mai sunt {2}. Primele prețuri sunt deja mai jos.",
   "failed_dates": "Nu s-au încărcat {0:preț|prețuri|de prețuri}.",
   "try_later": "Încearcă să termini peste câteva minute.",
+  "trying_again": "Se încearcă din nou…",
 
   "tab_simple": "Simplu",
   "tab_advanced": "Detaliat",
@@ -430,6 +431,7 @@
 
   "e_kiwi_http": "Kiwi a răspuns cu eroarea {0}.",
   "e_kiwi_silent": "Kiwi nu răspunde.",
+  "e_kiwi_blocked": "Aviora nu se poate conecta la Kiwi. Verifică internetul, VPN-ul, firewallul sau antivirusul.",
   "e_kiwi_refused": "Kiwi a refuzat cererea.",
   "e_unexpected": "Eroare neașteptată: {0}",
 

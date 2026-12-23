@@ -94,7 +94,7 @@
   "stay_from": "Från (nätter)",
   "stay_to": "Till (nätter)",
   "stay_length": "Antal nätter",
-  "stay_empty": "Ange nätterna",
+  "stay_empty": "Efter datumen",
 
   "nearby": "Jämför även från",
   "nearby_label": "Avreseort",
@@ -182,6 +182,7 @@
   "progress": "{0} av {1} klara, kvar {2}. De första priserna finns redan nedan.",
   "failed_dates": "{0:pris|priser} kunde inte hämtas.",
   "try_later": "Försök slutföra om några minuter.",
+  "trying_again": "Försöker igen…",
 
   "tab_simple": "Enkel",
   "tab_advanced": "Detaljerad",
@@ -430,6 +431,7 @@
 
   "e_kiwi_http": "Kiwi svarade med fel {0}.",
   "e_kiwi_silent": "Kiwi svarar inte.",
+  "e_kiwi_blocked": "Aviora kan inte ansluta till Kiwi. Kontrollera internet, VPN, brandvägg eller antivirus.",
   "e_kiwi_refused": "Kiwi avvisade begäran.",
   "e_unexpected": "Oväntat fel: {0}",
 

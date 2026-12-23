@@ -1,5 +1,7 @@
 """Orientačné ceny z verejného vyhľadávača Kiwi.com (https://mcp.kiwi.com)."""
+import http.client
 import json
+import logging
 import msvcrt
 import os
 import threading
@@ -26,6 +28,8 @@ BAGS = {"cabin": "hand_bags", "checked": "hold_bags"}
 EMPTY_WAITS = (3, 7)   # Kiwi občas na pár sekúnd vracia prázdne odpovede, preto sa „bez letu“ ešte dvakrát overí
 EMPTY_LATER = 8        # hľadanie prázdny termín overí až na konci, najskôr po toľkých sekundách
 RETRY_WAITS = (4, 12)  # sekundy pred ďalším pokusom po chybe
+AWAY_WAITS = (2,)      # keď sa s Kiwi nedá ani spojiť, dlhé čakanie nepomôže
+TIMEOUT = 25           # bežná odpoveď príde do dvoch sekúnd
 LEAVE = 2              # toľko sekúnd majú začaté požiadavky na dokončenie, keď hľadanie niekto zastaví alebo predbehne
 RECHECK_HOURS = 12     # ako často sa pri zapnutej appke samy skontrolujú obľúbené a strážené trasy
 ROUTE_PARTS = 8        # na toľko častí sa najviac rozdelí obdobie stráženej trasy
@@ -35,6 +39,10 @@ CABINS = {"economy": "M", "premiumeconomy": "W", "business": "C", "first": "F"}
 
 class KiwiError(Exception):
     pass
+
+
+class Unreachable(KiwiError):
+    """S Kiwi sa nedá spojiť alebo mlčí. Nie je to odmietnutie pre priveľa otázok."""
 
 
 class Stopped(Exception):
@@ -77,11 +85,23 @@ class Gate:
 
 how = threading.local()  # ako sa má pýtať toto vlákno: reserve (koľko zásoby má nechať iným), later (prázdnu odpoveď overí neskôr), stopped (či už netreba čakať)
 gate = Gate()
+_bad = [0, None]  # koľko pokusov za sebou zlyhalo a posledná chyba
+
+
+def trouble():
+    """Chyba, ktorú treba ukázať už počas hľadania. Jeden nevydarený pokus ešte nič neznamená."""
+    return _bad[1] if _bad[0] >= 2 else None
 
 
 def _call(arguments):
     with gate:
-        return _request(arguments)
+        try:
+            found = _request(arguments)
+        except KiwiError as e:
+            _bad[:] = [_bad[0] + 1, str(e)]
+            raise
+        _bad[:] = [0, None]
+        return found
 
 
 def _request(arguments):
@@ -91,13 +111,19 @@ def _request(arguments):
         "Content-Type": "application/json", "Accept": "application/json, text/event-stream",
         "User-Agent": "generic-client/1.0", "MCP-Protocol-Version": "2025-06-18"})
     try:
-        with urllib.request.urlopen(req, timeout=45) as resp:
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
             raw = resp.read().decode("utf-8")
         events = [line[5:] for line in raw.splitlines() if line.startswith("data:")]
         msg = json.loads(events[-1] if events else raw)
     except urllib.error.HTTPError as e:
+        logging.warning("Kiwi odpovedalo chybou %d", e.code)
         raise KiwiError("kiwi_http|%d" % e.code)
-    except (OSError, ValueError) as e:
+    except (OSError, http.client.HTTPException) as e:
+        why = getattr(e, "reason", None) or e
+        logging.warning("S Kiwi sa nedá spojiť: %r", why)
+        raise Unreachable("kiwi_silent" if isinstance(why, TimeoutError) else "kiwi_blocked")
+    except ValueError as e:
+        logging.warning("Kiwi poslalo nečitateľnú odpoveď: %r", e)
         raise KiwiError("kiwi_silent")
     result = msg.get("result") or {}
     data = result.get("structuredContent") or {}
@@ -218,14 +244,17 @@ def search(params, origin, dep, ret, ret_to=None, dest=None, **more):
 
 
 def _patiently(ask):
-    """Po chybe to skúsi ešte dvakrát, s prestávkou."""
-    for pause in RETRY_WAITS + (None,):
+    """Po chybe to skúsi ešte dvakrát, s prestávkou. Keď sa nedá ani spojiť, iba raz."""
+    tries = 0
+    while True:
         try:
             return ask()
-        except KiwiError:
-            if pause is None:
+        except KiwiError as e:
+            waits = AWAY_WAITS if isinstance(e, Unreachable) else RETRY_WAITS
+            if tries >= len(waits):
                 raise
-            time.sleep(pause)
+            time.sleep(waits[tries])
+            tries += 1
 
 
 def fetch(params, origin, dep, ret, ret_to=None, **more):
@@ -389,31 +418,41 @@ class Worker(threading.Thread):
         self.lock_file = self.wait_for_turn()
         db.resume_interrupted()
         threading.Thread(target=self.watch_routes, daemon=True, name="routes").start()
-        rechecked = time.time()
+        self.rechecked = time.time()
         while True:
-            self.check_favorites()
-            search_id = db.next_queued()
-            if search_id is None:
-                if time.time() - rechecked > 1800:
-                    rechecked = time.time()
-                    db.queue_favorites(RECHECK_HOURS * 60)
-                self.wake.wait(2)
-                self.wake.clear()
-                continue
             try:
-                self.process(search_id)
-            except Exception as e:  # neočakávaná chyba nesmie zastaviť ďalšie hľadania
-                db.set_status(search_id, "error", "unexpected|%s" % e)
+                self.step()
+            except Exception as e:  # napríklad zamknutá databáza: vlákno musí žiť ďalej, inak by už nič nehľadalo
+                logging.warning("Hľadanie sa nepodarilo spustiť: %r", e)
+                time.sleep(1)
 
-    def process(self, search_id):
-        if not db.set_status(search_id, "running", only_from=("queued",)):
+    def step(self):
+        self.check_favorites()
+        search_id = db.start_next()
+        if search_id is None:
+            if time.time() - self.rechecked > 1800:
+                self.rechecked = time.time()
+                db.queue_favorites(RECHECK_HOURS * 60)
+            self.wake.wait(2)
+            self.wake.clear()
             return
+        try:
+            self.process(search_id, started=True)
+        except Exception as e:  # neočakávaná chyba nesmie zastaviť ďalšie hľadania
+            logging.warning("Hľadanie %s sa prerušilo: %r", search_id, e)
+            db.set_status(search_id, "error", "unexpected|%s" % e)
+
+    def process(self, search_id, started=False):
+        if not started and not db.set_status(search_id, "running", only_from=("queued",)):
+            return
+        _bad[:] = [0, None]  # chyba z minula sa tohto hľadania netýka
         found = db.get_search(search_id)
         if found is None:  # medzitým sa prihlásil niekto iný
             return db.set_status(search_id, "queued")
         params = found["params"]
         db.skip_past(search_id)
         direct = DirectDays(params)
+        gone = lambda: failed_in_row >= (3 if isinstance(last, Unreachable) else 4)
         failed_in_row, last, width, count, started, running = 0, None, AT_ONCE, 0, time.time(), {}
         key = lambda job: (job["dep"], job["ret"], job["origin"], job["rough"])
         pool, left = ThreadPoolExecutor(AT_ONCE), None  # left: kedy prestalo pribúdať
@@ -421,7 +460,7 @@ class Worker(threading.Thread):
             if not places_search(params):
                 self.preview(search_id, params, pool)
             while True:
-                if failed_in_row < 4 and db.get_status(search_id) == "running":
+                if not gone() and db.get_status(search_id) == "running":
                     self.check_favorites()  # jeden kliknutý termín nemá čakať na celé hľadanie
                     jobs = [j for j in db.next_jobs(search_id, width + len(running), params["stay"] if params.get("flex") else None) if key(j) not in running.values()]
                     for job in jobs[:max(0, width - len(running))]:
@@ -436,7 +475,7 @@ class Worker(threading.Thread):
                     failed_in_row, last, width = (failed_in_row + 1, error, 1) if error else (0, last, AT_ONCE)
         finally:
             pool.shutdown(wait=False, cancel_futures=True)  # na zaseknutú odpoveď ďalšie hľadanie nečaká, uloží sa, keď príde
-        if failed_in_row >= 4:
+        if gone() or count and failed_in_row == count:  # nevyšiel ani jeden termín
             db.set_status(search_id, "error", str(last), only_from=("running",))
         else:
             db.set_status(search_id, "done", only_from=("running",))

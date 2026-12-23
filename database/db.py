@@ -390,6 +390,15 @@ def next_queued():
     return row["id"] if row else None
 
 
+def start_next():
+    """Vyberie hľadanie, ktoré je na rade, a hneď ho označí ako bežiace. Naraz, aby ho medzitým nepredbehlo novšie."""
+    with connect(write=True) as con:
+        row = con.execute("SELECT id FROM searches WHERE status = 'queued' AND %s ORDER BY turn DESC, id DESC LIMIT 1" % MINE).fetchone()
+        if row:
+            con.execute("UPDATE searches SET status = 'running', error = NULL, updated_at = ? WHERE id = ?", (now(), row["id"]))
+    return row["id"] if row else None
+
+
 def go_first(search_id):
     """Hľadanie pôjde hneď. To, ktoré práve beží, sa vráti do radu a neskôr pokračuje tam, kde prestalo."""
     with connect(write=True) as con:

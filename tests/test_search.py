@@ -1,4 +1,5 @@
 """Celé hľadanie od zadania po výsledky."""
+import sqlite3
 import threading
 import time
 from datetime import date, timedelta
@@ -356,6 +357,36 @@ class Search(AppTest):
         self.http.post("/api/searches/%d/continue" % sid, headers=self.head)
         data = self.run_worker(sid, lambda p, o, dep, ret, ret_to=None: [flight(500, dep, ret)])
         self.assertEqual((data["status"], {d["status"] for d in data["days"]}), ("done", {"ok"}))
+
+    def test_unreachable_kiwi_ends_soon(self):
+        sid = self.create().get_json()["id"]
+        data = self.run_worker(sid, kiwi.Unreachable("kiwi_blocked"))
+        self.assertEqual((data["status"], data["error"], data["failed"]), ("error", "kiwi_blocked", 3))
+        few = self.create(nights=20, date_from=(date.today() + timedelta(40)).isoformat(), date_to=(date.today() + timedelta(61)).isoformat()).get_json()["id"]
+        data = self.run_worker(few, kiwi.Unreachable("kiwi_blocked"))  # menej termínov, ako treba na štyri chyby
+        self.assertEqual((data["status"], data["failed"], data["trouble"]), ("error", data["total"], None))
+        for x in (sid, few):
+            self.http.delete("/api/searches/%d" % x, headers=self.head)
+
+    def test_next_search_starts_at_once(self):
+        old, new = (self.create(nights=n).get_json()["id"] for n in (6, 7))
+        self.assertEqual((db.start_next(), db.get_status(new), db.get_status(old)), (new, "running", "queued"))
+        db.go_first(old)  # predbehne aj to, ktoré sa práve začalo
+        self.assertEqual((db.get_status(new), db.start_next(), db.start_next()), ("queued", old, new))
+        for x in (old, new):
+            self.http.delete("/api/searches/%d" % x, headers=self.head)
+
+    def test_worker_survives_a_locked_database(self):
+        worker, seen = kiwi.Worker(), []
+
+        def step():
+            seen.append(1)
+            if len(seen) == 1:
+                raise sqlite3.OperationalError("database is locked")
+            raise SystemExit  # koniec skúšky
+        with mock.patch.object(worker, "wait_for_turn"), mock.patch.object(kiwi.db, "resume_interrupted"), mock.patch.object(worker, "watch_routes"), mock.patch.object(worker, "step", side_effect=step), mock.patch.object(kiwi.time, "sleep"), self.assertLogs(level="WARNING"), self.assertRaises(SystemExit):
+            worker.run()
+        self.assertEqual(len(seen), 2)
 
     def test_stop(self):
         sid = self.create().get_json()["id"]

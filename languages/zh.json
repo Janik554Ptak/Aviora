@@ -94,7 +94,7 @@
   "stay_from": "最少（晚）",
   "stay_to": "最多（晚）",
   "stay_length": "晚数",
-  "stay_empty": "输入晚数",
+  "stay_empty": "按日期",
 
   "nearby": "同时比较出发地",
   "nearby_label": "出发地",
@@ -182,6 +182,7 @@
   "progress": "已完成 {0} / {1}，剩余 {2}。首批价格已显示在下方。",
   "failed_dates": "有 {0:个价格}未能加载。",
   "try_later": "请过几分钟再试着完成。",
+  "trying_again": "正在重试…",
 
   "tab_simple": "简洁",
   "tab_advanced": "详细",
@@ -430,6 +431,7 @@
 
   "e_kiwi_http": "Kiwi 返回错误 {0}。",
   "e_kiwi_silent": "Kiwi 没有响应。",
+  "e_kiwi_blocked": "Aviora 无法连接 Kiwi。请检查网络、VPN、防火墙或杀毒软件。",
   "e_kiwi_refused": "Kiwi 拒绝了请求。",
   "e_unexpected": "意外错误：{0}",
 

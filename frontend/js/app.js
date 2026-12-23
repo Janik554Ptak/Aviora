@@ -39,7 +39,7 @@ function renderHome() {
       el('strong', {}, searchName(p)),
       el('span', {}, searchDates(p)),
       el('span', {}, `${t('n_people', persons(p))}, ${lower(t(p.cabin))}`),
-      s.status === 'running' ? el('span', { class: 'fly slim' }, flyScene('', '', s.done / s.total)) : null,
+      s.status === 'running' ? el('span', { class: 'fly slim' }, flyScene('', '', doneShare(s))) : null,
       el('em', {}, !isBusy(s) && s.best != null ? [`${t('from_price')} `, el('b', {}, money(s.best))] : stateText(s)),
       !isBusy(s) && s.loaded_at ? el('small', {}, t('last_check', ago(s.loaded_at))) : null),
       el('button', { type: 'button', class: 'round saved-delete', 'aria-label': `${t('delete')}: ${searchName(p)}`, title: t('delete'), onclick: () => deleteSearch(s) }, icon('bin')));
@@ -67,7 +67,7 @@ function renderLast() {
   $('last-name').textContent = searchName(s.params);
   $('last-state').textContent = stateText(s);
   $('last-open').textContent = t(busy ? 'back_search' : 'show_results');
-  $('last-bar').style.width = (busy ? 100 * s.done / s.total : 100) + '%';
+  $('last-bar').style.width = (busy ? 100 * doneShare(s) : 100) + '%';
 }
 
 function route() {

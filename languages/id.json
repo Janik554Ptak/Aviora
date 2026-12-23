@@ -94,7 +94,7 @@
   "stay_from": "Dari (malam)",
   "stay_to": "Sampai (malam)",
   "stay_length": "Jumlah malam",
-  "stay_empty": "Masukkan jumlah malam",
+  "stay_empty": "Sesuai tanggal",
 
   "nearby": "Bandingkan juga dari",
   "nearby_label": "Tempat berangkat",
@@ -182,6 +182,7 @@
   "progress": "{0} dari {1} selesai, sisa {2}. Harga pertama sudah ada di bawah.",
   "failed_dates": "{0:harga} tidak dapat dimuat.",
   "try_later": "Coba selesaikan beberapa menit lagi.",
+  "trying_again": "Mencoba lagi…",
 
   "tab_simple": "Sederhana",
   "tab_advanced": "Terperinci",
@@ -430,6 +431,7 @@
 
   "e_kiwi_http": "Kiwi menjawab dengan kesalahan {0}.",
   "e_kiwi_silent": "Kiwi tidak merespons.",
+  "e_kiwi_blocked": "Aviora tidak dapat terhubung ke Kiwi. Periksa internet, VPN, firewall, atau antivirus.",
   "e_kiwi_refused": "Kiwi menolak permintaan.",
   "e_unexpected": "Kesalahan tak terduga: {0}",
 

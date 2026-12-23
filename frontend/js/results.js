@@ -111,14 +111,14 @@ function render() {
 
   $('r-progress').hidden = !busy;
   if (busy) {
-    const share = d.done / d.total;
+    const share = doneShare(d), good = d.done - d.failed;
     if (!$('r-fly').children.length) $('r-fly').replaceChildren(...flyScene(placeCode(p.origin), placeCode(p.dest), share));
     $('r-fly').querySelector('i').style.width = $('r-fly').querySelector('.plane').style.left = 100 * share + '%';
     const other = d.status === 'queued' && runningNow();
     $('go-first').hidden = d.status !== 'queued';
     if (other) $('r-progress').querySelector('p').replaceChildren(t('s_queued') + ' · ', el('button', { type: 'button', class: 'link', onclick: () => { location.hash = other.id; } }, t('q_now', `${searchName(other.params)} (${searchDates(other.params)})`)));
-    else $('r-progress').querySelector('p').textContent = d.status === 'queued' ? t('waiting_other') : isPlaces() ? t('progress_places', d.done, d.total, duration(d.left)) : d.rough_left ? t('progress_rough', duration(d.rough_left_s), duration(d.left))
-      : p.jobs > d.days.length && !p.exact ? t('progress_exact', d.done, d.total, duration(d.left)) : t('progress', d.done, d.total, duration(d.left));
+    else $('r-progress').querySelector('p').textContent = d.status === 'queued' ? t('waiting_other') : d.trouble ? `${errorText(d.trouble)} ${t('trying_again')}` : !d.flights.length ? t('none_yet') : isPlaces() ? t('progress_places', good, d.total, duration(d.left)) : d.rough_left ? t('progress_rough', duration(d.rough_left_s), duration(d.left))
+      : p.jobs > d.days.length && !p.exact ? t('progress_exact', good, d.total, duration(d.left)) : t('progress', good, d.total, duration(d.left));
   } else $('r-fly').replaceChildren();
   const notice = d.past ? t('past_trip') : d.status === 'error' ? `${errorText(d.error)} ${t('try_later')}` : !busy && d.failed ? t('failed_dates', d.failed) : '';
   $('r-notice').hidden = !notice;

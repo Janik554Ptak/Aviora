@@ -1,8 +1,9 @@
 /* Menu v hlavičke a v ňom prehľad hľadaní: čo beží, čo čaká a čo je hotové. Dostupný je z každej stránky, takže sa žiadne hľadanie nestratí. */
 const QUEUE_ROWS = 8;
 const searchDates = p => `${tripText(p)}, ${p.date_from === p.date_to ? '' : dayShort(p.date_from) + ' – '}${dayFull(p.date_to)}`;
-const doneShare = s => s.total ? s.done / s.total : 0;
+const doneShare = s => s.total ? (s.done - s.failed) / s.total : 0;  // čo zlyhalo, hotové nie je
 const stateText = s => s.status === 'running' ? t('s_running', Math.round(100 * doneShare(s))) : s.status === 'queued' ? t('s_queued')
+  : s.status === 'error' && s.best == null ? errorText(s.error)
   : [s.status === 'stopped' ? t('s_stopped') : null, s.best != null ? `${t('from_price')} ${money(s.best)}` : s.status === 'stopped' ? null : t('s_none')].filter(Boolean).join(' · ');
 const runningNow = () => searches.find(s => s.status === 'running');
 

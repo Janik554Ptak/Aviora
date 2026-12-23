@@ -94,7 +94,7 @@
   "stay_from": "No (naktis)",
   "stay_to": "Līdz (naktis)",
   "stay_length": "Nakšu skaits",
-  "stay_empty": "Ievadi nakšu skaitu",
+  "stay_empty": "Pēc datumiem",
 
   "nearby": "Salīdzināt arī izlidošanu no",
   "nearby_label": "Izlidošanas vieta",
@@ -182,6 +182,7 @@
   "progress": "Gatavs {0} no {1}, atlicis {2}. Pirmās cenas jau ir zemāk.",
   "failed_dates": "Neizdevās ielādēt: {0:cenu|cena|cenas}.",
   "try_later": "Pamēģini pabeigt pēc dažām minūtēm.",
+  "trying_again": "Mēģina vēlreiz…",
 
   "tab_simple": "Vienkārši",
   "tab_advanced": "Detalizēti",
@@ -430,6 +431,7 @@
 
   "e_kiwi_http": "Kiwi atbildēja ar kļūdu {0}.",
   "e_kiwi_silent": "Kiwi neatbild.",
+  "e_kiwi_blocked": "Aviora nevar izveidot savienojumu ar Kiwi. Pārbaudi internetu, VPN, ugunsmūri vai antivīrusu.",
   "e_kiwi_refused": "Kiwi noraidīja pieprasījumu.",
   "e_unexpected": "Neparedzēta kļūda: {0}",
 

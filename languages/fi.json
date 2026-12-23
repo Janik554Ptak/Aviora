@@ -94,7 +94,7 @@
   "stay_from": "Vähintään (yötä)",
   "stay_to": "Enintään (yötä)",
   "stay_length": "Öiden määrä",
-  "stay_empty": "Anna öiden määrä",
+  "stay_empty": "Päivämäärien mukaan",
 
   "nearby": "Vertaa myös lähtöä",
   "nearby_label": "Lähtöpaikka",
@@ -182,6 +182,7 @@
   "progress": "Valmiina {0}/{1}, jäljellä {2}. Ensimmäiset hinnat ovat jo alla.",
   "failed_dates": "{0:hintaa|hintaa} ei voitu ladata.",
   "try_later": "Yritä viimeistellä muutaman minuutin päästä.",
+  "trying_again": "Yritetään uudelleen…",
 
   "tab_simple": "Yksinkertainen",
   "tab_advanced": "Tarkka näkymä",
@@ -430,6 +431,7 @@
 
   "e_kiwi_http": "Kiwi vastasi virheellä {0}.",
   "e_kiwi_silent": "Kiwi ei vastaa.",
+  "e_kiwi_blocked": "Aviora ei saa yhteyttä Kiwiin. Tarkista internet, VPN, palomuuri tai virustorjunta.",
   "e_kiwi_refused": "Kiwi hylkäsi pyynnön.",
   "e_unexpected": "Odottamaton virhe: {0}",
 

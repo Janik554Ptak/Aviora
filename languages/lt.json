@@ -94,7 +94,7 @@
   "stay_from": "Nuo (naktų)",
   "stay_to": "Iki (naktų)",
   "stay_length": "Naktų skaičius",
-  "stay_empty": "Įvesk naktų skaičių",
+  "stay_empty": "Pagal datas",
 
   "nearby": "Palyginti ir išvykimą iš",
   "nearby_label": "Išvykimo vieta",
@@ -182,6 +182,7 @@
   "progress": "Atlikta {0} iš {1}, liko {2}. Pirmosios kainos jau žemiau.",
   "failed_dates": "Nepavyko įkelti: {0:kaina|kainos|kainų}.",
   "try_later": "Pabandyk užbaigti po kelių minučių.",
+  "trying_again": "Bandoma dar kartą…",
 
   "tab_simple": "Paprastai",
   "tab_advanced": "Išsamiai",
@@ -430,6 +431,7 @@
 
   "e_kiwi_http": "„Kiwi“ atsakė klaida {0}.",
   "e_kiwi_silent": "„Kiwi“ neatsako.",
+  "e_kiwi_blocked": "Aviora negali prisijungti prie Kiwi. Patikrink internetą, VPN, užkardą arba antivirusinę.",
   "e_kiwi_refused": "„Kiwi“ atmetė užklausą.",
   "e_unexpected": "Netikėta klaida: {0}",
 

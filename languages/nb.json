@@ -94,7 +94,7 @@
   "stay_from": "Fra (netter)",
   "stay_to": "Til (netter)",
   "stay_length": "Antall netter",
-  "stay_empty": "Skriv inn nettene",
+  "stay_empty": "Etter datoene",
 
   "nearby": "Sammenlign også fra",
   "nearby_label": "Avreisested",
@@ -182,6 +182,7 @@
   "progress": "{0} av {1} ferdig, gjenstår {2}. De første prisene er allerede nedenfor.",
   "failed_dates": "{0:pris|priser} kunne ikke hentes.",
   "try_later": "Prøv å fullføre om noen minutter.",
+  "trying_again": "Prøver igjen…",
 
   "tab_simple": "Enkel",
   "tab_advanced": "Detaljert",
@@ -430,6 +431,7 @@
 
   "e_kiwi_http": "Kiwi svarte med feil {0}.",
   "e_kiwi_silent": "Kiwi svarer ikke.",
+  "e_kiwi_blocked": "Aviora får ikke kontakt med Kiwi. Sjekk internett, VPN, brannmur eller antivirus.",
   "e_kiwi_refused": "Kiwi avviste forespørselen.",
   "e_unexpected": "Uventet feil: {0}",
 

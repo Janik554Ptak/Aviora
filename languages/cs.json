@@ -94,7 +94,7 @@
   "stay_from": "Od (nocí)",
   "stay_to": "Do (nocí)",
   "stay_length": "Počet nocí",
-  "stay_empty": "Zadej počet nocí",
+  "stay_empty": "Podle dat",
 
   "nearby": "Porovnat i odlet z",
   "nearby_label": "Místo odletu",
@@ -182,6 +182,7 @@
   "progress": "Hotovo {0} z {1}, zbývá {2}. První ceny už vidíš níže.",
   "failed_dates": "{0:cenu|ceny|cen} se nepodařilo načíst.",
   "try_later": "Zkus to dokončit za pár minut.",
+  "trying_again": "Zkouším to znovu…",
 
   "tab_simple": "Jednoduché",
   "tab_advanced": "Podrobné",
@@ -430,6 +431,7 @@
 
   "e_kiwi_http": "Kiwi odpovědělo chybou {0}.",
   "e_kiwi_silent": "Kiwi neodpovídá.",
+  "e_kiwi_blocked": "Aviora se nemůže spojit s Kiwi. Zkontroluj internet, VPN, firewall nebo antivirus.",
   "e_kiwi_refused": "Kiwi odmítlo požadavek.",
   "e_unexpected": "Neočekávaná chyba: {0}",
 

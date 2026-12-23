@@ -1,8 +1,15 @@
 """Otázky na Kiwi a výber letov z odpovedí."""
+import http.client
+import ssl
+import urllib.error
+import urllib.request
 import unittest
 from unittest import mock
 
 from tests.common import flight, params
+import truststore
+
+from app import net
 from flights import kiwi, skyscanner
 from places import places
 
@@ -83,3 +90,27 @@ class Kiwi(unittest.TestCase):
         with mock.patch.object(kiwi, "search", side_effect=[[jaw], [normal]]) as search, mock.patch.object(kiwi.time, "sleep"):
             self.assertEqual(kiwi.fetch(params(), "SK", "2027-05-01", "2027-05-05"), [jaw, normal])
         self.assertEqual((search.call_args.args[1], search.call_args.kwargs["dest"]), ("VIE", "MXP"))
+
+    def test_no_connection_is_told_fast(self):
+        args = {"flyFrom": "BTS"}
+        for problem, code in ((urllib.error.URLError(ssl.SSLCertVerificationError(1, "chýba koreň")), "kiwi_blocked"), (TimeoutError(), "kiwi_silent"),
+                              (urllib.error.URLError(TimeoutError()), "kiwi_silent"), (http.client.IncompleteRead(b""), "kiwi_blocked")):
+            with mock.patch.object(kiwi, "gate", kiwi.Gate()), mock.patch("urllib.request.urlopen", side_effect=problem) as call, mock.patch.object(kiwi.time, "sleep") as sleep, self.assertLogs(level="WARNING"):
+                with self.assertRaises(kiwi.Unreachable) as e:
+                    kiwi._patiently(lambda: kiwi._call(args))
+                self.assertEqual((str(e.exception), call.call_count, sleep.call_count, kiwi.trouble()), (code, 2, 1, code))  # jeden pokus navyše
+                self.assertGreater(kiwi.gate.left(), kiwi.BURST - 3)  # nie je to trest za priveľa otázok
+        with mock.patch.object(kiwi, "_request", return_value=[]):
+            kiwi._call(args)
+        self.assertIsNone(kiwi.trouble())
+
+    def test_windows_checks_certificates(self):
+        before = urllib.request._opener
+        try:
+            net.setup()
+            context = next(h for h in urllib.request._opener.handlers if isinstance(h, urllib.request.HTTPSHandler))._context
+        finally:
+            urllib.request.install_opener(before)
+        self.assertIsInstance(context, truststore.SSLContext)
+        self.assertEqual((context.verify_mode, context.check_hostname), (ssl.CERT_REQUIRED, True))
+        self.assertTrue(any(b"Starfield Root Certificate Authority - G2" in c for c in context._ctx.get_ca_certs(binary_form=True)))  # koreň, ktorý má Kiwi

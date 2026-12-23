@@ -94,7 +94,7 @@
   "stay_from": "Mula (gabi)",
   "stay_to": "Hanggang (gabi)",
   "stay_length": "Bilang ng gabi",
-  "stay_empty": "Ilagay ang bilang ng gabi",
+  "stay_empty": "Ayon sa mga petsa",
 
   "nearby": "Ihambing din mula sa",
   "nearby_label": "Lugar ng alis",
@@ -182,6 +182,7 @@
   "progress": "{0} sa {1} tapos, natitira {2}. Nasa ibaba na ang mga unang presyo.",
   "failed_dates": "Hindi na-load ang {0:presyo|presyo}.",
   "try_later": "Subukang tapusin pagkalipas ng ilang minuto.",
+  "trying_again": "Sinusubukan ulit…",
 
   "tab_simple": "Simple",
   "tab_advanced": "Detalyado",
@@ -430,6 +431,7 @@
 
   "e_kiwi_http": "Sumagot ang Kiwi ng error {0}.",
   "e_kiwi_silent": "Hindi tumutugon ang Kiwi.",
+  "e_kiwi_blocked": "Hindi makakonekta ang Aviora sa Kiwi. Tingnan ang internet, VPN, firewall o antivirus.",
   "e_kiwi_refused": "Tinanggihan ng Kiwi ang kahilingan.",
   "e_unexpected": "Hindi inaasahang error: {0}",
 

@@ -94,7 +94,7 @@
   "stay_from": "En az (gece)",
   "stay_to": "En çok (gece)",
   "stay_length": "Gece sayısı",
-  "stay_empty": "Gece sayısını gir",
+  "stay_empty": "Tarihlere göre",
 
   "nearby": "Şuradan da karşılaştır",
   "nearby_label": "Kalkış yeri",
@@ -182,6 +182,7 @@
   "progress": "{0} / {1} tamam, kalan {2}. İlk fiyatlar aşağıda görünüyor.",
   "failed_dates": "{0:fiyat|fiyat} yüklenemedi.",
   "try_later": "Birkaç dakika sonra tamamlamayı dene.",
+  "trying_again": "Yeniden deneniyor…",
 
   "tab_simple": "Basit",
   "tab_advanced": "Ayrıntılı",
@@ -430,6 +431,7 @@
 
   "e_kiwi_http": "Kiwi {0} hatasıyla yanıt verdi.",
   "e_kiwi_silent": "Kiwi yanıt vermiyor.",
+  "e_kiwi_blocked": "Aviora, Kiwi'ye bağlanamıyor. İnterneti, VPN'i, güvenlik duvarını veya antivirüsü kontrol et.",
   "e_kiwi_refused": "Kiwi isteği reddetti.",
   "e_unexpected": "Beklenmeyen hata: {0}",
 

@@ -94,7 +94,7 @@
   "stay_from": "최소 (박)",
   "stay_to": "최대 (박)",
   "stay_length": "숙박 일수",
-  "stay_empty": "숙박 일수 입력",
+  "stay_empty": "날짜 기준",
 
   "nearby": "다른 출발지도 비교",
   "nearby_label": "출발지",
@@ -182,6 +182,7 @@
   "progress": "{0} / {1} 완료, {2} 남음. 첫 가격은 이미 아래에 있습니다.",
   "failed_dates": "{0:개의 가격}을 불러오지 못했습니다.",
   "try_later": "몇 분 후에 다시 완료해 보세요.",
+  "trying_again": "다시 시도하는 중…",
 
   "tab_simple": "간단히",
   "tab_advanced": "자세히",
@@ -430,6 +431,7 @@
 
   "e_kiwi_http": "Kiwi가 오류 {0}(으)로 응답했습니다.",
   "e_kiwi_silent": "Kiwi가 응답하지 않습니다.",
+  "e_kiwi_blocked": "Aviora가 Kiwi에 연결할 수 없습니다. 인터넷, VPN, 방화벽 또는 백신을 확인하세요.",
   "e_kiwi_refused": "Kiwi가 요청을 거부했습니다.",
   "e_unexpected": "예기치 않은 오류: {0}",
 

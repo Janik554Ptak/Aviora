@@ -94,7 +94,7 @@
   "stay_from": "De (nits)",
   "stay_to": "A (nits)",
   "stay_length": "Nombre de nits",
-  "stay_empty": "Indica les nits",
+  "stay_empty": "Segons les dates",
 
   "nearby": "Compara també des de",
   "nearby_label": "Lloc de sortida",
@@ -182,6 +182,7 @@
   "progress": "{0} de {1}, falten {2}. Els primers preus ja són a sota.",
   "failed_dates": "{0:preu no s’ha pogut carregar|preus no s’han pogut carregar}.",
   "try_later": "Prova d’acabar-ho d’aquí a uns minuts.",
+  "trying_again": "Tornant-ho a provar…",
 
   "tab_simple": "Senzilla",
   "tab_advanced": "Detallada",
@@ -430,6 +431,7 @@
 
   "e_kiwi_http": "Kiwi ha respost amb l’error {0}.",
   "e_kiwi_silent": "Kiwi no respon.",
+  "e_kiwi_blocked": "Aviora no es pot connectar amb Kiwi. Comprova la connexió a internet, la VPN, el tallafoc o l'antivirus.",
   "e_kiwi_refused": "Kiwi ha rebutjat la sol·licitud.",
   "e_unexpected": "Error inesperat: {0}",
 

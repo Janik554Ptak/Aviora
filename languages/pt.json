@@ -94,7 +94,7 @@
   "stay_from": "De (noites)",
   "stay_to": "A (noites)",
   "stay_length": "Número de noites",
-  "stay_empty": "Indica as noites",
+  "stay_empty": "Pelas datas",
 
   "nearby": "Comparar também de",
   "nearby_label": "Local de partida",
@@ -182,6 +182,7 @@
   "progress": "{0} de {1}, faltam {2}. Os primeiros preços já estão em baixo.",
   "failed_dates": "{0:preço não foi carregado|preços não foram carregados}.",
   "try_later": "Tenta concluir daqui a alguns minutos.",
+  "trying_again": "A tentar de novo…",
 
   "tab_simple": "Simples",
   "tab_advanced": "Detalhada",
@@ -430,6 +431,7 @@
 
   "e_kiwi_http": "O Kiwi respondeu com o erro {0}.",
   "e_kiwi_silent": "O Kiwi não responde.",
+  "e_kiwi_blocked": "O Aviora não consegue ligar-se ao Kiwi. Verifica a internet, a VPN, a firewall ou o antivírus.",
   "e_kiwi_refused": "O Kiwi recusou o pedido.",
   "e_unexpected": "Erro inesperado: {0}",
 

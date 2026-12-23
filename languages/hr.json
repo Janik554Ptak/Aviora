@@ -94,7 +94,7 @@
   "stay_from": "Od (noći)",
   "stay_to": "Do (noći)",
   "stay_length": "Broj noći",
-  "stay_empty": "Unesi broj noći",
+  "stay_empty": "Prema datumima",
 
   "nearby": "Usporedi i polazak iz",
   "nearby_label": "Mjesto polaska",
@@ -182,6 +182,7 @@
   "progress": "Gotovo {0} od {1}, još {2}. Prve cijene već su ispod.",
   "failed_dates": "Nije uspjelo učitavanje: {0:cijena|cijene|cijena}.",
   "try_later": "Pokušaj dovršiti za nekoliko minuta.",
+  "trying_again": "Pokušavam ponovno…",
 
   "tab_simple": "Jednostavno",
   "tab_advanced": "Detaljno",
@@ -430,6 +431,7 @@
 
   "e_kiwi_http": "Kiwi je odgovorio pogreškom {0}.",
   "e_kiwi_silent": "Kiwi ne odgovara.",
+  "e_kiwi_blocked": "Aviora se ne može povezati s Kiwijem. Provjeri internet, VPN, vatrozid ili antivirus.",
   "e_kiwi_refused": "Kiwi je odbio zahtjev.",
   "e_unexpected": "Neočekivana pogreška: {0}",
 

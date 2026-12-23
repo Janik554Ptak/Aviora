@@ -94,7 +94,7 @@
   "stay_from": "Ettől (éj)",
   "stay_to": "Eddig (éj)",
   "stay_length": "Éjszakák száma",
-  "stay_empty": "Add meg az éjszakákat",
+  "stay_empty": "A dátumok szerint",
 
   "nearby": "Indulás innen is",
   "nearby_label": "Indulási hely",
@@ -182,6 +182,7 @@
   "progress": "Kész {0} / {1}, hátravan {2}. Az első árak már lent láthatók.",
   "failed_dates": "{0:árat|árat} nem sikerült betölteni.",
   "try_later": "Próbáld befejezni pár perc múlva.",
+  "trying_again": "Újrapróbálom…",
 
   "tab_simple": "Egyszerű",
   "tab_advanced": "Részletes",
@@ -430,6 +431,7 @@
 
   "e_kiwi_http": "A Kiwi {0} hibával válaszolt.",
   "e_kiwi_silent": "A Kiwi nem válaszol.",
+  "e_kiwi_blocked": "Az Aviora nem tud csatlakozni a Kiwihez. Ellenőrizd az internetet, a VPN-t, a tűzfalat vagy a vírusirtót.",
   "e_kiwi_refused": "A Kiwi elutasította a kérést.",
   "e_unexpected": "Váratlan hiba: {0}",
 

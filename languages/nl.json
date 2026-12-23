@@ -94,7 +94,7 @@
   "stay_from": "Van (nachten)",
   "stay_to": "Tot (nachten)",
   "stay_length": "Aantal nachten",
-  "stay_empty": "Vul de nachten in",
+  "stay_empty": "Volgens de datums",
 
   "nearby": "Ook vergelijken vanaf",
   "nearby_label": "Vertrekplaats",
@@ -182,6 +182,7 @@
   "progress": "{0} van {1} klaar, nog {2}. De eerste prijzen staan hieronder al.",
   "failed_dates": "{0:prijs kon|prijzen konden} niet worden geladen.",
   "try_later": "Probeer het over een paar minuten af te maken.",
+  "trying_again": "Opnieuw proberen…",
 
   "tab_simple": "Eenvoudig",
   "tab_advanced": "Uitgebreid",
@@ -430,6 +431,7 @@
 
   "e_kiwi_http": "Kiwi antwoordde met fout {0}.",
   "e_kiwi_silent": "Kiwi reageert niet.",
+  "e_kiwi_blocked": "Aviora kan geen verbinding maken met Kiwi. Controleer internet, VPN, firewall of virusscanner.",
   "e_kiwi_refused": "Kiwi weigerde het verzoek.",
   "e_unexpected": "Onverwachte fout: {0}",
 

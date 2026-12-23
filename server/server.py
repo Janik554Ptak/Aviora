@@ -29,6 +29,7 @@ from server import accounts
 from transport import rides
 from updates import news
 from updates import updates
+from app import net
 from app.version import VERSION
 
 MAX_ID = 2147483647
@@ -96,6 +97,7 @@ def _readable(kind, row_id):
 def start(desktop=None):
     """desktop: okno appky (desktop.window.Frame), bez neho sa appka pozerá v prehliadači."""
     global verifier, frame, fresh
+    net.setup()
     db.init()
     account.drop_unfinished()
     before = db.get_settings().get("version")
@@ -551,6 +553,7 @@ def one_search(search_id):
     row["watch"] = next((r["id"] for r in db.list_routes() if route_key(r["params"]) == route_key(row["params"])), None)
     row["gap"] = price_gap()
     row["left"] = kiwi.time_left(row["total"] - row["done"], row["params"]["cabin"])
+    row["trouble"] = kiwi.trouble() if row["status"] == "running" else None
     row["rough_left_s"] = kiwi.time_left(row["rough_left"], row["params"]["cabin"])
     for f in row["flights"]:
         f["open_jaw"] = not kiwi.usual(f)

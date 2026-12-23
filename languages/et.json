@@ -94,7 +94,7 @@
   "stay_from": "Alates (ööd)",
   "stay_to": "Kuni (ööd)",
   "stay_length": "Ööde arv",
-  "stay_empty": "Sisesta ööde arv",
+  "stay_empty": "Kuupäevade järgi",
 
   "nearby": "Võrdle ka väljalendu",
   "nearby_label": "Lähtekoht",
@@ -182,6 +182,7 @@
   "progress": "Valmis {0}/{1}, jäänud {2}. Esimesed hinnad on juba allpool.",
   "failed_dates": "{0:hinda|hinda} ei õnnestunud laadida.",
   "try_later": "Proovi mõne minuti pärast lõpetada.",
+  "trying_again": "Proovin uuesti…",
 
   "tab_simple": "Lihtne",
   "tab_advanced": "Üksikasjalik",
@@ -430,6 +431,7 @@
 
   "e_kiwi_http": "Kiwi vastas veaga {0}.",
   "e_kiwi_silent": "Kiwi ei vasta.",
+  "e_kiwi_blocked": "Aviora ei saa Kiwiga ühendust. Kontrolli internetti, VPN-i, tulemüüri või viirusetõrjet.",
   "e_kiwi_refused": "Kiwi lükkas päringu tagasi.",
   "e_unexpected": "Ootamatu viga: {0}",
 

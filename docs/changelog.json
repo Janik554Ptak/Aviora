@@ -1,5 +1,28 @@
 [
   {
+    "version": "2.1.4",
+    "en": {
+      "changed": [
+        "The length of stay is no longer 20 nights by default. If you leave it empty, the first date is the departure and the second one the return."
+      ],
+      "fixed": [
+        "Searching works also on computers where Windows does not have the security certificate of Kiwi stored yet. Until now it stayed at 0 % there.",
+        "When Kiwi cannot be reached, Aviora says so within seconds. Failed attempts are no longer counted as done.",
+        "A short problem with the database no longer stops all searching until a restart."
+      ]
+    },
+    "sk": {
+      "changed": [
+        "Dĺžka pobytu už nie je na začiatku 20 nocí. Keď ju necháš prázdnu, prvý dátum je odlet a druhý návrat."
+      ],
+      "fixed": [
+        "Hľadanie funguje aj na počítačoch, kde Windows ešte nemá uložený bezpečnostný certifikát Kiwi. Doteraz tam ostalo na 0 %.",
+        "Keď sa s Kiwi nedá spojiť, Aviora to povie do pár sekúnd. Nevydarené pokusy sa už nepočítajú ako hotové.",
+        "Krátky problém s databázou už nezastaví všetko hľadanie až do reštartu."
+      ]
+    }
+  },
+  {
     "version": "2.1.3",
     "en": {
       "fixed": [

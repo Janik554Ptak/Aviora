@@ -94,7 +94,7 @@
   "stay_from": "最短（泊）",
   "stay_to": "最長（泊）",
   "stay_length": "泊数",
-  "stay_empty": "泊数を入力",
+  "stay_empty": "日付どおり",
 
   "nearby": "ほかの出発地も比較",
   "nearby_label": "出発地",
@@ -182,6 +182,7 @@
   "progress": "{0} / {1} 完了、残り {2}。最初の料金はすでに下に表示されています。",
   "failed_dates": "{0:件の料金}を読み込めませんでした。",
   "try_later": "数分後にもう一度お試しください。",
+  "trying_again": "再試行しています…",
 
   "tab_simple": "シンプル",
   "tab_advanced": "詳細",
@@ -430,6 +431,7 @@
 
   "e_kiwi_http": "Kiwi がエラー {0} を返しました。",
   "e_kiwi_silent": "Kiwi が応答しません。",
+  "e_kiwi_blocked": "Aviora が Kiwi に接続できません。インターネット、VPN、ファイアウォール、ウイルス対策ソフトを確認してください。",
   "e_kiwi_refused": "Kiwi がリクエストを拒否しました。",
   "e_unexpected": "予期しないエラー：{0}",
 

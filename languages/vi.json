@@ -94,7 +94,7 @@
   "stay_from": "Từ (đêm)",
   "stay_to": "Đến (đêm)",
   "stay_length": "Số đêm",
-  "stay_empty": "Nhập số đêm",
+  "stay_empty": "Theo ngày đã chọn",
 
   "nearby": "So sánh thêm nơi đi",
   "nearby_label": "Nơi khởi hành",
@@ -182,6 +182,7 @@
   "progress": "Xong {0} / {1}, còn {2}. Những giá đầu tiên đã có bên dưới.",
   "failed_dates": "Không tải được {0:mức giá}.",
   "try_later": "Hãy thử hoàn tất sau vài phút.",
+  "trying_again": "Đang thử lại…",
 
   "tab_simple": "Đơn giản",
   "tab_advanced": "Chi tiết",
@@ -430,6 +431,7 @@
 
   "e_kiwi_http": "Kiwi trả về lỗi {0}.",
   "e_kiwi_silent": "Kiwi không phản hồi.",
+  "e_kiwi_blocked": "Aviora không kết nối được với Kiwi. Hãy kiểm tra internet, VPN, tường lửa hoặc phần mềm diệt virus.",
   "e_kiwi_refused": "Kiwi từ chối yêu cầu.",
   "e_unexpected": "Lỗi không mong muốn: {0}",
 
