@@ -406,6 +406,12 @@
   "back_search": "Torna a la cerca",
   "show_results": "Mostra resultats",
 
+  "tray_keep": "Mantén-la activa al costat del rellotge",
+  "tray_keep_hint": "El botó de tancar només amaga la finestra i la cerca continua. Fes clic a la icona del costat del rellotge per tornar on eres. Per sortir del tot, fes-hi clic dret.",
+  "tray_still": "Aviora continua en marxa",
+  "tray_still_text": "Fes clic en aquesta icona per tornar. Clic dret per sortir.",
+  "tray_exit": "Surt d’Aviora",
+  "news": "Novetats",
   "tray_open": "Obre Aviora",
   "tray_quit": "Deixa de vigilar",
   "tray_tip": "Aviora vigila els teus vols preferits",
