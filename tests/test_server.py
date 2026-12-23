@@ -58,3 +58,24 @@ class Server(AppTest):
             self.assertEqual(self.http.get(path).status_code, 404, path)
         self.assertEqual(self.http.post("/api/searches", data=b"x" * 70000, headers=dict(self.head, **{"Content-Type": "application/json"})).status_code, 413)
         self.assertEqual(self.http.get("/static/js/app.js").headers["Content-Type"].split(";")[0], "text/javascript")
+
+    def test_terms(self):
+        """Podmienky majú v oboch jazykoch rovnakú stavbu."""
+        shape = {}
+        for lang in ("de", "en", "sk"):
+            self.http.post("/api/settings", json={"lang": lang})
+            shape[lang] = self.http.get("/api/terms").get_json()
+        self.assertEqual(shape["de"], shape["en"])
+        self.assertEqual([tag for tag, _ in shape["sk"]], [tag for tag, _ in shape["en"]])
+        self.assertEqual((shape["sk"][0], shape["en"][0]), (["h3", "Podmienky a súkromie"], ["h3", "Terms and privacy"]))
+
+    def test_language_of_first_start(self):
+        """Nová appka je po anglicky. Komu sa doteraz riadila podľa Windows, tomu jazyk ostane."""
+        with mock.patch.object(server.texts, "windows", return_value="sk"), mock.patch.object(server.db, "init"), mock.patch.object(server.db, "queue_favorites"), \
+                mock.patch.object(server, "worker"), mock.patch.object(server, "calendar"), mock.patch.object(server, "travel"), mock.patch.object(server, "cloud"):
+            for before, expected in ((None, None), ("2.0.0", "sk")):
+                server.db.save_settings({"lang": None, "version": before})
+                with mock.patch.object(server.db, "get_settings", side_effect=lambda real=server.db.get_settings: {k: v for k, v in real().items() if v is not None}):
+                    server.start()
+                    self.assertEqual(server.db.get_settings().get("lang"), expected)
+        self.http.post("/api/settings", json={"lang": "sk"})
