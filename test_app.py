@@ -93,6 +93,24 @@ class App(unittest.TestCase):
             self.assertEqual(res.status_code, 400, bad)
             self.assertTrue(res.get_json()["error"])
 
+    def test_settings_are_saved_and_checked(self):
+        post = lambda data: self.http.post("/api/settings", json=data, headers=self.head)
+        self.assertIn('<html lang="sk" data-theme="dark">', self.http.get("/").get_data(as_text=True))
+        self.assertEqual(post({"theme": "light", "lang": "en", "volume": 0}).get_json(), {"theme": "light", "lang": "en", "sound": "cabin", "volume": 0})
+        page = self.http.get("/").get_data(as_text=True)
+        self.assertIn('<html lang="en" data-theme="light">', page)
+        self.assertIn('"sound": "cabin"', page)
+        for bad in ({"theme": "x"}, {"volume": 101}, {"volume": True}, {"other": 1}):
+            self.assertEqual(post(bad).status_code, 400, bad)
+        post({"theme": "dark", "lang": "sk", "volume": 70})
+
+    def test_places_in_both_languages(self):
+        self.assertEqual(places.find("vienna")[0], places.find("viedeň")[0])
+        self.assertEqual((places.find("japan")[0]["label"], places.find("japan")[0]["label_en"]), ("Japonsko", "Japan"))
+        sid = db.create_search("staré", params(origin={"type": "airport", "kiwi": "VIE", "label": "Viedeň (VIE)"}), [("2027-01-01", "2027-01-05")])
+        self.assertEqual(self.http.get("/api/searches/%d" % sid).get_json()["params"]["origin"]["label_en"], "Vienna (VIE)")
+        self.http.delete("/api/searches/%d" % sid, headers=self.head)
+
     def test_foreign_requests_are_blocked(self):
         self.assertEqual(self.http.post("/api/searches", json=params()).status_code, 403)
         self.assertEqual(self.http.get("/api/searches", headers={"Host": "zla-stranka.sk"}).status_code, 403)

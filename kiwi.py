@@ -33,13 +33,13 @@ def _call(arguments):
         events = [line[5:] for line in raw.splitlines() if line.startswith("data:")]
         msg = json.loads(events[-1] if events else raw)
     except urllib.error.HTTPError as e:
-        raise KiwiError("Kiwi odpovedalo chybou %d" % e.code)
+        raise KiwiError("kiwi_http|%d" % e.code)
     except (OSError, ValueError) as e:
-        raise KiwiError("Kiwi neodpovedá (%s)" % type(e).__name__)
+        raise KiwiError("kiwi_silent")
     result = msg.get("result") or {}
     data = result.get("structuredContent") or {}
     if msg.get("error") or result.get("isError") or data.get("error") or "itineraries" not in data:
-        raise KiwiError("Kiwi odmietlo požiadavku: %s" % str(data.get("error") or msg.get("error") or "neznáma chyba")[:200])
+        raise KiwiError("kiwi_refused")
     return data["itineraries"] or []
 
 
@@ -109,7 +109,7 @@ class Worker(threading.Thread):
             try:
                 self.process(search_id)
             except Exception as e:  # neočakávaná chyba nesmie zastaviť ďalšie hľadania
-                db.set_status(search_id, "error", "Neočakávaná chyba: %s" % e)
+                db.set_status(search_id, "error", "unexpected|%s" % e)
 
     def process(self, search_id):
         if not db.set_status(search_id, "running", only_from=("queued",)):

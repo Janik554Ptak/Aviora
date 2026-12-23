@@ -27,7 +27,7 @@ def free_port(preferred):
 def main():
     if "--dev" in sys.argv:
         server.start(desktop=False)
-        print("Letenky bežia na http://127.0.0.1:5210", flush=True)
+        print("Aviora beží na http://127.0.0.1:5210", flush=True)
         make_server("127.0.0.1", 5210, server.app, threaded=True).serve_forever()
         return
 
@@ -37,7 +37,7 @@ def main():
     port = free_port(5211)
     http = make_server("127.0.0.1", port, server.app, threaded=True)
     threading.Thread(target=http.serve_forever, daemon=True).start()
-    window = webview.create_window("Letenky", "http://127.0.0.1:%d/" % port, width=1320, height=860, min_size=(900, 620))
+    window = webview.create_window("Aviora", "http://127.0.0.1:%d/" % port, width=1360, height=900, min_size=(900, 620))
 
     def close_others():
         for other in list(webview.windows):

@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS price_history (
   dep TEXT NOT NULL, source TEXT NOT NULL, price REAL NOT NULL, at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS history_by_day ON price_history (search_id, dep);
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 """
 
 FLIGHT_COLS = ("airlines", "out_from", "out_to", "out_dep", "out_arr", "out_min", "out_stops", "out_via", "out_airlines",
@@ -179,6 +180,16 @@ def save_flights(search_id, dep, ret, source, flights, manual=False, partial=Fal
         if flights:
             con.execute("INSERT INTO price_history VALUES (?, ?, ?, ?, ?)",
                         (search_id, dep, source, lowest or min(f["price"] for f in flights), at))
+
+
+def get_settings():
+    with connect() as con:
+        return {r["key"]: json.loads(r["value"]) for r in con.execute("SELECT key, value FROM settings")}
+
+
+def save_settings(values):
+    with connect(write=True) as con:
+        con.executemany("INSERT OR REPLACE INTO settings VALUES (?, ?)", [(k, json.dumps(v)) for k, v in values.items()])
 
 
 def delete_search(search_id):

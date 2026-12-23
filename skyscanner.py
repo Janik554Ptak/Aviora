@@ -121,7 +121,7 @@ class Verifier(threading.Thread):
         with self.lock:
             if self.jobs.get((search_id, dep), {}).get("state") in ("queued", "running"):
                 return
-            self.jobs[(search_id, dep)] = {"state": "queued", "message": "Čaká v poradí"}
+            self.jobs[(search_id, dep)] = {"state": "queued", "message": "queued"}
             self.queue.append((search_id, dep, ret, url))
         self.wake.set()
 
@@ -140,27 +140,27 @@ class Verifier(threading.Thread):
             while self.queue:
                 search_id, dep, ret, url = self.queue.popleft()
                 key = (search_id, dep)
-                self._set(key, "running", "Načítava sa Skyscanner")
+                self._set(key, "running", "loading")
                 try:
                     flights, partial = self.read(url, dep, ret)
                     db.save_flights(search_id, dep, ret, "skyscanner", flights, partial=partial)
-                    self._set(key, "done", "Overené")
+                    self._set(key, "done", "done")
                 except VerifyError as e:
                     self._set(key, "failed", str(e))
                 except Exception as e:  # chyba okna nesmie zastaviť ďalšie overenia
-                    self._set(key, "failed", "Cena sa nedala prečítať (%s)" % type(e).__name__)
+                    self._set(key, "failed", "unreadable")
 
     @staticmethod
     def read(url, dep, ret):
         import webview
-        window = webview.create_window("Skyscanner: overenie ceny", url, width=1100, height=820)
+        window = webview.create_window("Aviora – Skyscanner", url, width=1100, height=820)
         closed = threading.Event()
         window.events.closed += closed.set
         started = time.time()
         try:
             while time.time() - started < TOTAL_LIMIT:
                 if closed.wait(1.5):
-                    raise VerifyError("Okno bolo zatvorené skôr, než sa cena načítala")
+                    raise VerifyError("closed")
                 try:
                     page = json.loads(window.evaluate_js(READ_PAGE) or "{}")
                 except Exception:
@@ -173,8 +173,8 @@ class Verifier(threading.Thread):
                     if flights:
                         return flights, not page["ready"]
                     if page["empty"]:
-                        raise VerifyError("Skyscanner pre tento termín nič nenašiel")
-            raise VerifyError("Skyscanner sa nenačítal, skús to znova alebo cenu zapíš ručne")
+                        raise VerifyError("empty")
+            raise VerifyError("timeout")
         finally:
             if not closed.is_set():
                 window.destroy()

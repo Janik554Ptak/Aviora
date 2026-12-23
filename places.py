@@ -77,33 +77,75 @@ COUNTRIES = {
 }
 
 
+COUNTRIES_EN = {
+    "SK": "Slovakia", "CZ": "Czechia", "AT": "Austria", "HU": "Hungary", "PL": "Poland", "UA": "Ukraine", "DE": "Germany",
+    "CH": "Switzerland", "SI": "Slovenia", "HR": "Croatia", "RS": "Serbia", "BA": "Bosnia and Herzegovina", "ME": "Montenegro",
+    "MK": "North Macedonia", "AL": "Albania", "XK": "Kosovo", "GR": "Greece", "BG": "Bulgaria", "RO": "Romania", "MD": "Moldova",
+    "TR": "Turkey", "CY": "Cyprus", "MT": "Malta", "IT": "Italy", "FR": "France", "ES": "Spain", "PT": "Portugal",
+    "GB": "United Kingdom", "IE": "Ireland", "BE": "Belgium", "NL": "Netherlands", "LU": "Luxembourg", "DK": "Denmark", "NO": "Norway",
+    "SE": "Sweden", "FI": "Finland", "IS": "Iceland", "EE": "Estonia", "LV": "Latvia", "LT": "Lithuania", "GE": "Georgia",
+    "AM": "Armenia", "AZ": "Azerbaijan", "KZ": "Kazakhstan", "UZ": "Uzbekistan", "KG": "Kyrgyzstan", "TJ": "Tajikistan",
+    "MN": "Mongolia", "IL": "Israel", "JO": "Jordan", "LB": "Lebanon", "SA": "Saudi Arabia", "AE": "United Arab Emirates",
+    "QA": "Qatar", "BH": "Bahrain", "KW": "Kuwait", "OM": "Oman", "EG": "Egypt", "TN": "Tunisia", "MA": "Morocco", "DZ": "Algeria",
+    "SN": "Senegal", "CV": "Cape Verde", "GH": "Ghana", "NG": "Nigeria", "ET": "Ethiopia", "KE": "Kenya", "TZ": "Tanzania",
+    "UG": "Uganda", "RW": "Rwanda", "ZM": "Zambia", "ZW": "Zimbabwe", "BW": "Botswana", "NA": "Namibia", "ZA": "South Africa",
+    "MG": "Madagascar", "MU": "Mauritius", "SC": "Seychelles", "RE": "Réunion", "IN": "India", "NP": "Nepal", "LK": "Sri Lanka",
+    "MV": "Maldives", "BD": "Bangladesh", "PK": "Pakistan", "TH": "Thailand", "VN": "Vietnam", "KH": "Cambodia", "LA": "Laos",
+    "MM": "Myanmar", "MY": "Malaysia", "SG": "Singapore", "ID": "Indonesia", "PH": "Philippines", "BN": "Brunei", "CN": "China",
+    "HK": "Hong Kong", "MO": "Macao", "TW": "Taiwan", "KR": "South Korea", "JP": "Japan", "AU": "Australia", "NZ": "New Zealand",
+    "FJ": "Fiji", "PF": "French Polynesia", "US": "United States (USA)", "CA": "Canada", "MX": "Mexico", "CU": "Cuba",
+    "DO": "Dominican Republic", "JM": "Jamaica", "BS": "Bahamas", "BB": "Barbados", "PR": "Puerto Rico", "GT": "Guatemala",
+    "BZ": "Belize", "HN": "Honduras", "SV": "El Salvador", "NI": "Nicaragua", "CR": "Costa Rica", "PA": "Panama", "CO": "Colombia",
+    "VE": "Venezuela", "EC": "Ecuador", "PE": "Peru", "BO": "Bolivia", "BR": "Brazil", "PY": "Paraguay", "UY": "Uruguay",
+    "AR": "Argentina", "CL": "Chile", "GL": "Greenland", "FO": "Faroe Islands",
+}
+# Anglické názvy tam, kde databáza letísk uvádza iné mesto, než ľudia hľadajú.
+CITY_EN = {
+    "DPS": "Bali (Denpasar)", "MLE": "Malé (Maldives)", "TFS": "Tenerife South", "TFN": "Tenerife North", "PMI": "Mallorca",
+    "OKA": "Okinawa", "LPA": "Gran Canaria", "CTS": "Sapporo", "KEF": "Reykjavik", "ZNZ": "Zanzibar", "PRG": "Prague", "VIE": "Vienna",
+    "SGN": "Ho Chi Minh City", "KRK": "Krakow", "FNC": "Madeira (Funchal)",
+}
+
+
 def plain(text):
     text = unicodedata.normalize("NFKD", text.lower())
     return "".join(c for c in text if not unicodedata.combining(c)).strip()
 
 
 def _build():
+    """Každé miesto má slovenský aj anglický názov, hľadať sa dá podľa oboch."""
     entries, metro_of = [], {}
     for code, name in COUNTRIES.items():
-        entries.append(({"type": "country", "label": name, "detail": "krajina, všetky letiská", "kiwi": code, "sky": None},
-                        [plain(name)], 0))
+        english = COUNTRIES_EN[code]
+        entries.append(({"type": "country", "kiwi": code, "sky": None, "label": name, "detail": "krajina, všetky letiská",
+                         "label_en": english, "detail_en": "country, all airports"}, [plain(name), plain(english)], 0))
     for name, english, country, sky, codes in METROS:
         codes = codes.split()
-        metro_of.update({c: (name, sky) for c in codes})
-        entries.append(({"type": "city", "label": name, "detail": "%s, všetky letiská (%s)" % (COUNTRIES.get(country, country), ", ".join(codes)),
-                         "kiwi": english, "sky": sky}, [plain(name), plain(english)], 0))
+        metro_of.update({c: (name, sky, english) for c in codes})
+        entries.append(({"type": "city", "kiwi": english, "sky": sky, "label": name, "label_en": english,
+                         "detail": "%s, všetky letiská (%s)" % (COUNTRIES[country], ", ".join(codes)),
+                         "detail_en": "%s, all airports (%s)" % (COUNTRIES_EN[country], ", ".join(codes))}, [plain(name), plain(english)], 0))
     for code, a in airportsdata.load("IATA").items():
         if not a["city"] or not a["name"]:
             continue
-        city = CITY_SK.get(code) or (metro_of[code][0] if code in metro_of else a["city"])
+        metro = metro_of.get(code)
+        city = CITY_SK.get(code) or (metro[0] if metro else a["city"])
+        english = CITY_EN.get(code) or (metro[2] if metro else a["city"])
         known = code in BIG or code in CITY_SK or code in metro_of
-        entries.append(({"type": "airport", "label": "%s (%s)" % (city, code),
-                         "detail": "%s, %s" % (a["name"], COUNTRIES.get(a["country"], a["country"])), "kiwi": code, "sky": code.lower()},
-                        [plain(city), plain(a["city"]), plain(a["name"]), code.lower()], 1 if known else 3))
+        entries.append(({"type": "airport", "kiwi": code, "sky": code.lower(), "label": "%s (%s)" % (city, code), "label_en": "%s (%s)" % (english, code),
+                         "detail": "%s, %s" % (a["name"], COUNTRIES.get(a["country"], a["country"])),
+                         "detail_en": "%s, %s" % (a["name"], COUNTRIES_EN.get(a["country"], a["country"]))},
+                        [plain(city), plain(english), plain(a["city"]), plain(a["name"]), code.lower()], 1 if known else 3))
     return entries, metro_of
 
 
 ENTRIES, METRO_OF = _build()
+BY_KEY = {(p["type"], p["kiwi"]): p for p, _, _ in ENTRIES}
+
+
+def known(place):
+    """Úplný záznam miesta podľa typu a kódu, alebo None."""
+    return BY_KEY.get((place.get("type"), place.get("kiwi"))) if isinstance(place, dict) else None
 
 
 def find(query, limit=8):

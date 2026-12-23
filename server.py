@@ -1,7 +1,8 @@
 """Lokálny server appky. Počúva iba na tomto počítači (127.0.0.1)."""
+import os
 from datetime import date, timedelta
 
-from flask import Flask, abort, jsonify, request, send_from_directory
+from flask import Flask, abort, jsonify, make_response, request
 
 import db
 import kiwi
@@ -10,6 +11,12 @@ import skyscanner
 
 MAX_DAYS = 370
 CABINS = ("economy", "premiumeconomy", "business", "first")
+SETTINGS = {  # možnosti nastavení, prvá je predvolená
+    "theme": ("dark", "light", "system"),
+    "lang": ("sk", "en"),
+    "sound": ("cabin", "airport", "drop", "bell", "marimba", "harp", "beep", "sonar", "fanfare", "crystal", "none"),
+    "volume": (70,) + tuple(range(101)),
+}
 
 app = Flask(__name__, static_folder="static", static_url_path="/static")
 app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
@@ -36,20 +43,40 @@ def only_local():
         abort(403)
 
 
+def fail(code, *args, status=400):
+    """Chyba ide do rozhrania ako kód, vetu z neho spraví podľa zvoleného jazyka."""
+    abort(make_response(jsonify(error=code, args=args), status))
+
+
 @app.errorhandler(400)
 @app.errorhandler(404)
 def error(e):
-    return jsonify(error=e.description), e.code
+    return jsonify(error="not_found" if e.code == 404 else "bad_request", args=[]), e.code
+
+
+def settings():
+    saved = db.get_settings()
+    return {k: saved[k] if saved.get(k) in options else options[0] for k, options in SETTINGS.items()}
 
 
 @app.get("/")
 def index():
-    return send_from_directory("static", "index.html")
+    # Vzhľad a jazyk sú v stránke hneď, aby pri štarte neblikla v inom.
+    with open(os.path.join(app.static_folder, "index.html"), encoding="utf-8") as f:
+        page = f.read()
+    now = settings()
+    page = page.replace('<html lang="sk" data-theme="dark">', '<html lang="%s" data-theme="%s">' % (now["lang"], now["theme"]))
+    return page.replace("/*SETTINGS*/{}", app.json.dumps(dict(now, desktop=verifier is not None)))
 
 
-@app.get("/api/mode")
-def mode():
-    return jsonify(desktop=verifier is not None)
+@app.post("/api/settings")
+def change_settings():
+    data = request.get_json(silent=True) or {}
+    for key, value in data.items():
+        if key not in SETTINGS or isinstance(value, bool) or value not in SETTINGS[key]:
+            fail("bad_request")
+    db.save_settings(data)
+    return jsonify(settings())
 
 
 @app.get("/api/places")
@@ -57,30 +84,30 @@ def find_places():
     return jsonify(places.find(request.args.get("q", "")))
 
 
-def _place(data, key, what):
-    value = data.get(key)
-    if not isinstance(value, dict) or not value.get("kiwi") or not value.get("label"):
-        abort(400, "Vyber %s zo zoznamu." % what)
-    return {k: value.get(k) for k in ("type", "label", "detail", "kiwi", "sky")}
-
-
-def _number(data, key, low, high, what):
+def _number(data, key, low, high):
     value = data.get(key)
     if not isinstance(value, int) or isinstance(value, bool) or not low <= value <= high:
-        abort(400, "%s musí byť od %d do %d." % (what, low, high))
+        fail("range", key, low, high)
     return value
 
 
-def _date(data, key, what):
+def _date(data, key):
     try:
         return date.fromisoformat(data.get(key) or "")
     except (TypeError, ValueError):
-        abort(400, "Vyplň %s." % what)
+        fail("need_dates")
 
 
 def day_pairs(first, last, nights):
     count = (last - first).days - nights + 1
     return [((first + timedelta(i)).isoformat(), (first + timedelta(i + nights)).isoformat()) for i in range(count)]
+
+
+def _with_places(row):
+    """Staršie hľadania nemajú uložené anglické názvy, preto sa doplnia pri čítaní."""
+    for key in ("origin", "dest"):
+        row["params"][key] = places.known(row["params"][key]) or row["params"][key]
+    return row
 
 
 @app.get("/api/searches")
@@ -89,35 +116,37 @@ def searches():
     for r in db.lowest_by_airports():
         if places.same_city(r["out_to"], r["in_from"]):
             best[r["search_id"]] = min(r["price"], best.get(r["search_id"], r["price"]))
-    return jsonify([dict(s, best=best.get(s["id"])) for s in db.list_searches()])
+    return jsonify([_with_places(dict(s, best=best.get(s["id"]))) for s in db.list_searches()])
 
 
 @app.post("/api/searches")
 def new_search():
     data = request.get_json(silent=True) or {}
-    origin, dest = _place(data, "origin", "miesto odletu"), _place(data, "dest", "miesto príletu")
+    origin, dest = places.known(data.get("origin")), places.known(data.get("dest"))
+    if not origin or not dest:
+        fail("pick_dest" if origin else "pick_origin")
     if origin["kiwi"] == dest["kiwi"]:
-        abort(400, "Odlet a prílet nemôžu byť rovnaké.")
-    nights = _number(data, "nights", 1, 180, "Počet dní")
-    first, last = _date(data, "date_from", "najskorší odlet"), _date(data, "date_to", "najneskorší návrat")
+        fail("same_place")
+    nights = _number(data, "nights", 1, 180)
+    first, last = _date(data, "date_from"), _date(data, "date_to")
     if first < date.today():
-        abort(400, "Najskorší odlet nemôže byť v minulosti.")
+        fail("past")
     pairs = day_pairs(first, last, nights)
     if not pairs:
-        abort(400, "Do tohto obdobia sa pobyt na %d dní nezmestí." % nights)
+        fail("too_short", nights)
     if len(pairs) > MAX_DAYS:
-        abort(400, "Obdobie je pridlhé, naraz sa dá prejsť najviac %d termínov." % MAX_DAYS)
-    adults, children = _number(data, "adults", 1, 9, "Počet dospelých"), _number(data, "children", 0, 8, "Počet detí")
-    infants = _number(data, "infants", 0, 4, "Počet detí do 2 rokov")
+        fail("too_long", MAX_DAYS)
+    adults, children = _number(data, "adults", 1, 9), _number(data, "children", 0, 8)
+    infants = _number(data, "infants", 0, 4)
     if adults + children > 9:
-        abort(400, "Naraz sa dá hľadať najviac pre 9 cestujúcich.")
+        fail("too_many")
     if infants > adults:
-        abort(400, "Detí do 2 rokov nemôže byť viac než dospelých.")
+        fail("too_many_infants")
     cabin, stops = data.get("cabin"), data.get("max_stops")
     if cabin not in CABINS:
-        abort(400, "Vyber triedu.")
+        fail("bad_request")
     if stops not in (None, 0, 1, 2):
-        abort(400, "Neplatný počet prestupov.")
+        fail("bad_request")
     params = {"origin": origin, "dest": dest, "nights": nights, "date_from": first.isoformat(), "date_to": last.isoformat(),
               "adults": adults, "children": children, "infants": infants, "cabin": cabin, "max_stops": stops,
               "self_transfer": bool(data.get("self_transfer"))}
@@ -129,8 +158,8 @@ def new_search():
 def _search_or_404(search_id):
     row = db.get_search(search_id)
     if row is None:
-        abort(404, "Hľadanie neexistuje.")
-    return row
+        fail("not_found", status=404)
+    return _with_places(row)
 
 
 @app.get("/api/searches/<int:search_id>")
@@ -185,7 +214,7 @@ def refresh(search_id):
 def _day(row, dep):
     day = next((d for d in row["days"] if d["dep"] == dep), None)
     if day is None:
-        abort(404, "Tento termín v hľadaní nie je.")
+        fail("not_found", status=404)
     return day
 
 
@@ -202,7 +231,7 @@ def verify(search_id, dep):
                  and places.same_city(f["out_to"], f["in_from"])), None)
     url = skyscanner.build_url(row["params"], dep, day["ret"], best and best["out_from"], best and best["out_to"])
     if not url:
-        abort(400, "Pre tento termín ešte nie je známe letisko, najprv ho nechaj vyhľadať.")
+        fail("no_airport")
     if verifier is None:
         return jsonify(mode="manual", url=url)
     verifier.add(search_id, dep, day["ret"], url)
@@ -215,6 +244,6 @@ def manual(search_id, dep):
     day = _day(row, dep)
     price = (request.get_json(silent=True) or {}).get("price")
     if not isinstance(price, (int, float)) or isinstance(price, bool) or not 0 < price < 1000000:
-        abort(400, "Zadaj cenu v eurách.")
+        fail("price")
     db.save_flights(search_id, dep, day["ret"], "skyscanner", [{"price": float(price)}], manual=True)
     return jsonify(ok=True)
