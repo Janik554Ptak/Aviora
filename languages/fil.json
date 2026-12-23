@@ -388,6 +388,17 @@
   "e_kiwi_refused": "Tinanggihan ng Kiwi ang kahilingan.",
   "e_unexpected": "Hindi inaasahang error: {0}",
 
+  "upd_title": "Bagong bersyon {0}",
+  "upd_text": "Bersyon {0} ang gamit mo. Mananatili ang mga paghahanap, paborito at setting mo. Magsasara ang app at kusang magbubukas muli.",
+  "upd_now": "I-update",
+  "upd_later": "Mamaya",
+  "upd_check": "Tingnan kung may update",
+  "upd_latest": "Nasa iyo ang pinakabagong bersyon.",
+  "upd_loading": "Dina-download… {0}%",
+  "upd_installing": "Ini-install, magbubukas muli ang app maya-maya.",
+  "e_update_check": "Hindi masuri kung may bagong bersyon. Tingnan ang internet mo at subukan muli.",
+  "e_update": "Hindi gumana ang update. Subukan muli.",
+
   "tray_open": "Buksan ang Aviora",
   "tray_quit": "Itigil ang pagbabantay",
   "tray_tip": "Binabantayan ng Aviora ang mga paborito mong flight",
