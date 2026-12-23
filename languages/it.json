@@ -530,7 +530,7 @@
   "ac_logout_all": "Esci ovunque",
   "ac_wipe": "Rimuovi ricerche e preferiti anche da questo computer",
   "ac_delete": "Elimina account",
-  "ac_delete_text": "L’account e tutto ciò che contiene verranno eliminati. Non si può annullare. Ciò che è su questo computer resta.",
+  "ac_delete_text": "L’account e tutto ciò che contiene verranno eliminati. Non si può annullare.",
   "ac_deleted": "L’account è stato eliminato.",
   "ac_page_ok": "Fatto. Puoi chiudere questa pagina e tornare ad Aviora.",
   "ac_page_bad": "Non ha funzionato. Torna ad Aviora e riprova.",
