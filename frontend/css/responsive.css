@@ -48,6 +48,7 @@
   .fav-list { grid-template-columns: minmax(0, 1fr); }
   .fly { gap: 20px; }
   .fly > b { font-size: 14px; max-width: 84px; }
+  .when-head { flex-wrap: wrap; }
   .months { grid-template-columns: repeat(4, 1fr); }
   .cal-grid { grid-template-columns: 1fr; }
   .cal-grid > :last-child { display: none; }
