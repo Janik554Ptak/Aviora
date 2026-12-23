@@ -1,5 +1,6 @@
 """Testy bez internetu: python -m unittest test_app"""
 import os
+import sqlite3
 import tempfile
 import unittest
 from datetime import date, timedelta
@@ -38,8 +39,9 @@ def params(**over):
     return dict(base, **over)
 
 
-def flight(price):
-    return {"price": price, "airlines": "Scoot", "out_from": "VIE", "out_to": "NRT", "out_min": 100, "in_min": 100, "out_stops": 0, "in_stops": 0}
+def flight(price, dep="2027-05-01", ret="2027-05-21", **over):
+    return dict({"price": price, "airlines": "Scoot", "out_from": "VIE", "out_to": "NRT", "in_from": "HND", "in_to": "VIE", "out_dep": dep + "T10:00", "out_arr": dep + "T20:00",
+                 "in_dep": ret + "T10:00", "in_arr": ret + "T20:00", "out_min": 100, "in_min": 100, "out_stops": 0, "in_stops": 0}, **over)
 
 
 class Skyscanner(unittest.TestCase):
@@ -83,12 +85,43 @@ class App(unittest.TestCase):
         return self.http.post("/api/searches", json=params(**over), headers=self.head)
 
     def test_user_example_has_64_dates(self):
-        pairs = server.day_pairs(date(2027, 8, 20), date(2027, 11, 11), 20)
-        self.assertEqual((len(pairs), pairs[0], pairs[-1]), (64, ("2027-08-20", "2027-09-09"), ("2027-10-22", "2027-11-11")))
+        jobs = server.plan_jobs(date(2027, 8, 20), date(2027, 11, 11), 20, 20, ["VIE"])
+        self.assertEqual((len(jobs), jobs[0], jobs[-1]), (64, ("2027-08-20", "2027-09-09", None, "VIE", 0), ("2027-10-22", "2027-11-11", None, "VIE", 0)))
+
+    def test_range_and_more_airports(self):
+        jobs = server.plan_jobs(date(2027, 5, 1), date(2027, 5, 21), 16, 18, ["VIE", "BTS"])
+        rough, exact = [j for j in jobs if j[4]], [j for j in jobs if not j[4]]
+        self.assertEqual(len(rough), 5)                    # 1. až 5. mája sa zmestí aspoň 16 dní
+        self.assertEqual(rough[0], ("2027-05-01", "2027-05-17", "2027-05-19", "VIE,BTS", 1))
+        self.assertEqual(rough[-1][1:3], ("2027-05-21", "2027-05-21"))
+        self.assertEqual(len(exact), 2 * (3 + 3 + 3 + 2 + 1))
+        self.assertTrue(all(j[1] <= "2027-05-21" for j in exact))
+
+    def test_range_search_goes_from_rough_to_exact(self):
+        first = date.today() + timedelta(30)
+        sid = self.create(nights=5, nights_to=6, nearby=[places.known({"type": "airport", "kiwi": "BTS"})], date_from=first.isoformat(), date_to=(first + timedelta(7)).isoformat()).get_json()["id"]
+        calls = []
+
+        def answer(p, origin, dep, ret, ret_to=None, **more):
+            calls.append((origin, dep, ret, ret_to))
+            if ret_to:  # druhý deň odletu vyzerá najlacnejšie, presné ceny majú začať ním
+                return [flight(300 if dep != (first + timedelta(1)).isoformat() else 100, dep, ret, out_from="BTS", in_to="BTS")]
+            return [flight(90 if origin == "VIE" else 95, dep, ret, out_from=origin, in_to=origin)]
+        data = self.run_worker(sid, answer)
+        self.assertEqual([c[3] is not None for c in calls], [True] * 3 + [False] * 10)
+        self.assertEqual(calls[3][1], (first + timedelta(1)).isoformat())
+        self.assertEqual((data["status"], data["done"], data["total"]), ("done", 13, 13))
+        self.assertEqual(len(data["flights"]), 10)  # hrubé ceny nahradili presné
+        self.assertEqual({f["origin"] for f in data["flights"]}, {"VIE", "BTS"})
+        self.http.post("/api/searches/%d/refresh" % sid, headers=self.head)
+        self.assertEqual(self.http.get("/api/searches/%d" % sid).get_json()["rough_left"], 0)  # pri obnove sa hrubý prechod nerobí
+        self.http.delete("/api/searches/%d" % sid, headers=self.head)
 
     def test_validation(self):
         for bad in ({"origin": None}, {"nights": 0}, {"nights": "20"}, {"date_from": "2020-01-01"}, {"date_to": ""}, {"nights": 60},
-                    {"adults": 0}, {"infants": 2}, {"cabin": "x"}, {"dest": places.find("viedeň")[0]}):
+                    {"adults": 0}, {"infants": 2}, {"cabin": "x"}, {"dest": places.find("viedeň")[0]},
+                    {"nights_to": 10}, {"nights_to": 90}, {"children": 1, "child_ages": [1]}, {"children": 1, "child_ages": [5, 6]}, {"nearby": [{"type": "airport", "kiwi": "XXX"}]},
+                    {"origin": places.known({"type": "airport", "kiwi": "HND"})}, {"nearby": [places.known({"type": "airport", "kiwi": "NRT"})]}):
             res = self.create(**bad)
             self.assertEqual(res.status_code, 400, bad)
             self.assertTrue(res.get_json()["error"])
@@ -106,8 +139,16 @@ class App(unittest.TestCase):
 
     def test_places_in_both_languages(self):
         self.assertEqual(places.find("vienna")[0], places.find("viedeň")[0])
+        first = lambda q, **k: places.find(q, **k)[0]["label"]
+        for typed, expected in (("vi", "Viedeň (VIE)"), ("koš", "Košice (KSC)"), ("kos", "Košice (KSC)"), ("ko", "Košice (KSC)"), ("b", "Bratislava (BTS)"), ("bu", "Budapešť (BUD)")):
+            self.assertEqual(first(typed, origin=True), expected, typed)
+        for typed, expected in (("vi", "Viedeň (VIE)"), ("wien", "Viedeň (VIE)"), ("nyc", "New York"), ("usa", "Spojené štáty (USA)"), ("uk", "Spojené kráľovstvo"), ("england", "Anglicko"),
+                                ("kret", "Kréta"), ("sicily", "Sicília"), ("kanar", "Kanárske ostrovy"), ("barcelna", "Barcelona (BCN)"), ("lon", "Londýn"), ("kos", "Kos (KGS)"), ("koš", "Košice (KSC)")):
+            self.assertEqual(first(typed), expected, typed)
+        self.assertTrue(places.find("ralph wien memorial")[0]["weak"])
+        self.assertEqual([p["kiwi"] for p in places.nearby(places.known({"type": "airport", "kiwi": "VIE"}))][:2], ["BTS", "BRQ"])
         self.assertEqual((places.find("japan")[0]["label"], places.find("japan")[0]["label_en"]), ("Japonsko", "Japan"))
-        sid = db.create_search("staré", params(origin={"type": "airport", "kiwi": "VIE", "label": "Viedeň (VIE)"}), [("2027-01-01", "2027-01-05")])
+        sid = db.create_search("staré", params(origin={"type": "airport", "kiwi": "VIE", "label": "Viedeň (VIE)"}), [("2027-01-01", "2027-01-05", None, "VIE", 0)])
         self.assertEqual(self.http.get("/api/searches/%d" % sid).get_json()["params"]["origin"]["label_en"], "Vienna (VIE)")
         self.http.delete("/api/searches/%d" % sid, headers=self.head)
 
@@ -122,14 +163,17 @@ class App(unittest.TestCase):
 
     def test_whole_flow(self):
         sid = self.create().get_json()["id"]
-        data = self.run_worker(sid, lambda p, dep, ret: [flight(900), flight(800)])
+        data = self.run_worker(sid, lambda p, o, dep, ret, ret_to=None: [flight(900, dep, ret), flight(800, dep, ret)])
         self.assertEqual((data["status"], len(data["days"]), len(data["flights"])), ("done", 6, 12))
         dep = data["days"][0]["dep"]
-        self.assertEqual(self.http.post("/api/searches/%d/manual/%s" % (sid, dep), json={"price": 700}, headers=self.head).status_code, 200)
+        fid = data["flights"][0]["id"]
+        self.assertEqual(data["flights"][0]["dep"], dep)
+        self.assertEqual(self.http.post("/api/flights/%d/manual" % fid, json={"price": 700}, headers=self.head).status_code, 200)
         self.http.post("/api/searches/%d/refresh" % sid, headers=self.head)
-        data = self.run_worker(sid, lambda p, dep, ret: [flight(850)])
+        data = self.run_worker(sid, lambda p, o, dep, ret, ret_to=None: [flight(850, dep, ret)])
         self.assertEqual(sorted(f["price"] for f in data["flights"] if f["dep"] == dep), [700, 850])  # overená cena ostala
-        history = self.http.get("/api/searches/%d/history/%s" % (sid, dep)).get_json()
+        fid = next(f["id"] for f in data["flights"] if f["dep"] == dep)
+        history = self.http.get("/api/flights/%d/history" % fid).get_json()
         self.assertEqual([h["price"] for h in history], [800, 700, 850])
         self.http.delete("/api/searches/%d" % sid, headers=self.head)
         self.assertEqual(self.http.get("/api/searches/%d" % sid).status_code, 404)
@@ -139,10 +183,11 @@ class App(unittest.TestCase):
         sid = self.create(dest=places.find("japonsko")[0]).get_json()["id"]
         jaw = dict(flight(500), out_to="HND", in_from="KIX")
         normal = dict(flight(600), out_to="KIX", in_from="KIX")
-        data = self.run_worker(sid, lambda p, dep, ret: [jaw, normal])
+        data = self.run_worker(sid, lambda p, o, dep, ret, ret_to=None: [jaw, normal])
         self.assertEqual([f["open_jaw"] for f in data["flights"][:1]], [True])
-        self.assertIn("/vie/osaa/", data["days"][0]["sky_url"])
-        history = self.http.get("/api/searches/%d/history/%s" % (sid, data["days"][0]["dep"])).get_json()
+        fid = data["flights"][-1]["id"]
+        self.assertIn("/vie/osaa/", self.http.get("/api/flights/%d/skyscanner" % fid).headers["Location"])
+        history = self.http.get("/api/flights/%d/history" % fid).get_json()
         self.assertEqual(history[0]["price"], 600)
         self.assertTrue(places.same_city("HND", "NRT"))
 
@@ -151,17 +196,111 @@ class App(unittest.TestCase):
         data = self.run_worker(sid, kiwi.KiwiError("Kiwi neodpovedá"))
         self.assertEqual((data["status"], [d["status"] for d in data["days"]].count("error")), ("error", 4))
         self.http.post("/api/searches/%d/continue" % sid, headers=self.head)
-        data = self.run_worker(sid, lambda p, dep, ret: [flight(500)])
+        data = self.run_worker(sid, lambda p, o, dep, ret, ret_to=None: [flight(500, dep, ret)])
         self.assertEqual((data["status"], {d["status"] for d in data["days"]}), ("done", {"ok"}))
 
     def test_stop(self):
         sid = self.create().get_json()["id"]
 
-        def one_then_stop(p, dep, ret):
+        def one_then_stop(p, o, dep, ret, ret_to=None):
             self.http.post("/api/searches/%d/stop" % sid, headers=self.head)
             return [flight(1)]
         data = self.run_worker(sid, one_then_stop)
         self.assertEqual((data["status"], [d["status"] for d in data["days"]].count("ok")), ("stopped", 1))
+
+
+    def test_return_to_other_airport_is_not_usual(self):
+        self.assertFalse(kiwi.usual(flight(1, out_from="BTS", in_to="KSC")))
+        self.assertTrue(kiwi.usual(flight(1, out_to="HND", in_from="NRT")))
+
+    def test_country_tries_one_city_when_all_returns_differ(self):
+        jaw, normal = flight(50, out_to="MXP", in_from="FCO"), flight(60, out_to="MXP", in_from="MXP")
+        with mock.patch.object(kiwi, "search", side_effect=[[jaw], [normal]]) as search, mock.patch.object(kiwi.time, "sleep"):
+            self.assertEqual(kiwi.fetch(params(), "SK", "2027-05-01", "2027-05-05"), [jaw, normal])
+        self.assertEqual((search.call_args.args[1], search.call_args.kwargs["dest"]), ("VIE", "MXP"))
+
+
+class Favorites(unittest.TestCase):
+    setUpClass = classmethod(App.setUpClass.__func__)
+    create, run_worker = App.create, App.run_worker
+
+    def post(self, path, **data):
+        return self.http.post("/api/favorites" + path, json=data, headers=self.head)
+
+    def one(self, fid):
+        return next(f for f in self.http.get("/api/favorites").get_json() if f["id"] == fid)
+
+    def check(self, answers):
+        with mock.patch.object(kiwi, "search", side_effect=answers) as search, mock.patch.object(kiwi.time, "sleep"):
+            kiwi.Worker().check_favorites()
+        return search
+
+    def test_saving_checking_and_past_prices(self):
+        sid = self.create().get_json()["id"]
+        data = self.run_worker(sid, lambda p, o, dep, ret, ret_to=None: [flight(500, dep, ret), flight(620, dep, ret, out_dep=dep + "T18:00")])
+        saved = next(f for f in data["flights"] if f["price"] == 620)
+        fid = self.post("", flight=saved["id"]).get_json()["id"]
+        self.assertEqual(self.post("", flight=saved["id"]).get_json()["id"], fid)  # druhýkrát sa neuloží
+        self.http.delete("/api/searches/%d" % sid, headers=self.head)               # obľúbené prežije vymazanie hľadania
+        f = self.one(fid)
+        self.assertEqual((f["current"]["value"], f["current"]["lowest"], f["previous"]), (620, 500, None))
+
+        now = lambda price, **k: flight(price, saved["dep"], saved["ret"], **k)
+        mine = dict(out_dep=saved["dep"] + "T18:00")
+        self.post("/%d/check" % fid)
+        self.check([[now(480), now(590, **mine)]])
+        f = self.one(fid)
+        self.assertEqual((f["status"], f["current"]["value"], f["previous"]["value"], f["current"]["lowest"], f["gone"]), ("idle", 590, 620, 480, False))
+
+        self.post("/%d/check" % fid)     # medzi najlacnejšími nie je, nájde sa podľa hodiny odletu
+        search = self.check([[now(480)], [now(640, **mine)]])
+        self.assertEqual(search.call_args.kwargs["dtime_from"], 18)
+        self.assertEqual(self.one(fid)["current"]["value"], 640)
+
+        self.post("/%d/check" % fid)     # let sa už nepredáva
+        self.check([[now(470)], []])
+        f = self.one(fid)
+        self.assertEqual((f["gone"], f["current"]["value"], len(f["prices"])), (True, 470, 4))
+
+        self.post("/%d/check" % fid)
+        self.check(kiwi.KiwiError("kiwi_silent"))
+        self.assertEqual((self.one(fid)["status"], self.one(fid)["error"]), ("error", "kiwi_silent"))
+        self.assertEqual(db.queue_favorites(60), 0)  # práve kontrolované sa po spustení nekontroluje znova
+        self.assertEqual(self.post("/%d" % fid, note=" s babkou ", target=450).status_code, 200)
+        self.assertEqual((self.one(fid)["note"], self.one(fid)["target"]), ("s babkou", 450))
+        for bad in ({"note": "x" * 201}, {"target": -1}, {"target": "5"}):
+            self.assertEqual(self.post("/%d" % fid, **bad).status_code, 400, bad)
+        self.http.delete("/api/favorites/%d" % fid, headers=self.head)
+        self.assertEqual(self.http.get("/api/favorites").get_json(), [])
+
+    def test_verified_flight_compares_kiwi_with_kiwi(self):
+        sid = self.create().get_json()["id"]
+        data = self.run_worker(sid, lambda p, o, dep, ret, ret_to=None: [flight(500, dep, ret)])
+        k = data["flights"][0]
+        db.save_flights(sid, k["dep"], k["ret"], k["origin"], "skyscanner", [flight(430, k["dep"], k["ret"])], lowest=430)
+        sky = next(f for f in db.get_flights(sid) if f["source"] == "skyscanner")
+        f = self.one(self.post("", flight=sky["id"]).get_json()["id"])
+        self.assertEqual((f["current"]["value"], f["sky"]["value"]), (500, 430))
+        self.http.delete("/api/favorites/%d" % f["id"], headers=self.head)
+
+
+class OldDatabase(unittest.TestCase):
+    def test_days_become_jobs(self):
+        with mock.patch.object(db, "DATA_DIR", tempfile.mkdtemp()):
+            con = sqlite3.connect(os.path.join(db.DATA_DIR, "letenky.db"))
+            con.executescript("""
+              CREATE TABLE searches (id INTEGER PRIMARY KEY, name TEXT NOT NULL, params TEXT NOT NULL, status TEXT NOT NULL, error TEXT, created_at TEXT NOT NULL, updated_at TEXT);
+              CREATE TABLE days (search_id INTEGER, dep TEXT, ret TEXT, status TEXT, fetched_at TEXT, PRIMARY KEY (search_id, dep));
+              CREATE TABLE price_history (search_id INTEGER, dep TEXT, source TEXT, price REAL, at TEXT);
+              INSERT INTO searches VALUES (1, 'x', '{"origin": {"kiwi": "VIE"}}', 'done', NULL, '2026-01-01', NULL);
+              INSERT INTO days VALUES (1, '2027-01-01', '2027-01-05', 'ok', '2026-12-01'), (1, '2027-01-02', '2027-01-06', 'empty', '2026-12-01');
+              INSERT INTO price_history VALUES (1, '2027-01-01', 'kiwi', 99, '2026-12-01');""")
+            con.close()
+            db.init()
+            db.init()  # druhé spustenie nesmie nič pokaziť
+            row = db.get_search(1)
+            self.assertEqual([(d["dep"], d["ret"], d["status"]) for d in row["days"]], [("2027-01-01", "2027-01-05", "ok"), ("2027-01-02", "2027-01-06", "empty")])
+            self.assertEqual([h["price"] for h in db.get_history(1, "2027-01-01", "2027-01-05", "VIE")], [99])
 
 
 if __name__ == "__main__":
