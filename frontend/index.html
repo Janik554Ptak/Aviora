@@ -24,6 +24,7 @@
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol>
   <symbol id="i-left" viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7"/></symbol>
   <symbol id="i-right" viewBox="0 0 24 24"><path d="m9.5 5 7 7-7 7"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9.500 6 6 6-6"/></symbol>
   <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.500-4.700-7.500-10.200A4.300 4.300 0 0 1 12 7.200a4.300 4.300 0 0 1 7.500 2.600C19.500 15.300 12 20 12 20z"/></symbol>
   <symbol id="i-plane" viewBox="0 0 24 24"><path d="M21 12c0-.9-.7-1.500-1.500-1.500H14L9 2.500H7l2.500 8H4.500L3 8.500H1.500L2.500 12l-1 3.500H3l1.500-2h5l-2.500 8h2l5-8h5.500c.8 0 1.500-.6 1.500-1.500z"/></symbol>
   <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
@@ -99,12 +100,12 @@
     <div class="section"><h2 data-t="my_searches"></h2><div id="search-list"></div></div>
   </section>
   <section id="favorites-view" class="section" hidden>
-    <div class="section-head"><div><h2 data-t="favorites"></h2><p class="hint" data-t="fav_hint"></p></div><button type="button" id="check-all" data-t="check_all"></button></div>
+    <div class="section-head"><div class="titled"><button type="button" class="round back" data-back data-t-label="back"><svg><use href="#i-left"/></svg></button><h2 data-t="favorites"></h2></div><button type="button" id="check-all" data-t="check_all"></button></div>
     <div class="fav-list" id="fav-list"></div>
   </section>
 
   <section id="result-view" hidden>
-    <header class="result-head"><div><h2 id="r-title"></h2><p id="r-sub" class="hint"></p></div><div class="actions" id="r-actions"></div></header>
+    <header class="result-head"><div class="titled"><button type="button" class="round back" data-back data-t-label="back"><svg><use href="#i-left"/></svg></button><div><h2 id="r-title"></h2><p id="r-sub" class="hint"></p></div></div><div class="actions" id="r-actions"></div></header>
     <div class="progress" id="r-progress" hidden><div class="fly" id="r-fly"></div><p></p></div>
     <p class="notice" id="r-notice" hidden></p>
 
@@ -134,7 +135,7 @@
         <div class="filter"><h4 data-t="stops"></h4><div class="choices slim" id="f-stops"></div></div>
         <div class="filter"><label for="f-price"><span data-t="f_price"></span><b id="f-price-text"></b></label><input type="range" id="f-price"></div>
         <div class="filter"><label for="f-hours"><span data-t="f_hours"></span><b id="f-hours-text"></b></label><input type="range" id="f-hours"></div>
-        <div class="filter"><h4 data-t="f_bags"></h4><div class="choices slim" id="f-bags"></div></div>
+        <div class="filter"><h4 data-t="bags"></h4><div class="choices slim" id="f-bags"></div></div>
         <div class="filter"><h4 data-t="f_time"></h4><div class="choices slim times" id="f-times"></div></div>
         <div class="filter"><label class="tick"><input type="checkbox" id="f-verified"><span data-t="f_verified"></span></label>
           <label class="tick" id="jaw-label"><input type="checkbox" id="f-jaw"><span><span data-t="f_jaw"></span><small data-t="f_jaw_hint"></small></span></label></div>
@@ -163,7 +164,8 @@
   <div class="dialog-head"><h3 id="settings-title" data-t="settings"></h3><button type="button" data-dismiss data-t="close"></button></div>
   <div class="setting"><h4 data-t="theme"></h4><div class="choices" id="s-theme"></div></div>
   <div class="setting"><h4 data-t="win"></h4><div class="choices" id="s-window"></div><p class="hint" id="s-window-hint"></p></div>
-  <div class="setting"><h4 data-t="language"></h4><div class="choices"><button type="button" data-lang="sk">Slovenčina</button><button type="button" data-lang="en">English</button></div></div>
+  <div class="setting"><h4 id="s-lang-name" data-t="language"></h4><div class="dropdown" id="s-lang"></div></div>
+  <div class="setting"><h4 id="s-currency-name" data-t="currency"></h4><div class="dropdown" id="s-currency"></div><p class="hint" id="s-rate"></p></div>
   <div class="setting"><h4 data-t="sound"></h4><p class="hint" data-t="sound_hint"></p><div class="choices sounds" id="s-sound"></div>
     <label class="volume" for="s-volume"><span data-t="volume"></span><input type="range" id="s-volume" min="0" max="100" step="5"><b id="s-volume-text"></b></label></div>
   <div class="setting" id="set-background"><h4 data-t="bg"></h4><div class="choices" id="s-background"></div><p class="hint" data-t="bg_hint"></p></div>
@@ -188,8 +190,11 @@
 <div id="toast" role="status" hidden></div>
 
 <script type="application/json" id="settings-data">/*SETTINGS*/{}</script>
+<script type="application/json" id="text-data">/*TEXT*/{}</script>
 <script src="/static/js/i18n.js"></script>
+<script src="/static/js/money.js"></script>
 <script src="/static/js/core.js"></script>
+<script src="/static/js/dropdown.js"></script>
 <script src="/static/js/sounds.js"></script>
 <script src="/static/js/charts.js"></script>
 <script src="/static/js/form.js"></script>
