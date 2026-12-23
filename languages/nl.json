@@ -494,7 +494,7 @@
   "ac_man": "Man",
   "ac_else": "Anders",
   "ac_unset": "Niet opgegeven",
-  "ac_origin": "Land van herkomst",
+  "town_none": "Deze plaats is niet gevonden. Kies een grotere stad in de buurt.",
   "ac_post": "Postcode",
   "ac_country": "Land",
   "ac_blank": "Je mag alles leeg laten.",
