@@ -1,0 +1,293 @@
+"""Účet a synchronizácia. Supabase nahrádza tests/fake_cloud.py."""
+import json
+import os
+import re
+import shutil
+import tempfile
+from unittest import mock
+
+from tests.common import AppTest, flight, params
+from tests.fake_cloud import CODE, FakeCloud
+from account import account, cloud, secret, sync
+from database import db
+from places import places
+from server import server
+
+MAIL, PASSWORD = "jana@example.com", "dlhe-heslo-123"
+NASTY = "Robert'); DROP TABLE searches; -- <img src=x onerror=alert(1)>"
+
+
+class Account(AppTest):
+    def setUp(self):
+        self.cloud = FakeCloud()
+        patch = mock.patch.object(cloud, "call", self.cloud.call)
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.homes = []
+        self.computer()
+
+    def tearDown(self):
+        for home in self.homes:
+            shutil.rmtree(home, ignore_errors=True)
+
+    def computer(self, home=None):
+        """Prejde na iný počítač: nový alebo ten, ktorého priečinok dostane."""
+        if home is None:
+            home = tempfile.mkdtemp()
+            self.homes.append(home)
+        db.DATA_DIR = home
+        db.init()
+        account._access.update(token=None, until=0)
+        account._state.update(recovery=False, error=None, out=False)
+        self.sync = server.cloud
+        self.sync.cursor, self.sync.owner, self.sync.next_remote, self.sync.state = {}, None, 0, ""
+        return home
+
+    def post(self, action, status=200, **data):
+        answer = self.http.post("/api/account/" + action, json=data)
+        self.assertEqual(answer.status_code, status, answer.get_json())
+        return answer.get_json()
+
+    def once(self):
+        self.sync.next_remote = 0
+        self.sync.once()
+
+    def signed(self, email=MAIL):
+        if email not in self.cloud.users:
+            self.cloud.add(email, PASSWORD)
+        return self.post("login", email=email, password=PASSWORD)
+
+    def searched(self, price=100.0, **over):
+        search_id = self.create(**over).get_json()["id"]
+        db.save_flights(search_id, params()["date_from"], params()["date_to"], "VIE", "kiwi", [dict(flight(price), url="https://www.kiwi.com/x")], lowest=price)
+        db.set_status(search_id, "done")
+        return search_id
+
+    def favorite(self, search_id):
+        return self.http.post("/api/favorites", json={"flight": db.get_flights(search_id)[0]["id"]}).get_json()["id"]
+
+    # ---------- prihlásenie ----------
+    def test_registration_with_code(self):
+        self.assertEqual(self.post("register", 400, email="zle", password=PASSWORD)["error"], "ac_email")
+        self.assertEqual(self.post("register", 400, email=MAIL, password="kratke")["error"], "ac_weak")
+        self.assertEqual(self.post("register", email=MAIL, password=PASSWORD)["waiting"], {"kind": "signup", "email": MAIL})
+        self.assertEqual(self.post("confirm", 400, code="000000")["error"], "ac_code")
+        now = self.post("confirm", code=" %s %s " % (CODE[:4], CODE[4:]))
+        self.assertEqual((now["user"]["email"], now["waiting"], now["profile"], now["recovery"]), (MAIL, None, None, False))
+        self.post("logout")
+        self.assertEqual(self.post("register", 400, email=MAIL, password=PASSWORD)["error"], "ac_exists")
+        self.assertIsNone(self.http.get("/api/account").get_json()["user"])
+
+    def test_only_invited(self):
+        self.cloud.invited = {"iny@example.com"}
+        self.assertEqual(self.post("register", 400, email=MAIL, password=PASSWORD)["error"], "ac_invite")
+
+    def test_wrong_password_and_unconfirmed(self):
+        self.cloud.add(MAIL, PASSWORD, confirmed=False)
+        self.assertEqual(self.post("login", 400, email=MAIL, password="ine-heslo-999")["error"], "ac_bad")
+        self.assertEqual(self.post("login", email=MAIL, password=PASSWORD)["waiting"]["kind"], "signup")  # nový kód je na ceste
+
+    def test_password_is_never_stored(self):
+        self.signed()
+        saved = json.dumps(db.get_settings())
+        self.assertNotIn(PASSWORD, saved)
+        self.assertNotIn("refresh-", saved)
+        self.assertNotIn("access-", self.http.get("/api/account").get_data(as_text=True))
+        self.assertEqual(secret.unlock(secret.lock("tajné")), "tajné")
+
+    def test_browser_way_back(self):
+        self.cloud.add(MAIL)
+        with mock.patch("webbrowser.open") as opened:
+            self.assertEqual(self.post("google")["waiting"]["kind"], "google")
+        url = opened.call_args[0][0]
+        self.assertTrue(url.startswith(cloud.URL + "/auth/v1/authorize?provider=google&"))
+        self.cloud.users[MAIL]["challenge"] = re.search("code_challenge=([^&]+)", url)[1]
+        path = "/account/" + db.get_settings()["account_flow"]["path"]
+        browser = server.app.test_client()  # prehliadač kľúč appky nepozná
+        self.assertIn("Nepodarilo", browser.get("/account/cudzia-adresa?code=code-" + MAIL).get_data(as_text=True))
+        self.assertIsNone(account.user())
+        self.assertIn("Hotovo", browser.get(path + "?code=code-" + MAIL).get_data(as_text=True))
+        self.assertEqual((account.user()["email"], account.user()["google"]), (MAIL, True))
+        self.assertIn("Nepodarilo", browser.get(path + "?code=code-" + MAIL).get_data(as_text=True))  # platí raz
+
+    def test_browser_refused(self):
+        with mock.patch("webbrowser.open"):
+            self.post("google")
+        path = "/account/" + db.get_settings()["account_flow"]["path"]
+        page = server.app.test_client().get(path + "?error=server_error&error_code=unexpected_failure&error_description=Database+error+saving+new+user<script>").get_data(as_text=True)
+        self.assertNotIn("<script>", page)
+        self.assertEqual(self.http.get("/api/account").get_json()["error"], "ac_invite")
+
+    def test_forgotten_password(self):
+        self.cloud.add(MAIL, PASSWORD)
+        self.post("forgot", email=MAIL)
+        self.assertTrue(self.post("confirm", code=CODE)["recovery"])
+        self.assertFalse(self.post("password", password="nove-heslo-456")["recovery"])
+        self.assertEqual(self.cloud.users[MAIL]["password"], "nove-heslo-456")
+        self.assertEqual(self.post("password", 400, password="dalsie-heslo-7", current="zle")["error"], "ac_bad")  # bežná zmena chce terajšie
+        self.post("password", password="dalsie-heslo-7", current="nove-heslo-456")
+        self.assertEqual(self.cloud.users[MAIL]["password"], "dalsie-heslo-7")
+
+    def test_refresh_offline_and_ended_login(self):
+        self.signed()
+        account._access.update(token=None, until=0)
+        self.cloud.offline = True
+        self.assertEqual(self.post("profile", 502, first_name="Jana")["error"], "ac_offline")
+        self.assertTrue(account.user())  # bez internetu sa neodhlasuje
+        self.cloud.offline = False
+        self.post("profile", first_name="Jana")
+        self.cloud.access.clear(), self.cloud.refresh.clear()  # odhlásený na inom počítači
+        self.assertEqual(self.post("profile", 400, first_name="Jana")["error"], "ac_out")
+        self.assertTrue(self.http.get("/api/account").get_json()["out"])
+
+    def test_foreign_page_cannot_use_account(self):
+        stranger = server.app.test_client()
+        self.assertEqual((stranger.get("/api/account").status_code, stranger.post("/api/account/logout").status_code), (403, 403))
+        self.assertEqual(self.post("nieco", 404)["error"], "not_found")
+        for bad in ({"email": 5, "password": []}, {"email": {}, "password": None}, {}):
+            self.post("login", 400, **bad)
+            self.post("register", 400, **bad)
+
+    # ---------- profil ----------
+    def test_town_chooses_airports(self):
+        self.signed()
+        kosice = {"label": "Košice", "lat": 48.72, "lon": 21.26}
+        with mock.patch("places.location._download") as asked:
+            self.assertEqual(self.post("profile", first_name="  Jana  ", last_name=NASTY, town=kosice)["profile"], {"first_name": "Jana", "last_name": NASTY[:60], "town": kosice})
+            near = self.http.get("/api/near").get_json()
+            self.assertFalse(asked.called)  # odhad podľa internetu netreba
+        self.assertTrue({"KSC", "BUD", "KRK"} <= {p["kiwi"] for p in near})
+        self.assertIsNone(self.post("profile", town={"label": "x", "lat": 500, "lon": 0})["profile"]["town"])
+        self.post("logout")
+        self.assertIsNone(account.town())
+
+    # ---------- synchronizácia ----------
+    def test_everything_gets_to_other_computer(self):
+        first = self.computer()
+        search_id = self.searched()
+        fav = self.favorite(search_id)
+        self.http.post("/api/favorites/%d" % fav, json={"note": NASTY, "target": 90})
+        self.http.post("/api/routes", json={"search": search_id, "target": 80})
+        self.http.post("/api/settings", json={"theme": "dark"})
+        self.signed()
+        self.once()
+        self.assertEqual((len(self.cloud.tables["searches"]), len(self.cloud.tables["saved"])), (1, 2))
+        second = self.computer()
+        self.signed()
+        self.once()
+        there = self.http.get("/api/searches").get_json()
+        self.assertEqual([(s["status"], s["best"]) for s in there], [("done", 100.0)])
+        self.assertEqual(self.http.get("/api/searches/%d" % there[0]["id"]).status_code, 200)
+        f = self.http.get("/api/favorites").get_json()[0]
+        self.assertEqual((f["note"], f["target"], f["current"]["value"], len(self.http.get("/api/routes").get_json())), (NASTY.strip(), 90, 100.0, 1))
+        self.assertEqual(server.settings()["theme"], "dark")
+        asked = len(self.cloud.asked)
+        self.sync.once()  # nič sa nezmenilo, nič sa neposiela
+        self.assertEqual(len(self.cloud.asked), asked)
+        # zmena poznámky a zmazanie hľadania sa vrátia na prvý počítač
+        self.http.post("/api/favorites/%d" % f["id"], json={"note": "s rodinou", "target": 70})
+        self.http.delete("/api/searches/%d" % there[0]["id"])
+        self.once()
+        self.computer(first)
+        self.once()
+        self.assertEqual((self.http.get("/api/searches").get_json(), self.http.get("/api/favorites").get_json()[0]["note"]), ([], "s rodinou"))
+        self.assertNotEqual(first, second)
+
+    def test_changes_on_both_computers_are_joined(self):
+        first = self.computer()
+        fav = self.favorite(self.searched())
+        self.signed()
+        self.once()
+        second = self.computer()
+        self.signed()
+        self.once()
+        with mock.patch.object(db, "now", return_value="2027-02-01T10:00:00"):
+            db.add_favorite_price(self.http.get("/api/favorites").get_json()[0]["id"], "kiwi", 95.0, 95.0, None)
+        self.once()
+        self.computer(first)
+        with mock.patch.object(db, "now", return_value="2027-02-02T10:00:00"):
+            db.add_favorite_price(fav, "kiwi", 91.0, 91.0, None)
+        self.once()
+        self.computer(second)
+        self.once()
+        for home in (second, first):
+            self.computer(home)
+            self.assertEqual([p["price"] for p in db.list_favorites()[0]["prices"]], [100.0, 95.0, 91.0])
+
+    def test_expired_search_stays_here(self):
+        self.searched()
+        self.signed()
+        self.once()
+        self.cloud.tables["searches"].clear()  # po týždni ho databáza zmaže
+        self.sync.cursor = {}
+        self.once()
+        self.assertEqual((len(db.list_searches()), len(self.cloud.tables["searches"])), (1, 0))
+
+    def test_other_person_on_the_same_computer(self):
+        self.searched()
+        self.signed()
+        self.once()
+        self.post("logout")
+        self.assertEqual(len(db.list_searches()), 1)
+        self.signed("peter@example.com")
+        self.once()
+        self.assertEqual({r["user_id"] for r in self.cloud.tables["searches"].values()}, {self.cloud.users[MAIL]["id"]})  # cudzie sa do Petrovho účtu nedostane
+
+    def test_sign_out_can_clean_computer(self):
+        self.favorite(self.searched())
+        self.signed()
+        self.once()
+        self.post("logout", wipe=True)
+        self.assertEqual((db.list_searches(), db.list_favorites()), ([], []))
+        self.signed()
+        self.once()
+        self.assertEqual((len(db.list_searches()), len(db.list_favorites())), (1, 1))  # v účte ostali
+
+    def test_export_and_delete_account(self):
+        self.searched()
+        self.signed()
+        self.post("profile", first_name="Jana")
+        self.once()
+        with mock.patch("desktop.system.downloads", return_value=db.DATA_DIR):
+            path = self.post("export")["path"]
+        with open(path, encoding="utf-8") as f:
+            mine = json.load(f)
+        self.assertEqual((mine["profiles"][0]["first_name"], mine["searches"][0]["data"]["flights"][0]["price"]), ("Jana", 100.0))
+        self.assertEqual(os.path.dirname(path), db.DATA_DIR)
+        self.post("delete")
+        self.assertEqual((self.cloud.users, self.cloud.tables["searches"], len(db.list_searches()), account.user()), ({}, {}, 1, None))
+        self.cloud.add(MAIL, PASSWORD)  # nový účet s tým istým e-mailom dostane, čo je v počítači
+        self.signed()
+        self.once()
+        self.assertEqual(len(self.cloud.tables["searches"]), 1)
+
+    def test_broken_rows_are_refused(self):
+        self.signed()
+        me = account.user()["id"]
+        good = {"name": "x", "params": params(), "status": "done", "created_at": "2027-01-01T10:00:00", "jobs": [], "flights": [], "price_history": [], "around": []}
+        bad = ["nie je base64", sync.pack({"a": 1}), sync.pack(dict(good, params=[1])), sync.pack(dict(good, flights="x")), sync.pack(dict(good, flights=[{"price": {"a": 1}}])), sync.pack(dict(good, params={"origin": 1}))]
+        for i, data in enumerate(bad):
+            self.cloud.tables["searches"][str(i)] = {"id": str(i), "user_id": me, "data": data, "deleted": False, "updated_at": "2027-01-01T00:00:00.%06d+00:00" % i}
+        link = dict(good, flights=[dict(flight(50.0), dep="2027-05-01", ret="2027-05-21", source="kiwi", fetched_at="2027-01-01T10:00:00", url="javascript:alert(1)", unknown="x")])
+        self.cloud.tables["searches"]["9"] = {"id": "9", "user_id": me, "data": sync.pack(link), "deleted": False, "updated_at": "2027-01-02T00:00:00.000000+00:00"}
+        with self.assertLogs(level="WARNING"):
+            self.once()
+        self.assertEqual([[f["url"] for f in db.get_flights(s["id"])] for s in db.list_searches()], [[None]])
+        self.assertEqual(self.http.get("/api/searches").status_code, 200)
+
+    def test_too_big_data(self):
+        import base64
+        import gzip
+        with mock.patch.object(sync, "BIGGEST", 1000), self.assertRaises(ValueError):
+            sync.unpack(base64.b64encode(gzip.compress(b"{" + b" " * 5000 + b"}")).decode())
+
+
+class Reach(AppTest):
+    def test_useful_airports_come_first(self):
+        poprad = [p["kiwi"] for p in places.near_you([49.1, 20.3])]
+        self.assertEqual(poprad[0], "KRK")
+        self.assertIn("VIE", poprad)
+        self.assertIn("TAT", poprad)  # vlastné letisko sa nestratí, ale nie je prvé
+        self.assertTrue(all(p["km"] <= 300 for p in places.near_you([49.1, 20.3])))
+        self.assertGreater(places.near_you([48.1, 17.1])[0]["reach"], 100)  # Viedeň z Bratislavy
+        self.assertIsNone(places.near_you([39.7, -105.0])[0]["reach"])  # Denver trasy nehlási
