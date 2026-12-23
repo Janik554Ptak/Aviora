@@ -118,7 +118,7 @@ function renderHero() {
   [$('hero-title').textContent, $('hero-sub').textContent] = list[heroIndex % list.length];  // jazyky nemajú rovnako veľa viet
 }
 
-translatePage(); setupWindow(); setupForm(); setupResults(); setupFavorites(); setupRoutes(); setupCompare(); setupQueue(); setupSettings(); setupUpdates(); renderSettings();
+translatePage(); setupWindow(); setupForm(); setupResults(); setupFavorites(); setupRoutes(); setupCompare(); setupQueue(); setupSettings(); setupAccount(); setupUpdates(); renderSettings();
 $('logo').addEventListener('click', () => { location.hash = ''; });
 document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => { location.hash = state.id == null ? behind.hash : ''; }));
 $('last-open').addEventListener('click', () => { location.hash = last.id; });
