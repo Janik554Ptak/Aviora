@@ -126,6 +126,101 @@ class Search(AppTest):
         self.http.delete("/api/favorites/%d" % fid, headers=self.head)
         self.http.delete("/api/searches/%d" % sid, headers=self.head)
 
+    def test_exact_dates_show_all_flights_and_days_around(self):
+        dep = date.today() + timedelta(60)
+        day = lambda i: (dep + timedelta(i)).isoformat()
+        jobs = server.plan_exact(dep, dep + timedelta(2), ["VIE", "BTS"], False)
+        self.assertEqual([j[3:] for j in jobs[:2]], [("VIE", 0), ("BTS", 0)])
+        self.assertEqual([(j[0], j[1], j[2]) for j in jobs[2:] if j[0] >= day(0)], [(day(0), day(1), day(5)), (day(1), day(2), day(5)), (day(2), day(3), day(5)), (day(3), day(4), day(5))])
+        self.assertEqual(len(server.plan_exact(date.today() + timedelta(1), date.today() + timedelta(9), ["VIE"], False)), 1 + 4)  # minulé dni sa nežiadajú
+        body = dict(params(nights=None, days=[0], flex=3), exact=True, date_from=day(0), date_to=day(4))
+        sid = self.http.post("/api/searches", json=body, headers=self.head).get_json()["id"]
+        row = lambda i, **k: flight(100 + i, day(0), day(4), out_dep="%sT%02d:%02d" % (day(0), 5 + i // 60, i % 60), **k)
+        asked = []
+
+        def answer(p, origin, first, ret, ret_to=None, price_from=0, **more):
+            asked.append((first, price_from))
+            if ret_to:
+                return [flight(90, first, day(3))]
+            return [row(i) for i in range(70) if 100 + i >= price_from][:15]
+        data = self.run_worker(sid, answer)
+        p = data["params"]
+        self.assertEqual((data["status"], data["total"], p["nights"], p["nights_to"], p["days"], p["flex"], p["exact"]), ("done", 8, 4, 4, [], 0, True))
+        fid = data["flights"][0]["id"]
+        self.assertEqual(len(self.http.get("/api/flights/%d/history" % fid).get_json()), 1)  # tri odpovede, jeden zápis do vývoja ceny
+        self.assertEqual((len(data["flights"]), len(data["days"]), data["more"]), (43, 1, True))  # tri odpovede po 15, na hranici sa jeden let opakuje
+        self.assertEqual([a[1] for a in asked if a[0] == day(0)][:3], [0, 114, 128])
+        around = {(a["dep"], a["ret"]): a["price"] for a in data["around"]}
+        self.assertEqual((around[day(0), day(3)], around[day(0), day(1)]), (90, None))  # neúplná odpoveď znamená, že v ostatné dni nič neletí
+        with mock.patch.object(kiwi, "search", side_effect=answer), mock.patch.object(kiwi.time, "sleep"):
+            self.assertEqual(self.http.post("/api/searches/%d/more" % sid, headers=self.head).status_code, 200)
+        data = self.http.get("/api/searches/%d" % sid).get_json()
+        self.assertFalse(data["more"])
+        self.assertEqual(len({f["out_dep"] for f in data["flights"]}), len(data["flights"]))
+        self.assertEqual(len(data["flights"]), 70)
+        self.http.delete("/api/searches/%d" % sid, headers=self.head)
+        one = self.http.post("/api/searches", json=dict(body, oneway=True), headers=self.head).get_json()["id"]
+        p = self.http.get("/api/searches/%d" % one).get_json()["params"]
+        self.assertEqual((p["date_from"], p["date_to"], p["nights"]), (day(0), day(0), 0))
+        self.http.delete("/api/searches/%d" % one, headers=self.head)
+        for bad in ({"date_to": None}, {"date_to": day(0)}, {"date_to": day(-1)}, {"date_to": "x"}):
+            self.assertEqual(self.http.post("/api/searches", json=dict(body, **bad), headers=self.head).status_code, 400, bad)
+
+    def test_missing_days_around_are_asked_at_the_end(self):
+        dep = date.today() + timedelta(60)
+        day = lambda i: (dep + timedelta(i)).isoformat()
+        sid = self.http.post("/api/searches", json=dict(params(), exact=True, date_from=day(0), date_to=day(4)), headers=self.head).get_json()["id"]
+        asked = []
+
+        def answer(p, origin, first, ret, ret_to=None, **more):
+            if not (ret_to and first == day(0)):
+                return [flight(100, first, ret)]
+            asked.append((ret, ret_to))
+            return [flight(90, first, day(1))] * 15 if len(asked) == 1 else [flight(80, first, day(2))]
+        data = self.run_worker(sid, answer)
+        self.assertEqual((data["status"], asked), ("done", [(day(1), day(7)), (day(2), day(7))]))
+        self.assertEqual({a["ret"]: a["price"] for a in data["around"] if a["dep"] == day(0)}, dict({day(i): None for i in range(3, 8)}, **{day(1): 90, day(2): 80}))
+        self.http.delete("/api/searches/%d" % sid, headers=self.head)
+
+    def test_exact_dates_survive_an_error_on_the_next_page(self):
+        first = [flight(100 + i, out_dep="2027-05-01T%02d:00" % i) for i in range(15)]
+        with mock.patch.object(kiwi, "search", side_effect=[first] + [kiwi.KiwiError("kiwi_silent")] * 3), mock.patch.object(kiwi.time, "sleep"):
+            found, more = kiwi.fetch_all(params(kinds="direct"), "VIE", "2027-05-01", "2027-05-21")
+        self.assertEqual((len(found), more), (15, 114))
+        same = [flight(100, out_dep="2027-05-01T%02d:00" % i) for i in range(15)]  # pri rovnakých cenách sa posunie aspoň o euro
+        with mock.patch.object(kiwi, "search", side_effect=[same, same, []]) as search:
+            kiwi.fetch_all(params(kinds="direct"), "VIE", "2027-05-01", "2027-05-21")
+        self.assertEqual([c.kwargs.get("price_from") for c in search.call_args_list], [None, 100, 101])
+
+    def test_a_few_nights_more_or_less(self):
+        first = date.today() + timedelta(30)
+        sid = self.create(nights=5, flex=1, date_from=first.isoformat(), date_to=(first + timedelta(9)).isoformat()).get_json()["id"]
+        asked = []
+        with mock.patch.object(kiwi, "AT_ONCE", 1):
+            data = self.run_worker(sid, lambda p, o, dep, ret, ret_to=None: asked.append((date.fromisoformat(ret) - date.fromisoformat(dep)).days) or [flight(100, dep, ret)])
+        p = data["params"]
+        self.assertEqual((p["stay"], p["flex"], p["nights"], p["nights_to"], data["total"]), (5, 1, 4, 6, 6 + 5 + 4))
+        self.assertEqual((set(asked[:5]), len(asked), set(asked)), ({5}, 15, {4, 5, 6}))  # zvolený počet nocí ide prvý
+        self.http.delete("/api/searches/%d" % sid, headers=self.head)
+        short = self.http.get("/api/searches/%d" % self.create(nights=2, flex=3).get_json()["id"]).get_json()["params"]
+        self.assertEqual((short["nights"], short["nights_to"]), (1, 5))
+        for bad in ({"flex": 2}, {"flex": "1"}, {"flex": True}, {"bags": ["x"]}, {"bags": "cabin"}, {"bags": [[]]}):
+            self.assertEqual(self.create(**bad).status_code, 400, bad)
+
+    def test_baggage_is_in_the_price(self):
+        args = kiwi._common(params(adults=2, children=1, bags=["cabin", "checked"]))
+        self.assertEqual([args[k] for k in ("adults_hand_bags", "children_hand_bags", "adults_hold_bags", "children_hold_bags")], [[1, 1], [1], [1, 1], [1]])
+        self.assertFalse(any("bags" in k for k in kiwi._common(params())))
+        with mock.patch.object(server, "REUSE_HOURS", 24):
+            plain = self.create().get_json()["id"]
+            self.run_worker(plain, lambda p, o, dep, ret, ret_to=None: [flight(100, dep, ret)])
+            sid = self.create(bags=["cabin"]).get_json()["id"]
+            self.assertEqual(self.http.get("/api/searches/%d" % sid).get_json()["done"], 0)  # ceny bez batožiny sa neprevezmú
+        data = self.run_worker(sid, lambda p, o, dep, ret, ret_to=None: [flight(150, dep, ret)])
+        self.assertEqual(self.http.post("/api/flights/%d/verify" % data["flights"][0]["id"], headers=self.head).status_code, 400)
+        for x in (plain, sid):
+            self.http.delete("/api/searches/%d" % x, headers=self.head)
+
     def test_past_days_are_skipped(self):
         day = lambda i: (date.today() + timedelta(i)).isoformat()
         jobs = [(day(i), day(i + 5), None, "VIE", 0) for i in range(-3, 3)]
