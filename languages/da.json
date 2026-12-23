@@ -267,13 +267,16 @@
   "no_times": "Rejsetiden for disse fly er ikke kendt.",
 
   "k_low": "Laveste pris",
-  "k_avg": "Gennemsnit på Kiwi",
   "k_checked": "Tjekkede datoer",
   "k_diff": "Skyscanner er i gennemsnit {0} % billigere end Kiwi",
   "k_diff_up": "Skyscanner er i gennemsnit {0} % dyrere end Kiwi",
   "k_nodiff": "Tjek nogle datoer for at se forskellen",
-  "k_avg_sub": "af den laveste pris på hver afrejsedag",
 
+  "g_scatter": "Pris og rejsetid",
+  "g_scatter_sub": "Ingen anden flyrejse slår de tydelige prikker på både pris og tid. Klik på en prik for at åbne rejsen.",
+  "g_grid": "Pris efter afrejse og antal nætter",
+  "k_usual": "Normal pris",
+  "k_usual_sub": "halvdelen af afrejsedagene ligger i dette interval",
   "g_line": "Laveste pris efter afrejsedag",
   "g_line_aria": "Laveste pris efter afrejsedag. Skift dag med piletasterne, og åbn med Enter.",
   "g_cal": "Priskalender",
