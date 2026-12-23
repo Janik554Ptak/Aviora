@@ -13,3 +13,8 @@ dialog .button { justify-self: start; }
 .volume b { text-align: right; font-weight: 400; font-variant-numeric: tabular-nums; }
 .field { display: grid; gap: 5px; font-weight: 600; font-size: 14px; }
 #toast { position: fixed; bottom: 24px; left: 50%; translate: -50% 0; background: var(--raised); color: var(--ink); border: 1px solid var(--accent); box-shadow: var(--shadow); padding: 12px 20px; border-radius: 10px; z-index: 30; max-width: calc(100vw - 32px); cursor: pointer; }
+.dropdown > button { width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; border-color: var(--field); }
+.dropdown > button svg { margin-left: auto; }
+.dropdown button small { font-weight: 400; }
+.dropdown .options { position: relative; margin-top: 6px; max-width: none; max-height: 264px; border: 1px solid var(--line); border-radius: 10px; width: 100%; }
+.dropdown .options li { display: flex; gap: 10px; align-items: baseline; }
