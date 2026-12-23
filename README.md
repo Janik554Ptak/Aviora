@@ -13,7 +13,7 @@ You pick a place, a period and how many nights you want to stay. Aviora checks e
 - **Anywhere** – no destination in mind? It finds the cheapest places in Europe or in the whole world
 - **Return or one way**, direct flights or flights with stops
 - **Coloured price calendar** – green days are cheap, red days are expensive
-- **Three views** – simple cards, a sortable table with filters, and charts
+- **Three views** – simple cards, a sortable table with filters, and charts of price by day, length of stay, travel time and airline
 - **Price check on Skyscanner** – opens the flight on Skyscanner and saves the price shown there
 - **Favourites** – saves a flight, keeps its price history and can watch it in the background with Windows notifications
 - **Keeps running next to the clock** – closing the window only hides it, one click brings you back where you left off
