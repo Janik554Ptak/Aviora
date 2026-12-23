@@ -31,6 +31,7 @@ MAX_JOBS = 1500   # požiadaviek na Kiwi v jednom hľadaní, vyše hodiny
 REUSE_HOURS = 24  # také čerstvé ceny z predošlého hľadania sa prevezmú
 MAX_DAYS = 400    # tak ďaleko dopredu sa letenky predávajú
 MAX_ORIGINS = 3   # toľko miest odletu sa dá porovnať naraz
+MAX_ROUTES = 10   # toľko trás sa dá naraz strážiť
 MAX_SPREAD = 30   # najväčší rozdiel medzi najkratším a najdlhším pobytom
 FLEX = (0, 1, 3)  # o koľko nocí môže byť pobyt kratší alebo dlhší
 AROUND = 3        # pri presných dátumoch sa zistia aj ceny toľko dní predtým a potom
@@ -65,6 +66,7 @@ app.json.ensure_ascii = False
 worker = kiwi.Worker()
 calendar = dayprices.DayPrices()
 verifier = frame = None  # nastaví sa len v okne na ploche
+noticed = {}  # kedy sa sledované ceny naposledy kontrolovali pred spustením appky, od toho sa hlásia zmeny
 fresh = []  # verzie, ktorých novinky človek ešte nevidel
 on_background = lambda on: None  # čo sa má stať po zapnutí stráženia na pozadí
 
@@ -79,6 +81,7 @@ def start(desktop=None):
             fresh = [n["version"] for n in (news.since(news.saved(), before) if before else news.saved()[:1])]
         db.save_settings({"version": VERSION})
     places.use(settings()["lang"])
+    noticed.update((w.get("key", w["id"]), w["checked_at"]) for w in watched())
     db.queue_favorites(START_RECHECK)
     worker.start()
     calendar.start()
@@ -435,6 +438,7 @@ def one_search(search_id):
     row["around"] = db.get_around(search_id) if row["params"]["exact"] else []
     row["more"] = any((row["params"].get("more") or {}).values())
     row["verify"] = verifier.states("search", search_id) if verifier else {}
+    row["watch"] = next((r["id"] for r in db.list_routes() if route_key(r["params"]) == route_key(row["params"])), None)
     row["gap"] = price_gap()
     row["left"] = kiwi.time_left(row["total"] - row["done"], row["params"]["cabin"])
     row["rough_left_s"] = kiwi.time_left(row["rough_left"], row["params"]["cabin"])
@@ -573,8 +577,8 @@ def verify(flight_id):
     return jsonify(mode="window")
 
 
-def _price():
-    price = body().get("price")
+def _price(key="price"):
+    price = body().get(key)
     if not isinstance(price, (int, float)) or isinstance(price, bool) or not 0 < price < 1000000:
         fail("price")
     return float(price)
@@ -663,7 +667,9 @@ def remove_favorite(favorite_id):
 @app.post("/api/favorites/check")
 def check_all_favorites():
     count = db.queue_favorites(0)
+    db.queue_routes(0)
     worker.wake.set()
+    worker.asked.set()
     return jsonify(count=count)
 
 
@@ -708,4 +714,94 @@ def manual_favorite(favorite_id):
     _favorite_or_404(favorite_id)
     price = _price()
     db.add_favorite_price(favorite_id, "skyscanner", price, price, None)
+    return jsonify(ok=True)
+
+
+# ---------- strážené trasy ----------
+ROUTE_KEYS = ("origin", "dest", "nearby", "oneway", "days", "nights", "nights_to", "stay", "flex", "bags", "adults", "children", "infants", "child_ages",
+              "cabin", "kinds", "max_stops", "self_transfer", "date_from", "date_to", "exact")
+
+
+def route_key(params):
+    """Rovnaké zadanie vrátane dátumov."""
+    return dayprices.trip_key(params) + [params.get("days") or []] + [params[k] for k in ("nights", "nights_to", "date_from", "date_to")]
+
+
+def route_view(r):
+    """Rovnaký tvar ako obľúbený let, aby zmenu ceny počítala stránka aj upozornenia rovnako."""
+    _with_places(r)
+    points = [dict(p, value=p["price"], source="kiwi") for p in r["prices"] if p["price"] is not None]
+    now = points[-1] if points else None
+    return dict(r, key="route-%d" % r["id"], route=True, prices=[dict(p, flight=None) for p in points[-120:]], current=now, previous=points[-2] if len(points) > 1 else None, first=points[0] if points else None,
+                empty=bool(r["prices"]) and r["prices"][-1]["price"] is None, past=_all_past(r), dep=now["flight"]["out_dep"][:10] if now else r["params"]["date_from"])
+
+
+def watched():
+    """Všetko, čoho cenu appka sleduje: obľúbené lety aj trasy."""
+    return [favorite_view(f, {}) for f in db.list_favorites()] + [route_view(r) for r in db.list_routes()]
+
+
+def _route_or_404(route_id):
+    route = db.get_route(route_id)
+    if route is None:
+        fail("not_found", status=404)
+    return _with_places(route)
+
+
+@app.get("/api/routes")
+def routes():
+    return jsonify([route_view(r) for r in db.list_routes()])
+
+
+@app.post("/api/routes")
+def add_route():
+    """Začne strážiť trasu zo zadania hľadania. Prvá cena je najlacnejší let, ktorý hľadanie zatiaľ našlo."""
+    wanted, target = body().get("search"), _price("target")
+    if type(wanted) is not int or not 0 < wanted <= MAX_ID:
+        fail("bad_request")
+    row = _search_or_404(wanted)
+    p = row["params"]
+    if kiwi.places_search(p):
+        fail("bad_request")
+    if _all_past(row):
+        fail("all_past")
+    known = db.list_routes()
+    same = next((r["id"] for r in known if route_key(r["params"]) == route_key(p)), None)
+    if same:
+        db.set_route(same, target=target)
+        return jsonify(id=same)
+    if len(known) >= MAX_ROUTES:
+        fail("routes", MAX_ROUTES)
+    route_id = db.add_route({k: p[k] for k in ROUTE_KEYS if k in p}, target)
+    flights = [f for f in db.get_flights(wanted) if f["source"] == "kiwi" and f["out_dep"] and f["dep"] > db.today() and kiwi.usual(f)]
+    if flights:
+        db.add_route_price(route_id, flights[0], flights[0]["fetched_at"])
+        db.set_route(route_id, checked_at=flights[0]["fetched_at"])
+    else:
+        db.set_route(route_id, status="queued")
+        worker.asked.set()
+    return jsonify(id=route_id), 201
+
+
+@app.post("/api/routes/<int(max=2147483647):route_id>")
+def change_route(route_id):
+    _route_or_404(route_id)
+    db.set_route(route_id, target=_price("target"))
+    return jsonify(ok=True)
+
+
+@app.delete("/api/routes/<int(max=2147483647):route_id>")
+def remove_route(route_id):
+    db.delete_route(route_id)
+    return jsonify(ok=True)
+
+
+@app.post("/api/routes/<int(max=2147483647):route_id>/check")
+def check_route(route_id):
+    r = _route_or_404(route_id)
+    if _all_past(r):
+        fail("all_past")
+    if r["status"] not in ("queued", "running"):
+        db.set_route(route_id, status="queued")
+        worker.asked.set()
     return jsonify(ok=True)
