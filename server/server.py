@@ -15,6 +15,8 @@ for _kind, _ending in (("text/javascript", ".js"), ("text/css", ".css"), ("image
 from flask import Flask, abort, jsonify, make_response, redirect, request
 from werkzeug.exceptions import HTTPException
 
+from account import account
+from account import sync
 from currencies import rates
 from database import db
 from flights import dayprices
@@ -23,6 +25,7 @@ from languages import texts
 from places import location
 from places import places
 from flights import skyscanner
+from server import accounts
 from transport import rides
 from updates import news
 from updates import updates
@@ -74,6 +77,22 @@ fresh = []  # verzie, ktorých novinky človek ešte nevidel
 on_background = lambda on: None  # čo sa má stať po zapnutí stráženia na pozadí
 
 
+def _readable(kind, row_id):
+    """Či sa riadok prijatý z účtu dá ukázať. Pokazený sa zahodí, aby nezhodil celý zoznam."""
+    try:
+        if kind == "search":
+            _with_places(db.get_search(row_id))
+            app.json.dumps([s for s in search_list() if s["id"] == row_id])
+        elif kind == "favorite":
+            app.json.dumps(favorite_view(db.get_favorite(row_id), {}))
+        else:
+            app.json.dumps(route_view(db.get_route(row_id)))
+        return True
+    except Exception:
+        logging.exception("Riadok z účtu sa nedá ukázať")
+        return False
+
+
 def start(desktop=None):
     """desktop: okno appky (desktop.window.Frame), bez neho sa appka pozerá v prehliadači."""
     global verifier, frame, fresh
@@ -89,6 +108,8 @@ def start(desktop=None):
     worker.start()
     calendar.start()
     travel.start()
+    if cloud.ident is None:
+        cloud.start()
     if desktop:
         verifier = skyscanner.Verifier()
         verifier.start()
@@ -152,7 +173,7 @@ def index():
     if repaired:  # povie sa to raz
         db.save_settings({"repaired": False})
     page = page.replace('<html lang="sk" data-theme="system">', '<html lang="%s" data-theme="%s" data-window="%s">' % (now["lang"], now["theme"], now["window"] if verifier else "browser"))
-    values = dict(now, key=KEY, desktop=verifier is not None, speed=dict(kiwi.speed(), burst=kiwi.BURST, fast=kiwi.FAST), version=VERSION, fresh=fresh, repaired=repaired, updates=updates.able(), languages=texts.names(), currencies=rates.CODES, rates=rates.saved(), max_jobs=MAX_JOBS, max_origins=MAX_ORIGINS,
+    values = dict(now, key=KEY, account=dict(account.view(), sync=cloud.view(), skipped=bool(db.get_settings().get("account_skip"))), desktop=verifier is not None, speed=dict(kiwi.speed(), burst=kiwi.BURST, fast=kiwi.FAST), version=VERSION, fresh=fresh, repaired=repaired, updates=updates.able(), languages=texts.names(), currencies=rates.CODES, rates=rates.saved(), max_jobs=MAX_JOBS, max_origins=MAX_ORIGINS,
                   countries={kiwi_name: len(places.countries({"kiwi": kiwi_name}, {"type": "airport", "kiwi": "VIE"})) for _, kiwi_name, _ in places.ANYWHERE})
     for mark, data in (("/*SETTINGS*/{}", values), ("/*TEXT*/{}", texts.load(now["lang"]))):
         page = page.replace(mark, app.json.dumps(data).replace("<", "\\u003c"))
@@ -231,13 +252,18 @@ def window_action(action):
 
 @app.get("/api/places")
 def find_places():
-    return jsonify(places.find(request.args.get("q", ""), origin=request.args.get("for") == "origin", you=location.saved()))
+    return jsonify(places.find(request.args.get("q", ""), origin=request.args.get("for") == "origin", you=_you()))
+
+
+def _you():
+    """Kde človek je: mesto z profilu, inak posledný odhad."""
+    return account.town() or location.saved() if settings()["near"] == "on" else None
 
 
 @app.get("/api/near")
 def near_you():
-    """Letiská v okolí človeka, ponúknu sa v prázdnom poli „Odkiaľ“."""
-    you = location.current() if settings()["near"] == "on" else None
+    """Letiská v okolí človeka, ponúknu sa v prázdnom poli „Odkiaľ“. Mesto z profilu má prednosť pred odhadom podľa internetu."""
+    you = (account.town() or location.current()) if settings()["near"] == "on" else None
     return jsonify(places.near_you(you) if you else [])
 
 
@@ -250,7 +276,7 @@ def one_place():
 @app.get("/api/nearby")
 def nearby_places():
     place = places.known({"type": request.args.get("type"), "kiwi": request.args.get("kiwi")})
-    return jsonify(places.nearby(place, location.saved()) if place else [])
+    return jsonify(places.nearby(place, _you()) if place else [])
 
 
 def _number(data, key, low, high):
@@ -921,3 +947,8 @@ def verify_route(route_id):
     if not _verify_route(r):
         fail("no_airport")
     return jsonify(ok=True)
+
+
+# ---------- účet ----------
+cloud = sync.Sync(settings, _readable, lambda: places.use(settings()["lang"]))
+accounts.add(app, body, fail, settings, cloud, lambda: frame)
