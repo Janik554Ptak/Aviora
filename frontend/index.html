@@ -97,7 +97,7 @@
 <main>
   <section id="home-view">
     <div class="section" id="home-favorites" hidden><div class="section-head"><h2 data-t="favorites"></h2><button type="button" class="link" id="all-favorites" data-t="show_all"></button></div><div class="fav-list" id="home-fav-list"></div></div>
-    <div class="section"><h2 data-t="my_searches"></h2><div id="search-list"></div></div>
+    <div class="section"><div class="section-head"><h2 data-t="my_searches"></h2><button type="button" class="link" id="all-searches" data-t="show_all" hidden></button></div><div id="search-list"></div></div>
   </section>
   <section id="favorites-view" class="section" hidden>
     <div class="section-head"><div class="titled"><button type="button" class="round back" data-back data-t-label="back"><svg><use href="#i-left"/></svg></button><h2 data-t="favorites"></h2></div><button type="button" id="check-all" data-t="check_all"></button></div>
@@ -168,10 +168,11 @@
   <div class="setting"><h4 id="s-currency-name" data-t="currency"></h4><div class="dropdown" id="s-currency"></div><p class="hint" id="s-rate"></p></div>
   <div class="setting"><h4 data-t="sound"></h4><p class="hint" data-t="sound_hint"></p><div class="choices sounds" id="s-sound"></div>
     <label class="volume" for="s-volume"><span data-t="volume"></span><input type="range" id="s-volume" min="0" max="100" step="5"><b id="s-volume-text"></b></label></div>
+  <div class="setting" id="set-tray"><h4 data-t="tray_keep"></h4><div class="choices" id="s-tray"></div><p class="hint" data-t="tray_keep_hint"></p></div>
   <div class="setting" id="set-background"><h4 data-t="bg"></h4><div class="choices" id="s-background"></div><p class="hint" data-t="bg_hint"></p></div>
   <div class="setting"><h4 data-t="near"></h4><div class="choices" id="s-near"></div><p class="hint" data-t="near_hint"></p></div>
   <div class="setting" id="set-forget"><h4 data-t="forget"></h4><p class="hint" data-t="forget_hint"></p><div><button type="button" id="forget" data-t="forget_btn"></button></div></div>
-  <div class="setting"><p class="hint" id="version"></p><div class="update-line" id="set-update"><button type="button" id="check-update" data-t="upd_check"></button><span class="hint" id="update-state" role="status"></span></div></div>
+  <div class="setting"><div class="update-line"><p class="hint" id="version"></p><button type="button" class="link" id="show-news" data-t="news"></button></div><div class="update-line" id="set-update"><button type="button" id="check-update" data-t="upd_check"></button><span class="hint" id="update-state" role="status"></span></div></div>
 </dialog>
 <dialog id="fav" aria-labelledby="fav-title">
   <div class="dialog-head"><h3 id="fav-title"></h3><button type="button" data-dismiss data-t="close"></button></div>
@@ -190,10 +191,15 @@
 </form></dialog>
 <dialog id="update" aria-labelledby="update-title"><form method="dialog">
   <h3 id="update-title"></h3><p id="update-text"></p>
+  <div class="news" id="update-news" hidden></div>
   <progress id="update-progress" max="100" value="0" aria-labelledby="update-title" hidden></progress>
   <p class="form-error" id="update-error" role="alert" hidden></p>
   <div class="dialog-end"><button class="primary" type="button" id="update-yes" data-t="upd_now"></button><button type="submit" data-t="upd_later"></button></div>
 </form></dialog>
+<dialog id="news" aria-labelledby="news-title">
+  <div class="dialog-head"><h3 id="news-title" data-t="news"></h3><button type="button" data-dismiss data-t="close"></button></div>
+  <div class="news" id="news-list"></div>
+</dialog>
 <div id="last" hidden><i id="last-bar"></i><div><strong id="last-name"></strong><span id="last-state" role="status"></span></div>
   <button type="button" class="primary" id="last-open"></button><button type="button" class="round" id="last-close" data-t-label="close"><svg><use href="#i-close"/></svg></button></div>
 <div id="toast" role="status" hidden></div>
