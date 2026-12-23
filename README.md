@@ -169,7 +169,7 @@ With an account, your e-mail, name, town, settings, favourites, watched routes a
 - Rules in the database let each person read and change only their own rows. The key in the source code is public and opens nothing by itself.
 - In the settings you can download everything saved about you or delete the account with all its data.
 
-For now, only invited people can create an account. To run your own copy, create a Supabase project, run `docs/database.sql` in its SQL editor and put its address and publishable key in `account/cloud.py`.
+Anyone can create an account, up to 200 people for now. To run your own copy, create a Supabase project, run `docs/database.sql` in its SQL editor and put its address and publishable key in `account/cloud.py`.
 
 ## Languages
 
