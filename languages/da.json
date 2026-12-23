@@ -388,6 +388,17 @@
   "e_kiwi_refused": "Kiwi afviste forespørgslen.",
   "e_unexpected": "Uventet fejl: {0}",
 
+  "upd_title": "Ny version {0}",
+  "upd_text": "Du har version {0}. Dine søgninger, favoritter og indstillinger bevares. Appen lukker og åbner igen af sig selv.",
+  "upd_now": "Opdater",
+  "upd_later": "Senere",
+  "upd_check": "Søg efter opdateringer",
+  "upd_latest": "Du har den nyeste version.",
+  "upd_loading": "Henter… {0} %",
+  "upd_installing": "Installerer, appen åbner igen om lidt.",
+  "e_update_check": "Der kunne ikke søges efter en ny version. Tjek dit internet, og prøv igen.",
+  "e_update": "Opdateringen lykkedes ikke. Prøv igen.",
+
   "tray_open": "Åbn Aviora",
   "tray_quit": "Stop overvågning",
   "tray_tip": "Aviora holder øje med dine favoritfly",
