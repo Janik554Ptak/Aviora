@@ -1,4 +1,4 @@
-/* Výsledky hľadania: jednoduché karty, podrobná tabuľka s filtrami a grafy. */
+/* Výsledky hľadania: načítanie, výber letov a prepínanie medzi kartami (cards.js), tabuľkou (table.js) a grafmi (chart-view.js). */
 const TOP = 10, ROWS = 100;
 const state = { id: null, data: null, view: 'simple', order: 'cheapest', all: false, scope: 'dates', rows: ROWS, sort: 'price', dir: 1, open: null, manual: null, signature: '' };
 const noFilters = () => ({ origin: null, stops: null, price: null, hours: null, times: new Set(), airlines: new Set(), verified: false, jaw: false, bags: null });

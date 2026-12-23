@@ -1,4 +1,4 @@
-/* Štart appky: prepínanie domov / výsledky, uložené hľadania, nastavenia. Adresa #5 znamená hľadanie číslo 5, #oblubene obľúbené. */
+/* Štart appky: prepínanie domov / výsledky a uložené hľadania. Adresa #5 znamená hľadanie číslo 5, #oblubene obľúbené. */
 let searches = [];
 const lastStatus = new Map();
 
