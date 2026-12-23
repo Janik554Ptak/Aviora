@@ -270,13 +270,16 @@
   "no_times": "Travel time is not known for these flights.",
 
   "k_low": "Lowest price",
-  "k_avg": "Average on Kiwi",
   "k_checked": "Verified dates",
   "k_diff": "Skyscanner is {0}% cheaper than Kiwi on average",
   "k_diff_up": "Skyscanner is {0}% dearer than Kiwi on average",
   "k_nodiff": "Verify a few dates to see the difference",
-  "k_avg_sub": "of the lowest price on each departure day",
 
+  "g_scatter": "Price and travel time",
+  "g_scatter_sub": "No other flight beats the bold dots on both price and time. Click a dot to open the flight.",
+  "g_grid": "Price by departure and number of nights",
+  "k_usual": "Usual price",
+  "k_usual_sub": "half of the departure days fall in this range",
   "g_line": "Lowest price by departure day",
   "g_line_aria": "Lowest price by departure day. Use the arrow keys to move between days and Enter to open one.",
   "g_cal": "Price calendar",
