@@ -36,7 +36,7 @@ function renderHome() {
     const p = s.params, busy = s.status === 'running' || s.status === 'queued';
     return el('button', { type: 'button', 'data-id': s.id, class: 'card saved', onclick: () => { location.hash = s.id; } },
       el('strong', {}, searchName(p)),
-      el('span', {}, `${tripText(p)}, ${dayShort(p.date_from)} – ${dayFull(p.date_to)}`),
+      el('span', {}, `${tripText(p)}, ${p.date_from === p.date_to ? '' : dayShort(p.date_from) + ' – '}${dayFull(p.date_to)}`),
       el('span', {}, `${t('n_people', persons(p))}, ${lower(t(p.cabin))}`),
       s.status === 'running' ? el('span', { class: 'fly slim' }, flyScene('', '', s.done / s.total)) : null,
       el('em', {}, s.status === 'running' ? t('s_running', Math.round(100 * s.done / s.total)) : busy ? t('s_queued') : s.best != null ? [`${t('from_price')} `, el('b', {}, money(s.best))] : t('s_none')));
