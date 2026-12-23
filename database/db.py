@@ -16,13 +16,15 @@ DATA_DIR = os.environ.get("LETENKY_DATA") or (os.path.join(os.environ["LOCALAPPD
 _write_lock = threading.RLock()
 
 # searches.turn: kedy človek hľadanie naposledy chcel. Kto ho má najvyššie, ide prvý.
+# owner: účet, ku ktorému riadok patrí, prázdny je bez účtu. Ukazujú sa iba riadky toho, kto je prihlásený.
 # jobs: jedna požiadavka na Kiwi. ret_to je vyplnené len pri rýchlom prechode (rough), ktorý berie viac návratov naraz.
 # Pri hľadaní „Kamkoľvek“ (rough 2) je v origin krajina príletu a dep a ret sú hranice celého obdobia. Cesta iba tam má ret rovnaké ako dep.
 # Pri presných dátumoch zisťuje rough 3 ceny okolitých dní, tie sú v tabuľke around. Prázdna cena znamená, že v tie dni nič neletí.
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS searches (
   id INTEGER PRIMARY KEY, name TEXT NOT NULL, params TEXT NOT NULL,
-  status TEXT NOT NULL, error TEXT, created_at TEXT NOT NULL, updated_at TEXT, turn REAL NOT NULL DEFAULT 0
+  status TEXT NOT NULL, error TEXT, created_at TEXT NOT NULL, updated_at TEXT, turn REAL NOT NULL DEFAULT 0,
+  owner TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS jobs (
   search_id INTEGER NOT NULL REFERENCES searches(id) ON DELETE CASCADE,
@@ -50,7 +52,7 @@ CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS favorites (
   id INTEGER PRIMARY KEY, created_at TEXT NOT NULL, params TEXT NOT NULL, dep TEXT NOT NULL, ret TEXT NOT NULL,
   flight TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', target REAL,
-  status TEXT NOT NULL DEFAULT 'idle', error TEXT, checked_at TEXT
+  status TEXT NOT NULL DEFAULT 'idle', error TEXT, checked_at TEXT, owner TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS favorite_prices (
   id INTEGER PRIMARY KEY, favorite_id INTEGER NOT NULL REFERENCES favorites(id) ON DELETE CASCADE,
@@ -58,7 +60,7 @@ CREATE TABLE IF NOT EXISTS favorite_prices (
 );
 CREATE TABLE IF NOT EXISTS routes (
   id INTEGER PRIMARY KEY, created_at TEXT NOT NULL, params TEXT NOT NULL, target REAL NOT NULL,
-  status TEXT NOT NULL DEFAULT 'idle', error TEXT, checked_at TEXT, sky TEXT
+  status TEXT NOT NULL DEFAULT 'idle', error TEXT, checked_at TEXT, sky TEXT, owner TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS route_prices (
   id INTEGER PRIMARY KEY, route_id INTEGER NOT NULL REFERENCES routes(id) ON DELETE CASCADE,
@@ -82,6 +84,8 @@ FLIGHT_COLS = ("airlines", "out_from", "out_to", "out_dep", "out_arr", "out_min"
                "cabin_bags", "checked_bags", "url")
 
 
+ME = "COALESCE((SELECT json_extract(value, '$.id') FROM settings WHERE key = 'account'), '')"  # kto je prihlásený
+MINE = "owner = " + ME
 VIA = "(COALESCE(out_stops, 1) + COALESCE(in_stops, 0) > 0)"  # let s prestupom, alebo ručne zapísaná cena
 
 
@@ -151,6 +155,11 @@ def _repair():
                 logging.warning("Tabuľka %s je zachránená iba sčasti: %s", table, e)
         for table, row, *_ in con.execute("PRAGMA foreign_key_check").fetchall():  # lety bez hľadania, ku ktorému patrili
             con.execute("DELETE FROM %s WHERE rowid = ?" % table, (row,))
+        try:
+            if "owner" not in {r[1] for r in old.execute("PRAGMA table_info(searches)")}:
+                _give_owners(con)
+        except sqlite3.DatabaseError as e:
+            logging.warning("Majitelia riadkov sa nedajú zistiť: %s", e)
     save_settings({"repaired": True})
 
 
@@ -171,9 +180,34 @@ def _rescue(old, con, table):
 
 def _upgrade(con):
     """Stĺpce, ktoré v databáze zo staršej verzie chýbajú."""
-    for table, column, kind in (("flights", "rough", "INTEGER NOT NULL DEFAULT 0"), ("searches", "turn", "REAL NOT NULL DEFAULT 0"), ("routes", "sky", "TEXT")):
+    owner, added = "TEXT NOT NULL DEFAULT ''", set()
+    for table, column, kind in (("flights", "rough", "INTEGER NOT NULL DEFAULT 0"), ("searches", "turn", "REAL NOT NULL DEFAULT 0"), ("routes", "sky", "TEXT"),
+                                ("searches", "owner", owner), ("favorites", "owner", owner), ("routes", "owner", owner)):
         if column not in {r["name"] for r in con.execute("PRAGMA table_info(%s)" % table)}:
             con.execute("ALTER TABLE %s ADD COLUMN %s %s" % (table, column, kind))
+            added.add(column)
+    if "owner" in added:
+        _give_owners(con)
+
+
+def _give_owners(con):
+    """Riadky z verzie, ktorá majiteľa nepoznala: poslané do účtu patria jemu, ostatné tomu, kto je prihlásený."""
+    for kind, (table, _, _) in CLOUD.items():
+        con.execute("UPDATE {0} SET owner = COALESCE((SELECT c.owner FROM cloud c WHERE c.kind = ? AND c.local_id = {0}.id AND c.born = {0}.created_at), {1})".format(table, ME), (kind,))
+
+
+def wipe_owner(owner):
+    """Odstráni z počítača všetko, čo patrí k účtu."""
+    with connect(write=True) as con:
+        for table, _, _ in CLOUD.values():
+            con.execute("DELETE FROM %s WHERE owner = ?" % table, (owner,))
+        con.execute("DELETE FROM cloud WHERE owner = ?", (owner,))
+
+
+def pause_running():
+    """Prihlásil sa niekto iný. Hľadanie, ktoré beží, počká, kým sa jeho majiteľ vráti."""
+    with connect(write=True) as con:
+        con.execute("UPDATE searches SET status = 'queued' WHERE status = 'running'")
 
 
 def resume_interrupted():
@@ -188,7 +222,7 @@ def resume_interrupted():
 def create_search(name, params, jobs):
     """jobs: zoznam (dep, ret, ret_to, origin, rough)"""
     with connect(write=True) as con:
-        cur = con.execute("INSERT INTO searches (name, params, status, created_at) VALUES (?, ?, 'queued', ?)",
+        cur = con.execute("INSERT INTO searches (name, params, status, created_at, owner) VALUES (?, ?, 'queued', ?, %s)" % ME,
                           (name, json.dumps(params, ensure_ascii=False), now()))
         con.executemany("INSERT INTO jobs (search_id, dep, ret, ret_to, origin, rough) VALUES (?, ?, ?, ?, ?, ?)",
                         [(cur.lastrowid,) + tuple(j) for j in jobs])
@@ -210,7 +244,7 @@ COUNTS = """(SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id) AS total,
 
 def list_searches():
     with connect() as con:
-        rows = con.execute("SELECT s.*, %s FROM searches s ORDER BY s.id DESC" % COUNTS).fetchall()
+        rows = con.execute("SELECT s.*, %s FROM searches s WHERE %s ORDER BY s.id DESC" % (COUNTS, MINE)).fetchall()
     return [_search_row(r) for r in rows]
 
 
@@ -222,7 +256,7 @@ def lowest_by_airports():
 
 def get_search(search_id):
     with connect() as con:
-        row = con.execute("SELECT s.*, %s FROM searches s WHERE s.id = ?" % COUNTS, (search_id,)).fetchone()
+        row = con.execute("SELECT s.*, %s FROM searches s WHERE s.id = ? AND %s" % (COUNTS, MINE), (search_id,)).fetchone()
         if row is None:
             return None
         out = _search_row(row)
@@ -352,7 +386,7 @@ def set_job(job, status):
 
 def next_queued():
     with connect() as con:
-        row = con.execute("SELECT id FROM searches WHERE status = 'queued' ORDER BY turn DESC, id DESC LIMIT 1").fetchone()
+        row = con.execute("SELECT id FROM searches WHERE status = 'queued' AND %s ORDER BY turn DESC, id DESC LIMIT 1" % MINE).fetchone()
     return row["id"] if row else None
 
 
@@ -499,7 +533,7 @@ def list_favorites():
         prices = {}
         for p in con.execute("SELECT * FROM favorite_prices ORDER BY at, id"):
             prices.setdefault(p["favorite_id"], []).append(p)
-        return [_favorite(r, prices.get(r["id"], [])) for r in con.execute("SELECT * FROM favorites ORDER BY dep, id")]
+        return [_favorite(r, prices.get(r["id"], [])) for r in con.execute("SELECT * FROM favorites WHERE %s ORDER BY dep, id" % MINE)]
 
 
 def get_favorite(favorite_id):
@@ -509,7 +543,7 @@ def get_favorite(favorite_id):
 def add_favorite(params, dep, ret, flight, prices):
     """prices: zoznam (at, source, price, lowest, lowest_flight)"""
     with connect(write=True) as con:
-        cur = con.execute("INSERT INTO favorites (created_at, params, dep, ret, flight, checked_at) VALUES (?, ?, ?, ?, ?, ?)",
+        cur = con.execute("INSERT INTO favorites (created_at, params, dep, ret, flight, checked_at, owner) VALUES (?, ?, ?, ?, ?, ?, %s)" % ME,
                           (now(), json.dumps(params, ensure_ascii=False), dep, ret, json.dumps(flight, ensure_ascii=False), prices[0][0]))
         for p in prices:
             _add_price(con, cur.lastrowid, *p)
@@ -543,13 +577,13 @@ def queue_favorites(older_than_minutes):
     """Zaradí na kontrolu budúce lety, ktoré sa dlhšie nekontrolovali."""
     limit = (datetime.now() - timedelta(minutes=older_than_minutes)).isoformat()
     with connect(write=True) as con:
-        return con.execute("UPDATE favorites SET status = 'queued' WHERE status IN ('idle', 'error') AND dep > ? AND COALESCE(checked_at, '') < ?",
+        return con.execute("UPDATE favorites SET status = 'queued' WHERE status IN ('idle', 'error') AND dep > ? AND COALESCE(checked_at, '') < ? AND " + MINE,
                            (now()[:10], limit)).rowcount
 
 
 def next_favorite():
     with connect() as con:
-        row = con.execute("SELECT id FROM favorites WHERE status = 'queued' ORDER BY COALESCE(checked_at, '') DESC, id LIMIT 1").fetchone()
+        row = con.execute("SELECT id FROM favorites WHERE status = 'queued' AND %s ORDER BY COALESCE(checked_at, '') DESC, id LIMIT 1" % MINE).fetchone()
     return get_favorite(row["id"]) if row else None
 
 
@@ -559,7 +593,7 @@ def list_routes():
         prices = {}
         for p in con.execute("SELECT * FROM route_prices ORDER BY at, id"):
             prices.setdefault(p["route_id"], []).append(dict(p, flight=json.loads(p["flight"]) if p["flight"] else None))
-        return [dict(r, params=json.loads(r["params"]), sky=json.loads(r["sky"]) if r["sky"] else None, prices=prices.get(r["id"], [])) for r in con.execute("SELECT * FROM routes ORDER BY id")]
+        return [dict(r, params=json.loads(r["params"]), sky=json.loads(r["sky"]) if r["sky"] else None, prices=prices.get(r["id"], [])) for r in con.execute("SELECT * FROM routes WHERE %s ORDER BY id" % MINE)]
 
 
 def get_route(route_id):
@@ -568,7 +602,7 @@ def get_route(route_id):
 
 def add_route(params, target):
     with connect(write=True) as con:
-        return con.execute("INSERT INTO routes (created_at, params, target) VALUES (?, ?, ?)", (now(), json.dumps(params, ensure_ascii=False), target)).lastrowid
+        return con.execute("INSERT INTO routes (created_at, params, target, owner) VALUES (?, ?, ?, %s)" % ME, (now(), json.dumps(params, ensure_ascii=False), target)).lastrowid
 
 
 def add_route_price(route_id, flight, at=None):
@@ -595,12 +629,12 @@ def queue_routes(older_than_minutes):
     limit = (datetime.now() - timedelta(minutes=older_than_minutes)).isoformat()
     with connect(write=True) as con:
         con.execute("""UPDATE routes SET status = 'queued' WHERE status IN ('idle', 'error') AND COALESCE(checked_at, '') < ?
-                       AND date(json_extract(params, '$.date_to'), '-' || json_extract(params, '$.nights') || ' days') > ?""", (limit, today()))
+                       AND date(json_extract(params, '$.date_to'), '-' || json_extract(params, '$.nights') || ' days') > ? AND """ + MINE, (limit, today()))
 
 
 def next_route():
     with connect() as con:
-        row = con.execute("SELECT id FROM routes WHERE status = 'queued' ORDER BY COALESCE(checked_at, ''), id LIMIT 1").fetchone()
+        row = con.execute("SELECT id FROM routes WHERE status = 'queued' AND %s ORDER BY COALESCE(checked_at, ''), id LIMIT 1" % MINE).fetchone()
     return get_route(row["id"]) if row else None
 
 
@@ -657,25 +691,16 @@ def cloud_unlink(cloud_id):
         con.execute("DELETE FROM cloud WHERE id = ?", (cloud_id,))
 
 
-def cloud_forget(owner, wipe=False):
-    """Riadky už k účtu nepatria. wipe ich odstráni aj z počítača."""
-    with connect(write=True) as con:
-        if wipe:
-            for kind, (table, _, _) in CLOUD.items():
-                con.execute("DELETE FROM %s WHERE id IN (SELECT local_id FROM cloud WHERE kind = ? AND owner = ?)" % table, (kind, owner))
-        con.execute("DELETE FROM cloud WHERE owner = ?", (owner,))
-
-
 def cloud_marks(kind):
-    """Riadky druhu od najnovšieho: id, born (kedy vznikol), mark (zmení sa s obsahom), pri hľadaní aj ready (nehľadá sa) a fresh (čas najnovšej ceny)."""
+    """Riadky prihláseného človeka od najnovšieho: id, born (kedy vznikol), mark (zmení sa s obsahom), pri hľadaní aj ready (nehľadá sa) a fresh (čas najnovšej ceny)."""
     if kind == "search":
         with connect() as con:
             return [dict(r) for r in con.execute("""
                 SELECT s.id, s.created_at AS born, s.status NOT IN ('queued', 'running') AS ready, f.fresh,
                        s.status || '|' || COALESCE(s.updated_at, '') || '|' || COALESCE(f.n, 0) || '|' || COALESCE(f.fresh, '') || '|' || length(s.params) || '|' || COALESCE(json_extract(s.params, '$.home.label'), '') AS mark
-                FROM searches s LEFT JOIN (SELECT search_id, COUNT(*) AS n, MAX(fetched_at) AS fresh FROM flights GROUP BY search_id) f ON f.search_id = s.id ORDER BY s.id DESC""")]
+                FROM searches s LEFT JOIN (SELECT search_id, COUNT(*) AS n, MAX(fetched_at) AS fresh FROM flights GROUP BY search_id) f ON f.search_id = s.id WHERE """ + MINE + " ORDER BY s.id DESC")]
     with connect() as con:
-        ids = [r["id"] for r in con.execute("SELECT id FROM %s ORDER BY id DESC" % CLOUD[kind][0])]
+        ids = [r["id"] for r in con.execute("SELECT id FROM %s WHERE %s ORDER BY id DESC" % (CLOUD[kind][0], MINE))]
     out = []
     for i in ids:
         data = cloud_export(kind, i)
@@ -687,7 +712,7 @@ def cloud_marks(kind):
 def cloud_export(kind, local_id):
     """Riadok aj s tým, čo k nemu patrí, bez čísel platných iba v tomto počítači. Zmazaný: None."""
     table, key, parts = CLOUD[kind]
-    skip = {"id", "turn", "error", "search_id"} | (set() if kind == "search" else {"status"})
+    skip = {"id", "turn", "error", "search_id", "owner"} | (set() if kind == "search" else {"status"})
 
     def plain(row):
         return {k: json.loads(v) if v and k in CLOUD_JSON else v for k, v in dict(row).items() if k not in skip and k != key}
@@ -707,7 +732,7 @@ def cloud_import(kind, data, local_id=None):
             raise ValueError("neznámy riadok")
         out = {}
         for c in (r["name"] for r in con.execute("PRAGMA table_info(%s)" % name)):
-            if c in row and c not in ("id", "turn", key):
+            if c in row and c not in ("id", "turn", "owner", key):
                 v = row[c]
                 if c in CLOUD_JSON and v is not None:
                     if not isinstance(v, dict):
@@ -731,7 +756,7 @@ def cloud_import(kind, data, local_id=None):
                 for p in parts:
                     con.execute("DELETE FROM %s WHERE %s = ?" % (p, key), (local_id,))
             else:
-                local_id = insert(con, table, main)
+                local_id = insert(con, table, dict(main, owner=con.execute("SELECT " + ME).fetchone()[0]))
             for p in parts:
                 rows = data.get(p) or []
                 if not isinstance(rows, list) or len(rows) > CLOUD_ROWS:
