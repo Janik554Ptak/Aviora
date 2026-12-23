@@ -86,4 +86,4 @@ function addOrigin(place) {
   renderNearby(); renderEstimate();
 }
 const anywhere = p => !!p && p.type === 'anywhere';
-const flyDay = day => !form.days.length || form.days.includes((parseDay(day).getDay() + 6) % 7);
+const flyDay = day => form.exact || !form.days.length || form.days.includes((parseDay(day).getDay() + 6) % 7);
