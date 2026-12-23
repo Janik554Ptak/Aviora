@@ -236,6 +236,23 @@ class App(unittest.TestCase):
         self.assertEqual(self.http.get("/api/searches/%d" % sid).status_code, 404)
         self.assertEqual(db.get_flights(sid), [])
 
+    def test_three_departure_places(self):
+        """Príklad používateľa: 3 miesta odletu, 12 nocí, 20. 7. až 15. 8."""
+        jobs = server.plan_jobs(date(2027, 7, 20), date(2027, 8, 15), 12, 12, ["VIE", "BUD", "London"])
+        exact = [j for j in jobs if not j[4]]
+        self.assertEqual((len(exact), {j[3] for j in exact}, exact[-1][:2]), (45, {"VIE", "BUD", "London"}, ("2027-08-03", "2027-08-15")))
+        place = lambda kind, code: places.known({"type": kind, "kiwi": code})
+        more = [place("airport", "BUD"), place("city", "London")]
+        sid = self.create(nearby=more).get_json()["id"]
+        cost = {"VIE": 100, "BUD": 90, "London": 80}
+        data = self.run_worker(sid, lambda p, o, dep, ret, ret_to=None: [] if ret_to else [flight(cost[o], dep, ret, out_from={"London": "STN"}.get(o, o), in_to={"London": "STN"}.get(o, o), out_to="NRT", in_from="NRT")])
+        links = {f["origin"]: self.http.get("/api/flights/%d/skyscanner" % f["id"]).headers["Location"].split("/")[5] for f in data["flights"]}
+        self.assertEqual(links, {"VIE": "vie", "BUD": "bud", "London": "lond"})  # odkaz ide z miesta odletu daného letu
+        self.http.delete("/api/searches/%d" % sid, headers=self.head)
+        self.assertEqual(self.create(nearby=more + [place("airport", "PRG")]).get_json()["error"], "origins")
+        p = self.http.get("/api/searches/%d" % self.create(nearby=[place("city", "London"), place("airport", "STN")]).get_json()["id"]).get_json()["params"]
+        self.assertEqual([x["kiwi"] for x in p["nearby"]], ["London"])
+
     def test_one_way_and_chosen_days(self):
         first = date.today() + timedelta(30)
         jobs = server.plan_jobs(first, first + timedelta(13), 0, 0, ["VIE"], [4, 5])

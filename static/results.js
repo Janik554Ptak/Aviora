@@ -1,7 +1,7 @@
 /* Výsledky hľadania: jednoduché karty, podrobná tabuľka s filtrami a grafy. */
 const TOP = 10, ROWS = 100;
 const state = { id: null, data: null, view: 'simple', order: 'cheapest', all: false, scope: 'dates', rows: ROWS, sort: 'price', dir: 1, open: null, manual: null, signature: '' };
-const noFilters = () => ({ stops: null, price: null, hours: null, times: new Set(), airlines: new Set(), verified: false, jaw: false, bags: null });
+const noFilters = () => ({ origin: null, stops: null, price: null, hours: null, times: new Set(), airlines: new Set(), verified: false, jaw: false, bags: null });
 let filter = noFilters();
 
 /* Pri ceste iba tam údaje o návrate chýbajú, pri ručne zapísanej cene chýbajú všetky. */
@@ -20,6 +20,7 @@ const ofKind = (f, kind) => kind == null || (maxStops(f) != null && (kind === 'v
 function filtered() {
   return state.data.flights.filter(f =>
     (filter.jaw || !f.open_jaw) &&
+    (filter.origin == null || f.origin === filter.origin) &&
     (!filter.verified || f.source === 'skyscanner') &&
     (filter.price == null || f.price <= filter.price) &&
     ofKind(f, filter.stops) &&
@@ -28,7 +29,7 @@ function filtered() {
     (!filter.times.size || filter.times.has(timeOf(f))) &&
     (!filter.airlines.size || names(f).some(n => filter.airlines.has(n))));
 }
-const filterCount = () => (filter.stops != null) + (filter.price != null) + (filter.hours != null) + (filter.times.size > 0) + (filter.airlines.size > 0) + filter.verified + filter.jaw + !!filter.bags;
+const filterCount = () => (filter.origin != null) + (filter.stops != null) + (filter.price != null) + (filter.hours != null) + (filter.times.size > 0) + (filter.airlines.size > 0) + filter.verified + filter.jaw + !!filter.bags;
 
 const groupBy = (list, key) => { const m = new Map(); for (const x of list) { const k = key(x); m.has(k) ? m.get(k).push(x) : m.set(k, [x]); } return m; };
 /* Tie isté dni a to isté miesto odletu. Pre ne sa cena overuje. */
@@ -165,15 +166,20 @@ async function saveManual() {
 }
 
 /* ---------- jednoduché zobrazenie ---------- */
+const origins = () => [[null, t('all_origins')], ...[state.data.params.origin, ...state.data.params.nearby].map(p => [p.kiwi, placeName(p)])];
 function renderSimple() {
   const flights = filtered(), n = persons(state.data.params);
   const picks = Object.fromEntries(['cheapest', 'best', 'fastest'].map(o => [o, flights.length ? pickPerDate(flights, o) : []]));
   $('sorts').replaceChildren(...Object.entries(picks).map(([order, rows]) => el('button', { type: 'button', 'aria-pressed': String(order === state.order), title: order === 'best' ? t('best_tip') : null, onclick: () => { state.order = order; state.open = null; renderSimple(); } },
     el('span', {}, t(order)), el('b', {}, rows.length ? euro(rows[0].price) : '–'), el('small', {}, rows.length && total(rows[0]) != null ? isOneway() ? hours(total(rows[0])) : t('per_leg', hours(Math.round(total(rows[0]) / 2))) : ' '))));
-  // Priame a s prestupom vedľa seba, každé s najnižšou cenou.
+  // Miesta odletu a druhy letov vedľa seba, každé s najnižšou cenou.
+  const lowestWith = (key, value) => { const old = filter[key]; filter[key] = value; const list = filtered(); filter[key] = old; return list.length ? pickPerDate(list, 'cheapest')[0].price : null; };
+  const from = price => el('small', {}, price == null ? t('no_flight') : `${t('from_price')} ${euro(price)}`);
+  $('origin-tabs').hidden = !state.data.params.nearby.length;
+  choices($('origin-tabs'), origins().map(([k, name]) => [k, [name, from(lowestWith('origin', k))]]), filter.origin, k => { filter.origin = k; state.open = null; renderFilters(); renderView(); });
   $('kind-tabs').hidden = state.data.params.kinds !== 'both';
-  const stops = filter.stops, lowest = kind => { filter.stops = kind; const list = filtered(); filter.stops = stops; return list.length ? pickPerDate(list, 'cheapest')[0].price : null; };
-  choices($('kind-tabs'), [[null, 'kind_all'], [0, 'kind_direct'], ['via', 'kind_via']].map(([kind, key]) => { const price = lowest(kind); return [kind, [t(key), el('small', {}, price == null ? t('no_flight') : `${t('from_price')} ${euro(price)}`)]]; }), stops,
+  const stops = filter.stops;
+  choices($('kind-tabs'), [[null, 'kind_all'], [0, 'kind_direct'], ['via', 'kind_via']].map(([kind, key]) => [kind, [t(key), from(lowestWith('stops', kind))]]), stops,
     kind => { filter.stops = kind; state.open = null; renderFilters(); renderView(); });
 
   // Najbližšie na overenie: najlacnejšie ešte neoverené termíny.
@@ -258,6 +264,8 @@ function details(f) {
 function renderFilters() {
   const flights = state.data.flights.filter(f => filter.jaw || !f.open_jaw);
   const change = () => { state.rows = ROWS; renderFilters(); renderView(); };
+  $('f-origin-box').hidden = !state.data.params.nearby.length;
+  choices($('f-origin'), origins(), filter.origin, o => { filter.origin = o; change(); });
   choices($('f-stops'), STOP_OPTIONS(), filter.stops, s => { filter.stops = s; change(); });
   choices($('f-times'), TIMES.map(([k, h]) => [k, [t('t_' + k), el('small', {}, `${h} – ${h + 6} h`)]]), filter.times, k => { filter.times.has(k) ? filter.times.delete(k) : filter.times.add(k); change(); });
   choices($('f-bags'), [[null, t('stops_any')], ['cabin', t('f_cabin')], ['checked', t('f_checked')]], filter.bags, b => { filter.bags = b; change(); });

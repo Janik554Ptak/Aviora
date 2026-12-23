@@ -68,7 +68,9 @@
           </div></div>
         <button class="primary go-search" type="submit" id="submit"><svg><use href="#i-search"/></svg><span data-t="search"></span></button>
       </div>
-      <div class="extras" id="nearby" hidden><div class="extra"><span data-t="nearby"></span><div class="choices slim" id="nearby-list"></div></div></div>
+      <div class="extras" id="nearby" hidden><div class="extra origins"><span data-t="nearby"></span><div class="choices slim" id="nearby-list"></div>
+        <div class="add-place" id="add-place"><input id="extra" autocomplete="off" data-t-ph="extra_ph" data-t-label="extra_ph" role="combobox" aria-expanded="false" aria-controls="extra-options"><ul class="pop options" id="extra-options" role="listbox" hidden></ul></div>
+        <small id="origins-note"></small></div></div>
       <div class="extras">
         <div class="extra"><span data-t="trip"></span><div class="choices slim" id="trip"></div></div>
         <div class="extra"><span data-t="which"></span><div class="choices slim" id="kinds"></div></div>
@@ -107,7 +109,8 @@
 
     <div id="view-simple" role="tabpanel" aria-labelledby="tab-simple">
       <div class="sorts" id="sorts" role="group"></div>
-      <div class="choices" id="kind-tabs" role="group" data-t-label="which"></div>
+      <div class="choices tabs" id="origin-tabs" role="group" data-t-label="nearby_label"></div>
+      <div class="choices tabs" id="kind-tabs" role="group" data-t-label="which"></div>
       <div class="note-row"><p class="hint" id="price-note"></p><button type="button" id="verify-top" hidden></button></div>
       <div class="cards" id="cards"></div>
       <button type="button" class="more" id="more" hidden></button>
@@ -117,6 +120,7 @@
       <button type="button" class="filter-toggle" id="filter-toggle" aria-expanded="false" aria-controls="filters"><svg><use href="#i-filter"/></svg><span></span></button>
       <aside class="filters" id="filters" data-t-label="filters">
         <div class="filter-head"><h3 data-t="filters"></h3><button type="button" class="link" data-clear id="clear" hidden data-t="clear"></button></div>
+        <div class="filter" id="f-origin-box"><h4 data-t="nearby_label"></h4><div class="choices slim" id="f-origin"></div></div>
         <div class="filter"><h4 data-t="stops"></h4><div class="choices slim" id="f-stops"></div></div>
         <div class="filter"><label for="f-price"><span data-t="f_price"></span><b id="f-price-text"></b></label><input type="range" id="f-price"></div>
         <div class="filter"><label for="f-hours"><span data-t="f_hours"></span><b id="f-hours-text"></b></label><input type="range" id="f-hours"></div>

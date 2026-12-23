@@ -23,6 +23,7 @@ import skyscanner
 MAX_ID = 2147483647
 MAX_JOBS = 800    # požiadaviek na Kiwi v jednom hľadaní, asi pol hodiny
 MAX_DAYS = 400    # tak ďaleko dopredu sa letenky predávajú
+MAX_ORIGINS = 3   # toľko miest odletu sa dá porovnať naraz
 MAX_SPREAD = 30   # najväčší rozdiel medzi najkratším a najdlhším pobytom
 START_RECHECK = 30  # po spustení sa skontrolujú obľúbené staršie než toľko minút
 DEFAULT_GAP, TYPICAL_GAP = 0.08, 0.13  # o koľko je Skyscanner lacnejší: pri 65 rovnakých letoch vždy aspoň o 8 %, zvyčajne o 13 %
@@ -119,7 +120,7 @@ def index():
         page = f.read()
     now = settings()
     page = page.replace('<html lang="sk" data-theme="system">', '<html lang="%s" data-theme="%s" data-window="%s">' % (now["lang"], now["theme"], now["window"] if verifier else "browser"))
-    values = dict(now, key=KEY, desktop=verifier is not None, speed=kiwi.speed(), max_jobs=MAX_JOBS,
+    values = dict(now, key=KEY, desktop=verifier is not None, speed=kiwi.speed(), max_jobs=MAX_JOBS, max_origins=MAX_ORIGINS,
                   countries={e[2]: len(places.countries({"kiwi": e[2]}, {"type": "airport", "kiwi": "VIE"})) for e in places.ANYWHERE})
     return page.replace("/*SETTINGS*/{}", app.json.dumps(values).replace("<", "\\u003c"))
 
@@ -239,10 +240,12 @@ def _trip(data):
     if not origin or not dest or origin["type"] == "anywhere":
         fail("pick_origin" if not origin or origin["type"] == "anywhere" else "pick_dest")
     nearby = data.get("nearby") or []
-    nearby = [places.known(x) for x in nearby] if isinstance(nearby, list) and len(nearby) <= 4 else [None]
-    if None in nearby or any(x["type"] != "airport" for x in nearby):
+    nearby = [places.known(x) for x in nearby] if isinstance(nearby, list) else [None]
+    if None in nearby or any(x["type"] not in ("airport", "city") for x in nearby):
         fail("bad_request")
-    nearby = [x for i, x in enumerate(nearby) if x not in nearby[:i] and not places.overlap(x, origin)]
+    if len(nearby) >= MAX_ORIGINS:
+        fail("origins", MAX_ORIGINS)
+    nearby = [x for i, x in enumerate(nearby) if not any(places.overlap(x, y) for y in [origin] + nearby[:i])]  # Stansted je už v Londýne
     if any(places.overlap(x, dest) for x in [origin] + nearby):
         fail("same_place")
     oneway, days = bool(data.get("oneway")), data.get("days") or []

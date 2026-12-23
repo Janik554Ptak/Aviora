@@ -14,7 +14,9 @@ function setupPlace(key) {
   const input = $(key), list = $(key + '-options');
   let items = [], active = -1, seq = 0, typed = '', pending = Promise.resolve();
   const close = () => { list.hidden = true; input.setAttribute('aria-expanded', 'false'); active = -1; };
-  const pick = place => { form[key] = place; items = []; input.value = placeName(place); close(); if (key === 'origin') originChanged(); else renderEstimate(); };
+  const pick = place => {
+    if (key === 'extra') { items = []; typed = input.value = ''; close(); addOrigin(place); return; }
+    form[key] = place; items = []; input.value = placeName(place); close(); if (key === 'origin') originChanged(); else renderEstimate(); };
   const mark = () => [...list.children].forEach((li, i) => {
     li.setAttribute('aria-selected', i === active);
     if (i === active) li.scrollIntoView({ block: 'nearest' });
@@ -23,9 +25,9 @@ function setupPlace(key) {
     const mine = ++seq;
     typed = input.value;
     const empty = !typed.trim();
-    const found = empty && key === 'origin' ? [] : await api(`/places?for=${key}&q=${encodeURIComponent(typed)}`).catch(() => []);
+    const found = empty && key !== 'dest' ? [] : await api(`/places?for=${key === 'dest' ? 'dest' : 'origin'}&q=${encodeURIComponent(typed)}`).catch(() => []);
     if (mine !== seq) return;
-    items = found;
+    items = key === 'extra' ? found.filter(p => p.type === 'airport' || p.type === 'city') : found;
     if (document.activeElement !== input) return;
     // Zvyšok názvu sa doplní rovno do poľa a ostane označený, takže ďalšie písmeno ho prepíše.
     const best = !empty && items[0] && placeName(items[0]);
@@ -49,9 +51,9 @@ function setupPlace(key) {
   input.addEventListener('input', e => { form[key] = null; items = []; active = -1;  // starý zoznam už neplatí
      if (key === 'origin') originChanged(); pending = load(!/^delete/.test(e.inputType || '')); });
   input.addEventListener('focus', () => { closePops(); input.select(); if (!input.value.trim()) pending = load(false); });
-  input.addEventListener('blur', () => { commits[key](); close(); });
+  input.addEventListener('blur', () => { if (key !== 'extra') commits[key](); close(); });
   input.addEventListener('keydown', e => {
-    if (e.key === 'Enter' && !form[key]) { e.preventDefault(); commits[key](true); return; }
+    if (e.key === 'Enter' && (!form[key] || key === 'extra')) { e.preventDefault(); commits[key](true); return; }
     if (list.hidden || !items.length) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       active = (active + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
@@ -60,7 +62,7 @@ function setupPlace(key) {
   });
 }
 
-/* Letiská v okolí odletu, napríklad pri Viedni Bratislava. */
+/* Ďalšie miesta odletu: ponúkne letiská v okolí (pri Viedni Bratislavu), pridať sa dá hociktoré. */
 async function originChanged(keep) {
   const place = form.origin, mine = originChanged.seq = (originChanged.seq || 0) + 1;
   if (!keep) form.nearby = [];
@@ -69,16 +71,25 @@ async function originChanged(keep) {
   if (!place) return;
   const found = await api(`/nearby?type=${place.type}&kiwi=${encodeURIComponent(place.kiwi)}`).catch(() => []);
   if (mine !== originChanged.seq) return;
-  form.around = found;
+  form.around = [...form.nearby.filter(p => !found.some(x => x.kiwi === p.kiwi)), ...found];
   renderNearby();
 }
 function renderNearby() {
-  $('nearby').hidden = !form.around.length;
-  const on = new Set(form.nearby.map(p => p.kiwi));
+  const on = new Set(form.nearby.map(p => p.kiwi)), full = 1 + on.size >= SETTINGS.max_origins;
+  $('nearby').hidden = !form.origin;
+  $('add-place').hidden = full;
+  $('origins-note').textContent = full ? t('origins_max', SETTINGS.max_origins) : '';
   choices($('nearby-list'), form.around.map(p => [p.kiwi, [placeName(p), p.km ? el('small', {}, `${p.km} km`) : null].filter(Boolean)]), on, code => {
     form.nearby = on.has(code) ? form.nearby.filter(p => p.kiwi !== code) : [...form.nearby, form.around.find(p => p.kiwi === code)];
     renderNearby(); renderEstimate();
   });
+  if (full) for (const b of $('nearby-list').children) b.disabled = b.getAttribute('aria-pressed') !== 'true';
+}
+function addOrigin(place) {
+  if (place.kiwi === form.origin.kiwi) return;
+  if (!form.around.some(p => p.kiwi === place.kiwi)) form.around = [place, ...form.around];
+  if (!form.nearby.some(p => p.kiwi === place.kiwi)) form.nearby = [...form.nearby, place];
+  renderNearby(); renderEstimate();
 }
 const anywhere = p => !!p && p.type === 'anywhere';
 const flyDay = day => !form.days.length || form.days.includes((parseDay(day).getDay() + 6) % 7);
@@ -273,7 +284,7 @@ function renderEstimate() {
 
 /* Vyplní pás údajmi uloženého hľadania, aby sa dalo upraviť. */
 function fillForm(p) {
-  Object.assign(form, { origin: p.origin, dest: p.dest, nearby: [...p.nearby], from: p.date_from, to: p.date_to, oneway: p.oneway, days: [...p.days], nights: p.nights || form.nights, nights_to: p.nights_to > p.nights ? p.nights_to : null,
+  Object.assign(form, { origin: p.origin, dest: p.dest, nearby: p.nearby.slice(0, SETTINGS.max_origins - 1), from: p.date_from, to: p.date_to, oneway: p.oneway, days: [...p.days], nights: p.nights || form.nights, nights_to: p.nights_to > p.nights ? p.nights_to : null,
     adults: p.adults, children: p.children, infants: p.infants, child_ages: [...p.child_ages], cabin: p.cabin, direct: p.kinds !== 'via', via: p.kinds !== 'direct', max_stops: p.max_stops || null, self_transfer: p.self_transfer });
   const m = p.date_from.slice(0, 7);
   form.month = m < thisMonth() ? thisMonth() : m;
@@ -310,7 +321,7 @@ async function submitForm(e) {
 }
 
 function setupForm() {
-  setupPlace('origin'); setupPlace('dest'); setupPops();
+  setupPlace('origin'); setupPlace('dest'); setupPlace('extra'); setupPops();
   try { form.origin = JSON.parse(localStorage.getItem('origin')); } catch (e) { /* poškodený záznam sa ignoruje */ }
   if (form.origin) api(`/place?type=${form.origin.type}&kiwi=${encodeURIComponent(form.origin.kiwi)}`).then(p => {  // názov z minula nemusí mať oba jazyky
     if (p && form.origin && p.kiwi === form.origin.kiwi) { form.origin = p; $('origin').value = placeName(p); }
