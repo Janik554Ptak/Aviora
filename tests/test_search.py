@@ -117,7 +117,7 @@ class Search(AppTest):
             kiwi.Worker().process(sid)  # obnova lety nezdvojí
         data = self.http.get("/api/searches/%d" % sid).get_json()
         self.assertEqual((data["status"], data["total"], [f["price"] for f in data["flights"]]), ("done", len(places.countries(europe, params()["origin"])), [40, 45, 55]))
-        self.assertEqual((data["places"]["BGY"]["label"], data["places"]["BGY"]["country_en"], data["places"]["KRK"]["type"]), ("Miláno", "Italy", "airport"))
+        self.assertEqual((data["places"]["BGY"]["label"], data["places"]["BGY"]["country"], data["places"]["KRK"]["type"]), ("Miláno", "Taliansko", "airport"))
         self.assertNotIn("AT", places.countries(europe, params()["origin"]))
         self.assertEqual(self.http.post("/api/flights/%d/verify" % data["flights"][0]["id"], headers=self.head).status_code, 400)
         fid = self.http.post("/api/favorites", json={"flight": data["flights"][0]["id"]}, headers=self.head).get_json()["id"]
