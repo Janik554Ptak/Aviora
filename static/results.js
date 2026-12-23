@@ -1,12 +1,13 @@
 /* Výsledky hľadania: jednoduché karty, podrobná tabuľka s filtrami a grafy. */
 const TOP = 10, ROWS = 100;
-const state = { id: null, data: null, view: 'simple', order: 'cheapest', all: false, scope: 'dates', rows: ROWS, sort: 'price', dir: 1, open: null, manualDep: null, signature: '' };
-const noFilters = () => ({ stops: null, price: null, hours: null, times: new Set(), airlines: new Set(), verified: false, jaw: false });
+const state = { id: null, data: null, view: 'simple', order: 'cheapest', all: false, scope: 'dates', rows: ROWS, sort: 'price', dir: 1, open: null, manual: null, signature: '' };
+const noFilters = () => ({ stops: null, price: null, hours: null, times: new Set(), airlines: new Set(), verified: false, jaw: false, bags: null });
 let filter = noFilters();
 
 const total = f => f.out_min == null || f.in_min == null ? null : f.out_min + f.in_min;
 const maxStops = f => f.out_stops == null || f.in_stops == null ? null : Math.max(f.out_stops, f.in_stops);
 const longest = f => f.out_min == null || f.in_min == null ? null : Math.max(f.out_min, f.in_min);
+const stayOf = f => daysBetween(f.dep, f.ret);
 const names = f => (f.airlines || '').split(', ').filter(Boolean);
 const TIMES = [['night', 0], ['morning', 6], ['afternoon', 12], ['evening', 18]];
 const timeOf = f => f.out_dep ? TIMES[Math.floor(+f.out_dep.slice(11, 13) / 6)][0] : null;
@@ -17,23 +18,27 @@ function filtered() {
     (!filter.verified || f.source === 'skyscanner') &&
     (filter.price == null || f.price <= filter.price) &&
     (filter.stops == null || (maxStops(f) != null && maxStops(f) <= filter.stops)) &&
+    (!filter.bags || (f.source === 'kiwi' && (filter.bags === 'checked' ? f.checked_bags : f.cabin_bags || f.checked_bags) > 0)) &&
     (filter.hours == null || (longest(f) != null && longest(f) <= filter.hours * 60)) &&
     (!filter.times.size || filter.times.has(timeOf(f))) &&
     (!filter.airlines.size || names(f).some(n => filter.airlines.has(n))));
 }
-const filterCount = () => (filter.stops != null) + (filter.price != null) + (filter.hours != null) + (filter.times.size > 0) + (filter.airlines.size > 0) + filter.verified + filter.jaw;
+const filterCount = () => (filter.stops != null) + (filter.price != null) + (filter.hours != null) + (filter.times.size > 0) + (filter.airlines.size > 0) + filter.verified + filter.jaw + !!filter.bags;
 
-/* Jeden let pre každý termín. Kde je overená cena, orientačné sa už neberú. */
+const groupBy = (list, key) => { const m = new Map(); for (const x of list) { const k = key(x); m.has(k) ? m.get(k).push(x) : m.set(k, [x]); } return m; };
+/* Tie isté dni a to isté miesto odletu. Pre ne sa cena overuje. */
+const stayKey = f => `${f.dep}|${f.ret}|${f.origin}`;
+
+/* Jeden let pre každý deň odletu. Kde je cena overená, orientačné ceny tých istých dní sa už neberú. */
 function pickPerDate(flights, order) {
-  const byDate = new Map();
-  for (const f of flights) byDate.has(f.dep) ? byDate.get(f.dep).push(f) : byDate.set(f.dep, [f]);
-  const pools = [...byDate.values()].map(all => {
+  const pools = [...groupBy([...groupBy(flights, stayKey).values()].flatMap(all => {
     const sky = all.filter(f => f.source === 'skyscanner');
     const pool = sky.length ? sky : all;
     if (order === 'cheapest') return pool;
     const timed = pool.filter(f => total(f) != null);  // ručne zapísaná cena dĺžku letu nemá
     return timed.length ? timed : all.filter(f => total(f) != null);
-  }).filter(p => p.length);
+  }), f => f.dep).values()];
+  if (!pools.length) return [];
   const every = pools.flat(), minPrice = Math.min(...every.map(f => f.price)), minTime = Math.min(...every.map(f => total(f) ?? Infinity));
   const score = { cheapest: f => f.price, fastest: f => total(f), best: f => .6 * f.price / minPrice + .4 * total(f) / minTime }[order];
   const compare = (a, b) => score(a) - score(b) || a.price - b.price || a.id - b.id;
@@ -52,7 +57,7 @@ async function refresh() {
     const isNew = !state.data;
     state.data = data;
     if (isNew) fillForm(data.params);
-    const signature = JSON.stringify([data.status, data.days.map(d => d.status + d.fetched_at), data.verify, data.flights.map(f => f.id).join()]);
+    const signature = JSON.stringify([data.status, data.done, data.verify, data.flights.map(f => f.id).join()]);
     if (signature !== state.signature) { state.signature = signature; render(); }
     const busy = ['queued', 'running'].includes(data.status) || Object.values(data.verify).some(v => v.state === 'queued' || v.state === 'running');
     again = busy ? 1200 : 0;
@@ -63,30 +68,41 @@ async function refresh() {
   if (again && id === state.id) refresh.timer = setTimeout(refresh, again);
 }
 
+const isBusy = d => d.status === 'running' || d.status === 'queued';
+const peopleText = p => [t('n_adults', p.adults), p.children ? t('n_children', p.children) : null, p.infants ? t('n_infants', p.infants) : null].filter(Boolean).join(', ');
+const originText = p => [p.origin, ...p.nearby].map(placeName).join(', ');
+
 function render() {
-  const d = state.data, p = d.params;
-  const done = d.days.filter(x => x.status !== 'pending').length, failed = d.days.filter(x => x.status === 'error').length, missing = d.days.length - done + failed;
-  const busy = d.status === 'running' || d.status === 'queued';
-  const people = [t('n_adults', p.adults), p.children ? t('n_children', p.children) : null, p.infants ? t('n_infants', p.infants) : null].filter(Boolean).join(', ');
-  $('r-title').textContent = searchName(p);
-  $('r-sub').textContent = [t('days', p.nights), `${dayFull(p.date_from)} – ${dayFull(p.date_to)}`, people, t(p.cabin), p.max_stops != null ? t('max_stops', p.max_stops) : null].filter(Boolean).join(' · ');
-  $('summary-text').textContent = `${searchName(p)}, ${t('days', p.nights)}`;
+  const d = state.data, p = d.params, busy = isBusy(d), missing = d.total - d.done + d.failed;
+  $('r-title').textContent = `${originText(p)} – ${placeName(p.dest)}`;
+  $('r-sub').textContent = [stayText(p.nights, p.nights_to), `${dayFull(p.date_from)} – ${dayFull(p.date_to)}`, peopleText(p), t(p.cabin), p.max_stops != null ? t('max_stops', p.max_stops) : null].filter(Boolean).join(' · ');
 
   const act = (path, text) => el('button', { type: 'button', onclick: async () => { await api(`/searches/${d.id}/${path}`, { method: 'POST' }).catch(e => toast(e.message)); await watchSearches(); refresh(); } }, text);
   $('r-actions').replaceChildren(...[
+    el('button', { type: 'button', id: 'edit-search', 'aria-expanded': String(document.body.classList.contains('editing')), onclick: toggleEdit }, t('edit')),
     busy ? act('stop', t('stop_btn')) : null,
     !busy && missing ? act('continue', t('resume', missing)) : null,
     !busy && !missing ? act('refresh', t('refresh')) : null,
     el('button', { type: 'button', onclick: askDelete }, t('delete'))].filter(Boolean));
 
   $('r-progress').hidden = !busy;
-  $('r-progress').querySelector('i').style.width = 100 * done / d.days.length + '%';
-  $('r-progress').querySelector('span').textContent = d.status === 'queued' ? t('waiting_other') : t('progress', done, d.days.length, duration((d.days.length - done) * SECONDS_PER_DATE));
-  const notice = d.status === 'error' ? `${errorText(d.error)} ${t('try_later')}` : !busy && failed ? t('failed_dates', failed) : '';
+  if (busy) {
+    const share = d.done / d.total;
+    if (!$('r-fly').children.length) $('r-fly').replaceChildren(...flyScene(placeCode(p.origin), placeCode(p.dest), share));
+    $('r-fly').querySelector('i').style.width = $('r-fly').querySelector('.plane').style.left = 100 * share + '%';
+    $('r-progress').querySelector('p').textContent = d.status === 'queued' ? t('waiting_other') : d.rough_left ? t('progress_rough', duration(d.rough_left_s), duration(d.left))
+      : p.jobs > d.days.length ? t('progress_exact', d.done, d.total, duration(d.left)) : t('progress', d.done, d.total, duration(d.left));
+  } else $('r-fly').replaceChildren();
+  const notice = d.status === 'error' ? `${errorText(d.error)} ${t('try_later')}` : !busy && d.failed ? t('failed_dates', d.failed) : '';
   $('r-notice').hidden = !notice;
   $('r-notice').textContent = notice;
   renderFilters();
   renderView();
+}
+function toggleEdit() {
+  const on = document.body.classList.toggle('editing');
+  $('edit-search').setAttribute('aria-expanded', String(on));
+  if (on) { scrollTo({ top: 0, behavior: 'smooth' }); $('dest').focus({ preventScroll: true }); }
 }
 
 function renderView() {
@@ -99,15 +115,16 @@ function renderView() {
   $('filter-note').hidden = !count || state.view === 'advanced';
   $('filter-note').firstElementChild.textContent = t('filters_on', count);
   $('clear').hidden = !count;
+  $('filter-toggle').lastElementChild.textContent = t('filters') + (count ? ` (${count})` : '');
   ({ simple: renderSimple, advanced: renderTable, charts: renderCharts })[state.view]();
 }
 function setView(view) { state.view = view; state.open = null; renderView(); }
 function emptyText() {
-  return state.data.flights.length ? t('none_filter') : ['queued', 'running'].includes(state.data.status) ? t('none_yet') : t('none_found');
+  return state.data.flights.length ? t('none_filter') : isBusy(state.data) ? t('none_yet') : t('none_found');
 }
 
 /* ---------- stav ceny a overenie ---------- */
-const jobOf = f => state.data.verify[f.dep];
+const jobOf = f => state.data.verify[stayKey(f)];
 const working = f => { const j = jobOf(f); return !!j && (j.state === 'queued' || j.state === 'running'); };
 function badge(f) {
   const job = jobOf(f);
@@ -115,24 +132,29 @@ function badge(f) {
   if (f.source === 'skyscanner') return [el('span', { class: 'badge ok' }, '✓ ' + t(f.manual ? 'verified_hand' : f.partial ? 'verified_part' : 'verified')), el('small', {}, ago(f.fetched_at))];
   return [el('span', { class: 'badge' }, t('estimated')), el('small', { class: job && job.state === 'failed' ? 'bad' : null }, job && job.state === 'failed' ? t('v_' + job.message) : ago(f.fetched_at))];
 }
-const skyUrl = f => f.source === 'skyscanner' && f.url || state.data.days.find(x => x.dep === f.dep).sky_url;
+const skyUrl = f => f.source === 'skyscanner' && f.url || `/api/flights/${f.id}/skyscanner`;
+const cheapestKiwi = f => state.data.flights.find(x => x.source === 'kiwi' && !x.open_jaw && stayKey(x) === stayKey(f));
+/* Opatrný strop: koľko by tie isté dni mali na Skyscanneri stáť najviac. */
+const ceiling = f => state.data.gap.safe >= .02 ? Math.ceil(f.price * (1 - state.data.gap.safe)) : null;
 
-async function verify(dep) {
+async function verify(f) {
   try {
-    const res = await api(`/searches/${state.id}/verify/${dep}`, { method: 'POST' });
-    if (res.mode === 'window') { refresh(); return; }
-    state.manualDep = dep;
-    $('manual-link').href = res.url;
-    $('manual-price').value = '';
-    $('manual-error').hidden = true;
-    $('manual').showModal();
+    const res = await api(`/flights/${f.id}/verify`, { method: 'POST' });
+    if (res.mode === 'window') refresh();
+    else askManual(res.url, price => api(`/flights/${f.id}/manual`, { method: 'POST', body: { price } }).then(refresh));
   } catch (err) { toast(err.message); }
+}
+function askManual(url, save) {
+  state.manual = save;
+  $('manual-link').href = url;
+  $('manual-price').value = '';
+  $('manual-error').hidden = true;
+  $('manual').showModal();
 }
 async function saveManual() {
   try {
-    await api(`/searches/${state.id}/manual/${state.manualDep}`, { method: 'POST', body: { price: $('manual-price').value === '' ? null : +$('manual-price').value } });
+    await state.manual($('manual-price').value === '' ? null : +$('manual-price').value);
     $('manual').close();
-    refresh();
   } catch (err) { $('manual-error').textContent = err.message; $('manual-error').hidden = false; }
 }
 
@@ -142,13 +164,25 @@ function renderSimple() {
   const picks = Object.fromEntries(['cheapest', 'best', 'fastest'].map(o => [o, flights.length ? pickPerDate(flights, o) : []]));
   $('sorts').replaceChildren(...Object.entries(picks).map(([order, rows]) => el('button', { type: 'button', 'aria-pressed': String(order === state.order), title: order === 'best' ? t('best_tip') : null, onclick: () => { state.order = order; state.open = null; renderSimple(); } },
     el('span', {}, t(order)), el('b', {}, rows.length ? euro(rows[0].price) : '–'), el('small', {}, rows.length && total(rows[0]) != null ? t('per_leg', hours(Math.round(total(rows[0]) / 2))) : ' '))));
-  $('price-note').textContent = (n > 1 ? t('note_all') + ' ' : '') + t('note_kiwi');
+  // Najbližšie na overenie: najlacnejšie ešte neoverené termíny.
+  const open = picks.cheapest.filter(f => f.source === 'kiwi' && !f.open_jaw), next = open.slice(0, 3), checked = picks.cheapest.find(f => f.source === 'skyscanner');
+  const better = checked ? open.filter(f => f.price * (1 - state.data.gap.typical) < checked.price).length : 0;
+  $('price-note').textContent = (n > 1 ? t('note_all') + ' ' : '') + (better ? t('note_better', better) : t('note_kiwi'));
+  $('verify-top').hidden = !SETTINGS.desktop || !next.length || isBusy(state.data);
+  $('verify-top').textContent = t(checked ? 'verify_next' : 'verify_top', next.length);
+  $('verify-top').disabled = next.some(working);
+  $('verify-top').onclick = async () => { for (const f of next) await verify(f); };
 
   const rows = picks[state.order], shown = state.all ? rows : rows.slice(0, TOP);
-  $('cards').replaceChildren(...(shown.length ? shown.map(card) : [el('p', { class: 'none' }, flights.length ? t('no_times') : emptyText())]));
+  $('cards').replaceChildren(...(shown.length ? shown.map(card) : !state.data.flights.length && isBusy(state.data) ? [0, 1, 2].map(skeleton) : [el('p', { class: 'none' }, flights.length ? t('no_times') : emptyText())]));
   $('more').hidden = rows.length <= TOP;
   $('more').textContent = state.all ? t('show_top') : t('show_rest', rows.length - TOP);
 }
+
+const skeleton = () => el('div', { class: 'flight-card skeleton', 'aria-hidden': 'true' }, el('div', { class: 'card-main' }, el('i', { class: 'w40' }), el('i'), el('i')), el('div', { class: 'card-price' }, el('i', { class: 'w40' }), el('i')));
+const bagText = f => f.source !== 'kiwi' ? null : [f.cabin_bags ? t('bag_cabin', f.cabin_bags) : null, f.checked_bags ? t('bag_checked', f.checked_bags) : null].filter(Boolean).join(', ') || t('bag_small');
+const datesText = f => `${dayText(f.dep)} – ${dayText(f.ret)} ${f.ret.slice(0, 4)}`;
+const isRange = () => state.data.params.nights_to > state.data.params.nights;
 
 function legRow(f, prefix) {
   const g = k => f[prefix + k];
@@ -165,35 +199,42 @@ function card(f) {
   const n = persons(state.data.params), open = state.open === f.id, verified = f.source === 'skyscanner';
   return el('article', { class: 'flight-card' + (open ? ' open' : ''), 'data-dep': f.dep },
     el('div', { class: 'card-main' },
-      el('header', {}, el('h3', {}, `${dayText(f.dep)} – ${dayText(f.ret)} ${f.ret.slice(0, 4)}`), el('span', {}, f.airlines || '')),
-      f.out_dep ? [legRow(f, 'out_'), legRow(f, 'in_')] : el('p', { class: 'hint' }, t('no_leg'))),
+      el('header', {}, el('h3', {}, datesText(f), isRange() ? el('small', {}, ` ${t('days', stayOf(f))}`) : null), el('span', {}, f.airlines || '')),
+      f.out_dep ? [legRow(f, 'out_'), legRow(f, 'in_')] : el('p', { class: 'hint' }, t('no_leg')),
+      bagText(f) ? el('p', { class: 'hint' }, `${t('bags')}: ${bagText(f)}`) : null),
     el('div', { class: 'card-price' },
-      el('div', { class: 'state' }, badge(f)),
-      el('strong', {}, euro(f.price)), n > 1 ? el('small', {}, t('total_for', n)) : null,
+      el('div', { class: 'state' }, badge(f), heart(f)),
+      el('strong', {}, euro(f.price)), n > 1 ? el('small', {}, t('total_for', n)) : null, otherPrice(f),
       verified ? el('a', { class: 'button primary', href: skyUrl(f), target: '_blank', rel: 'noopener' }, t('open_sky'))
-        : el('button', { type: 'button', class: 'primary', disabled: working(f), title: t('verify_tip'), onclick: () => verify(f.dep) }, t('verify')),
+        : el('button', { type: 'button', class: 'primary', disabled: working(f), title: t('verify_tip'), onclick: () => verify(f) }, t('verify')),
       el('button', { type: 'button', class: 'link', 'aria-expanded': String(open), onclick: () => { state.open = open ? null : f.id; renderSimple(); } }, t(open ? 'hide_details' : 'details'))),
     open ? el('div', { class: 'card-details' }, details(f)) : null);
 }
 
+/* Pri orientačnej cene strop Skyscannera, pri overenej cena na Kiwi. */
+function otherPrice(f) {
+  if (f.source === 'kiwi') return f.open_jaw || ceiling(f) == null ? null : el('small', { title: t('ceiling_tip') }, t('ceiling', euro(ceiling(f))));
+  const kiwi = cheapestKiwi(f);
+  return kiwi ? el('small', { class: kiwi.price < f.price ? 'good' : null }, t(kiwi.price < f.price ? 'kiwi_less' : 'kiwi_price', euro(kiwi.price))) : null;
+}
+
 /* ---------- podrobnosti letu, spoločné pre karty aj tabuľku ---------- */
 function details(f) {
-  const d = state.data;
   const leg = (title, prefix) => el('div', {}, el('h4', {}, title), f[prefix + 'dep']
     ? [el('p', {}, `${dayText(f[prefix + 'dep'])} ${clock(f[prefix + 'dep'])} ${f[prefix + 'from'] || ''} → ${dayText(f[prefix + 'arr'])} ${clock(f[prefix + 'arr'])} ${f[prefix + 'to'] || ''}`),
        el('p', { class: 'hint' }, `${f[prefix + 'airlines'] || f.airlines}, ${hours(f[prefix + 'min'])}, ${stopsText(f[prefix + 'stops']).toLowerCase()}${f[prefix + 'via'] ? ` ${t('via')} ${f[prefix + 'via']}` : ''}`)]
     : el('p', { class: 'hint' }, t('no_leg')));
   const history = el('ul', {}, el('li', { class: 'hint' }, t('loading')));
-  api(`/searches/${d.id}/history/${f.dep}`).then(rows => history.replaceChildren(...rows.slice(-8).reverse().map(h =>
+  api(`/flights/${f.id}/history`).then(rows => history.replaceChildren(...rows.slice(-8).reverse().map(h =>
     el('li', {}, euro(h.price) + ' ', el('span', { class: 'hint' }, `${h.source === 'kiwi' ? 'Kiwi' : 'Skyscanner'}, ${new Date(h.at).toLocaleString(LOCALE(), { day: 'numeric', month: monthStyle(), hour: 'numeric', minute: '2-digit' })}`)))))
     .catch(() => history.replaceChildren(el('li', { class: 'hint' }, t('history_fail'))));
-  const kiwiUrl = f.source === 'kiwi' ? f.url : (d.flights.find(x => x.dep === f.dep && x.source === 'kiwi') || {}).url;
-  const bags = f.source !== 'kiwi' ? null : [f.cabin_bags ? t('bag_cabin', f.cabin_bags) : null, f.checked_bags ? t('bag_checked', f.checked_bags) : null].filter(Boolean).join(', ') || t('bag_small');
+  const kiwiUrl = (f.source === 'kiwi' ? f : cheapestKiwi(f) || {}).url;
+  const bags = bagText(f);
   return el('div', { class: 'detail-grid' }, leg(t('c_out'), 'out_'), leg(t('c_in'), 'in_'),
     el('div', {}, el('h4', {}, t('history')), history),
     el('div', {}, bags ? [el('h4', {}, t('bags')), el('p', {}, bags)] : null, el('div', { class: 'links' },
-      f.source === 'skyscanner' ? el('button', { type: 'button', disabled: working(f), onclick: () => verify(f.dep) }, t('verify_again')) : null,
-      skyUrl(f) ? el('a', { class: 'button', href: skyUrl(f), target: '_blank', rel: 'noopener' }, t('open_sky')) : null,
+      f.source === 'skyscanner' ? el('button', { type: 'button', disabled: working(f), onclick: () => verify(f) }, t('verify_again')) : null,
+      f.open_jaw ? null : el('a', { class: 'button', href: skyUrl(f), target: '_blank', rel: 'noopener' }, t('open_sky')),
       kiwiUrl ? el('a', { class: 'button', href: kiwiUrl, target: '_blank', rel: 'noopener' }, t('open_kiwi')) : null)));
 }
 
@@ -203,6 +244,7 @@ function renderFilters() {
   const change = () => { state.rows = ROWS; renderFilters(); renderView(); };
   choices($('f-stops'), STOP_OPTIONS(), filter.stops, s => { filter.stops = s; change(); });
   choices($('f-times'), TIMES.map(([k, h]) => [k, [t('t_' + k), el('small', {}, `${h} – ${h + 6} h`)]]), filter.times, k => { filter.times.has(k) ? filter.times.delete(k) : filter.times.add(k); change(); });
+  choices($('f-bags'), [[null, t('stops_any')], ['cabin', t('f_cabin')], ['checked', t('f_checked')]], filter.bags, b => { filter.bags = b; change(); });
   $('f-verified').checked = filter.verified;
   $('f-jaw').checked = filter.jaw;
   $('jaw-label').hidden = !state.data.flights.some(f => f.open_jaw);
@@ -250,6 +292,9 @@ function renderTable() {
   const rest = rows.length - shown.length;
   $('more-rows').hidden = rest <= 0;
   $('more-rows').textContent = t('show_more', Math.min(rest, ROWS));
+  const without = state.data.days.filter(d => d.status === 'empty').map(d => dayText(d.dep));
+  $('no-flight-days').hidden = !without.length;
+  $('no-flight-days').textContent = t('no_flight_days', without.length) + ' ' + without.slice(0, 20).join('; ') + (without.length > 20 ? '…' : '');
 }
 function flightRow(f) {
   const leg = (min, n, via) => el('td', {}, hours(min), el('small', {}, stopsText(n) + (via ? ` (${via})` : '')));
@@ -257,9 +302,9 @@ function flightRow(f) {
   return el('tr', { class: 'flight' + (state.open === f.id ? ' open' : ''), 'data-dep': f.dep, tabindex: 0, 'aria-expanded': String(state.open === f.id), onclick: toggle,
     onkeydown: e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(); } } },
     el('td', { class: 'price' }, euro(f.price)), el('td', {}, badge(f)),
-    el('td', { class: 'go' }, el('button', { type: 'button', disabled: working(f), title: t('verify_tip'), onclick: e => { e.stopPropagation(); verify(f.dep); } }, t(f.source === 'skyscanner' ? 'again' : 'verify_short'))),
+    el('td', { class: 'go' }, el('button', { type: 'button', disabled: working(f), title: t('verify_tip'), onclick: e => { e.stopPropagation(); verify(f); } }, t(f.source === 'skyscanner' ? 'again' : 'verify_short')), heart(f)),
     el('td', {}, dayText(f.dep), el('small', {}, f.out_dep ? `${clock(f.out_dep)} ${f.out_from || ''}${f.out_to ? ' → ' + f.out_to : ''}` : '')),
-    el('td', {}, dayText(f.ret), el('small', {}, f.in_dep ? `${clock(f.in_dep)} ${f.in_from || ''}${f.in_to ? ' → ' + f.in_to : ''}` : '')),
+    el('td', {}, dayText(f.ret), el('small', {}, [f.in_dep ? `${clock(f.in_dep)} ${f.in_from || ''}${f.in_to ? ' → ' + f.in_to : ''}` : '', isRange() ? t('days', stayOf(f)) : ''].filter(Boolean).join(' · '))),
     el('td', { class: 'wrap' }, el('span', { class: 'with-logo' }, airlineLogo(f.airlines), f.airlines || '–')), leg(f.out_min, f.out_stops, f.out_via), leg(f.in_min, f.in_stops, f.in_via), el('td', {}, hours(total(f))));
 }
 
@@ -283,26 +328,37 @@ function renderCharts() {
   const mean = list => list.reduce((a, b) => a + b, 0) / list.length;
 
   const tile = (label, value, sub) => el('div', { class: 'card kpi' }, el('span', {}, label), el('b', {}, value), el('small', {}, sub || ' '));
-  const average = best.length ? mean(best.map(f => f.price)) : null, both = [...sky.keys()].filter(k => kiwi.has(k));
-  const diff = both.length ? Math.round(100 * mean(both.map(k => 1 - sky.get(k) / kiwi.get(k)))) : null;
+  const average = kiwi.size ? mean([...kiwi.values()]) : null;
+  const stays = [...groupBy(flights.filter(f => !f.open_jaw), stayKey).values()], pairs = stays.map(list => ['skyscanner', 'kiwi'].map(src => Math.min(...list.filter(f => f.source === src).map(f => f.price)))).filter(p => p.every(isFinite));
+  const checked = stays.filter(list => list.some(f => f.source === 'skyscanner')).length, diff = pairs.length ? Math.round(100 * mean(pairs.map(([a, b]) => 1 - a / b))) : null;
   $('kpis').replaceChildren(
     tile(t('k_low'), best.length ? euro(best[0].price) : '–', best.length ? `${dayText(best[0].dep)} – ${dayText(best[0].ret)}` : ''),
     tile(t('k_avg'), average == null ? '–' : euro(average), t('k_avg_sub')),
-    tile(t('k_save'), average == null ? '–' : euro(average - best[0].price), average ? `${Math.round(100 * (1 - best[0].price / average))} %` : ''),
-    tile(t('k_checked'), t('k_of', sky.size, d.days.length), diff == null ? t('k_nodiff') : diff >= 0 ? t('k_diff', diff) : t('k_diff_up', -diff)));
+    tile(t('k_checked'), checked.toLocaleString(LOCALE()), diff == null ? t('k_nodiff') : diff >= 0 ? t('k_diff', diff) : t('k_diff_up', -diff)));
 
-  const points = d.days.map(x => ({ dep: x.dep, label: `${dayText(x.dep)} – ${dayText(x.ret)}`, short: dayShort(x.dep), kiwi: kiwi.get(x.dep), sky: sky.get(x.dep), price: price.get(x.dep) }));
+  const chosen = new Map(best.map(f => [f.dep, f]));
+  const points = d.days.map(x => ({ dep: x.dep, label: `${dayText(x.dep)} – ${dayText((chosen.get(x.dep) || x).ret)}`, short: dayShort(x.dep), kiwi: kiwi.get(x.dep), sky: sky.get(x.dep), price: price.get(x.dep) }));
   drawLine($('g-line'), points, openDate);
   drawHeat($('g-cal'), points, openDate);
 
   const airlines = new Map();
   for (const f of flights) for (const n of names(f)) if (!(airlines.get(n) <= f.price)) airlines.set(n, f.price);
   drawBars($('g-air'), [...airlines].sort((a, b) => a[1] - b[1]).slice(0, 10).map(([label, value]) => ({ label, value })));
+  // Dni v týždni majú zmysel, až keď je z každého aspoň niekoľko.
+  $('f-week').hidden = best.length < 21;
+  $('f-length').hidden = !isRange();
+  if (isRange()) drawBars($('g-length'), [...groupBy(pickPerStay(flights), stayOf)].sort((a, b) => a[0] - b[0]).map(([n, list]) => ({ label: t('days', n), value: Math.min(...list.map(f => f.price)) })));
   const week = [...Array(7)].map((_, i) => ({ label: new Date(2024, 0, i + 1).toLocaleDateString(LOCALE(), { weekday: 'long' }), list: [] }));
   for (const f of best) week[(parseDay(f.dep).getDay() + 6) % 7].list.push(f.price);
   drawBars($('g-week'), week.filter(w => w.list.length).map(w => ({ label: w.label, value: mean(w.list) })));
   drawScatter($('g-scatter'), flights.filter(f => total(f) != null), openDate);
 }
+
+/* Najlacnejší let každej dvojice odlet a návrat, overená cena má prednosť. */
+const pickPerStay = flights => [...groupBy(flights, stayKey).values()].map(all => {
+  const sky = all.filter(f => f.source === 'skyscanner');
+  return (sky.length ? sky : all).reduce((a, b) => a.price <= b.price ? a : b);
+});
 
 function askDelete() {
   $('delete-text').textContent = t('d_text', searchName(state.data.params));
@@ -326,6 +382,7 @@ function setupResults() {
     clearTimeout(setupResults.timer);
     setupResults.timer = setTimeout(renderView, 80);
   });
+  $('filter-toggle').addEventListener('click', () => { const on = $('view-advanced').classList.toggle('show-filters'); $('filter-toggle').setAttribute('aria-expanded', String(on)); });
   $('manual-save').addEventListener('click', saveManual);
   $('manual-price').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveManual(); } });
   $('delete-yes').addEventListener('click', async () => {
