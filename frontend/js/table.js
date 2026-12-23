@@ -13,9 +13,10 @@ function sorted(rows) {
   });
 }
 function renderTable() {
-  const flights = filtered(), best = flights.length ? pickPerDate(flights, 'cheapest') : [];
+  const flights = filtered(), best = pick(flights, 'cheapest');
+  $('scope').hidden = isExact();
   choices($('scope'), [['dates', t(isPlaces() ? 'scope_places' : 'scope_dates', best.length)], ['all', t('scope_all', flights.length)]], state.scope, s => { state.scope = s; state.rows = ROWS; renderTable(); });
-  const rows = sorted(state.scope === 'all' ? flights : best), shown = rows.slice(0, state.rows);
+  const rows = sorted(state.scope === 'all' && !isExact() ? flights : best), shown = rows.slice(0, state.rows);
   $('thead').replaceChildren(...columns().map(([key, text]) => el('th', { 'aria-sort': key === state.sort ? (state.dir > 0 ? 'ascending' : 'descending') : null },
         el('button', { type: 'button', onclick: () => { state.dir = state.sort === key ? -state.dir : 1; state.sort = key; renderTable(); } }, t(text) + (key === state.sort ? (state.dir > 0 ? ' ↑' : ' ↓') : '')))));
   const prices = best.map(f => f.price), scale = prices.length ? { low: Math.min(...rows.map(f => f.price)), limits: priceLimits(prices) } : null;
@@ -40,7 +41,7 @@ function flightRow(f, scale) {
     onkeydown: e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(); } } },
     ...[el('td', { class: 'price' }, el('span', { class: level }, money(f.price)), el('small', {}, more > 0 ? `+${money(more)}` : t('cheapest'))),
     isPlaces() ? el('td', { class: 'wrap' }, placeOf(f).label, el('small', {}, country(placeOf(f)))) : null,
-    el('td', { class: 'go' }, el('div', {}, badge(f)), el('div', {}, isPlaces() ? thereButton(f) : el('button', { type: 'button', disabled: working(f), title: t('verify_tip'), onclick: e => { e.stopPropagation(); verify(f); } }, t(f.source === 'skyscanner' ? 'again' : 'verify_short')), heart(f))),
+    el('td', { class: 'go' }, el('div', {}, badge(f)), el('div', {}, isPlaces() ? thereButton(f) : withBags() ? null : el('button', { type: 'button', disabled: working(f), title: t('verify_tip'), onclick: e => { e.stopPropagation(); verify(f); } }, t(f.source === 'skyscanner' ? 'again' : 'verify_short')), heart(f))),
     flight('out_', f.dep), isOneway() ? null : flight('in_', f.ret, isRange() ? t('days', stayOf(f)) : ''), el('td', {}, hours(total(f))),
     el('td', { class: 'wrap' }, el('span', { class: 'with-logo' }, airlineLogo(f.airlines), f.airlines || '–'))].filter(Boolean));
 }
@@ -53,7 +54,7 @@ function openDate(dep, origin) {
   if (f) openFlight(f);
 }
 function openFlight(f) {
-  const best = pickPerDate(filtered(), 'cheapest'), scope = best.some(x => x.id === f.id) ? 'dates' : 'all';
+  const best = pick(filtered(), 'cheapest'), scope = best.some(x => x.id === f.id) ? 'dates' : 'all';
   Object.assign(state, { view: 'advanced', scope, open: f.id });
   state.rows = Math.max(ROWS, sorted(scope === 'all' ? filtered() : best).findIndex(x => x.id === f.id) + 1);
   renderView();
