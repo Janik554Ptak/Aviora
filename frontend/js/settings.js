@@ -1,11 +1,16 @@
 /* Nastavenia appky. */
 function renderSettings() {
   document.documentElement.dataset.theme = SETTINGS.theme;
-  document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === SETTINGS.lang)));
   choices($('s-theme'), ['system', 'light', 'dark'].map(k => [k, t('theme_' + k)]), SETTINGS.theme, v => change({ theme: v }));
   choices($('s-window'), WINDOW_MODES.map(k => [k, t('w_' + k)]), SETTINGS.window, setWindow);
   $('s-window').hidden = !SETTINGS.desktop;
   $('s-window-hint').textContent = t(SETTINGS.desktop ? 'w_hint' : 'w_browser');
+  const named = type => { const all = new Intl.DisplayNames([LOCALE()], { type }); return code => { const name = all.of(code); return name[0].toLocaleUpperCase(LOCALE()) + name.slice(1); }; };
+  const language = named('language'), currency = named('currency');
+  dropdown($('s-lang'), Object.entries(SETTINGS.languages).map(([key, label]) => ({ key, label, note: language(key) === label ? '' : language(key) })).sort((a, b) => a.label.localeCompare(b.label, LOCALE())), SETTINGS.lang, v => change({ lang: v }));
+  dropdown($('s-currency'), SETTINGS.currencies.map(key => ({ key, label: key, note: currency(key) })), SETTINGS.currency, v => change({ currency: v }));
+  $('s-rate').hidden = SETTINGS.currency === 'EUR';
+  $('s-rate').textContent = SETTINGS.currency === 'EUR' ? '' : `1 € = ${rate().toLocaleString(LOCALE(), { maximumSignificantDigits: 5 })} ${SETTINGS.currency}. ${t('rate_note', dayFull(SETTINGS.rates.day))}`;
   choices($('s-sound'), [...Object.keys(SOUNDS), 'none'].map(k => [k, t('snd_' + k)]), SETTINGS.sound, v => { change({ sound: v }); playSound(v); });
   $('set-background').hidden = $('set-forget').hidden = !SETTINGS.desktop;
   choices($('s-background'), ['off', 'on'].map(k => [k, t('bg_' + k)]), SETTINGS.background, v => change({ background: v }));
@@ -13,13 +18,38 @@ function renderSettings() {
   $('s-volume').value = SETTINGS.volume;
   $('s-volume-text').textContent = SETTINGS.volume + ' %';
 }
-function change(values) {
+
+/* Prekreslí celú stránku po zmene jazyka alebo meny. */
+function renderAll() {
+  translatePage(); renderHero(); renderSettings(); renderForm(); renderHome(); renderFavorites();
+  if (state.data) render();
+}
+async function change(values) {
   Object.assign(SETTINGS, values);
   if (values.theme && SETTINGS.desktop) frameCall('theme', { value: values.theme });
-  renderSettings();
-  if (values.lang) {
-    translatePage(); renderHero(); renderSettings(); renderForm(); renderHome(); renderFavorites();
-    if (state.data) render();
-  }
-  api('/settings', { method: 'POST', body: values }).catch(e => toast(e.message));
+  if (!values.lang) renderSettings();
+  try {
+    await api('/settings', { method: 'POST', body: values });
+    if (values.lang) {  // mená miest posiela v zvolenom jazyku server
+      const texts = await api('/texts');
+      if (SETTINGS.lang !== values.lang) return;
+      useTexts(texts);
+      await Promise.all(['origin', 'dest'].map(async key => { if (form[key]) form[key] = await freshPlace(form[key]); }));
+      form.nearby = await Promise.all(form.nearby.map(freshPlace));
+      renderAll();
+      originChanged(form.nearby);
+      state.signature = '';
+      watchSearches(); loadFavorites(); refresh();
+    }
+    if (values.currency) { renderAll(); await freshRates(); }
+  } catch (e) { toast(e.message); }
+}
+const freshPlace = p => api(`/place?type=${p.type}&kiwi=${encodeURIComponent(p.kiwi)}`).then(found => found || p, () => p);
+
+/* Pri inej mene než euro sa po štarte a po zmene meny načíta dnešný kurz. */
+async function freshRates() {
+  if (SETTINGS.currency === 'EUR') return;
+  const day = SETTINGS.rates.day;
+  try { SETTINGS.rates = await api('/rates'); } catch (e) { return; }  // ostanú posledné známe kurzy
+  if (SETTINGS.rates.day !== day) renderAll();
 }
