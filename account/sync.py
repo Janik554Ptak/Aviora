@@ -82,6 +82,8 @@ class Sync(threading.Thread):
     def once(self):
         """Najprv prijme zmeny z iných počítačov, potom pošle svoje."""
         with self.busy:
+            if not account.user():  # odhlásil sa, kým sa čakalo
+                return
             me = account.user()["id"]
             if me != self.owner:
                 self.owner, self.cursor, self.next_remote, self.next_check = me, {}, 0, 0
