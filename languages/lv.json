@@ -388,6 +388,17 @@
   "e_kiwi_refused": "Kiwi noraidīja pieprasījumu.",
   "e_unexpected": "Neparedzēta kļūda: {0}",
 
+  "upd_title": "Jauna versija {0}",
+  "upd_text": "Tev ir versija {0}. Tavas meklēšanas, izlase un iestatījumi paliks. Lietotne aizvērsies un pati atvērsies no jauna.",
+  "upd_now": "Atjaunināt",
+  "upd_later": "Vēlāk",
+  "upd_check": "Meklēt atjauninājumus",
+  "upd_latest": "Tev ir jaunākā versija.",
+  "upd_loading": "Lejupielādē… {0} %",
+  "upd_installing": "Instalē, lietotne drīz atvērsies no jauna.",
+  "e_update_check": "Neizdevās pārbaudīt, vai ir jauna versija. Pārbaudi internetu un mēģini vēlreiz.",
+  "e_update": "Atjaunināšana neizdevās. Mēģini vēlreiz.",
+
   "tray_open": "Atvērt Aviora",
   "tray_quit": "Beigt uzraudzību",
   "tray_tip": "Aviora uzrauga tavus izlases lidojumus",
