@@ -3,6 +3,14 @@ let account = SETTINGS.account, gateView = '', gateTimer;
 const GATE_POLL = 1500, ACCOUNT_POLL = 5000;
 const accountCall = (action, body = {}) => api('/account/' + action, { method: 'POST', body });
 
+/* Iný človek dostane novú stránku, aby na nej neostalo nič po predošlom. say: čo sa má ukázať po načítaní. */
+const otherPerson = () => (account.user ? account.user.id : '') !== PERSON;
+function freshPage(say = '') {
+  sessionStorage.setItem('say', say);
+  history.replaceState(null, '', location.pathname + location.search);
+  location.reload();
+}
+
 /* Z adresy vidno iba posledné písmená, zvyšok nemá čo robiť na obrazovke, na ktorú sa pozerá aj niekto iný. */
 function masked(email) {
   const at = email.lastIndexOf('@'), name = email.slice(0, at), seen = name.length > 5 ? 3 : name.length > 3 ? 2 : name.length > 1 ? 1 : 0;
@@ -147,6 +155,7 @@ async function sendGate(e) {
 }
 /* Po každom kroku: ďalšia obrazovka, alebo appka s údajmi z účtu. */
 function entered() {
+  if (otherPerson()) return freshPage();
   const next = neededGate();
   if (next) return showGate(next);
   showGate('');
@@ -195,10 +204,10 @@ async function watchAccount() {
   if (account.user && !gateView) {
     const before = account;
     try { account = await api('/account'); } catch (e) { /* skúsi to znova */ }
+    if (otherPerson()) return freshPage(account.user ? '' : t('e_ac_out'));
     if (account.sync.prefs !== before.sync.prefs && !document.querySelector('dialog[open]')) return location.reload();  // iný jazyk alebo vzhľad z ďalšieho počítača
     if (account.sync.prefs !== before.sync.prefs) account.sync.prefs = before.sync.prefs;  // počká, kým sa okienko zavrie
     if (account.sync.changes !== before.sync.changes) reloadData();
-    if (!account.user && account.out) { toast(t('e_ac_out')); renderSettings(); showGate('login'); }
     if (account.sync.state !== before.sync.state || account.sync.at !== before.sync.at) renderSync();
   }
   watchAccount.timer = setTimeout(watchAccount, ACCOUNT_POLL);
@@ -254,10 +263,7 @@ function sure(title, text, options) {
     $('account-sure-yes').disabled = true;
     try {
       account = await accountCall(options ? 'logout' : 'delete', options ? options($('account-sure-tick').checked) : {});
-      $('account-sure').close(); $('settings').close();
-      if (!options) toast(t('ac_deleted'));
-      location.hash = '';
-      renderSettings(); reloadData(); showGate('login');
+      freshPage(options ? '' : t('ac_deleted'));
     } catch (e) { $('account-sure-error').textContent = e.message; $('account-sure-error').hidden = false; } finally { $('account-sure-yes').disabled = false; }
   };
   $('account-sure').showModal();
@@ -267,7 +273,8 @@ function setupAccount() {
   $('gate-form').addEventListener('submit', sendGate);
   $('open-account').addEventListener('click', openAccount);
   $('menu-logout').addEventListener('click', logout);
-  const needed = neededGate();
+  const needed = neededGate(), say = sessionStorage.getItem('say');
+  if (say) { toast(say, 8e3); sessionStorage.removeItem('say'); }
   if (needed || !account.user && !account.skipped) { showGate(needed || 'login'); askGoogle(); }
   watchAccount.timer = setTimeout(watchAccount, ACCOUNT_POLL);
 }
