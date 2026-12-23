@@ -1,4 +1,5 @@
 """SQLite databáza: hľadania, požiadavky na Kiwi, lety, vývoj cien, obľúbené a strážené trasy."""
+import hashlib
 import json
 import logging
 import os
@@ -67,6 +68,9 @@ CREATE TABLE IF NOT EXISTS day_prices (
   key TEXT NOT NULL, dep TEXT NOT NULL, price REAL, exact INTEGER NOT NULL, at TEXT NOT NULL, PRIMARY KEY (key, dep)
 );
 CREATE TABLE IF NOT EXISTS rides (key TEXT PRIMARY KEY, at TEXT NOT NULL, data TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS cloud (
+  id TEXT PRIMARY KEY, kind TEXT NOT NULL, local_id INTEGER NOT NULL, owner TEXT NOT NULL, born TEXT NOT NULL, mark TEXT NOT NULL, remote_at TEXT NOT NULL, UNIQUE (kind, local_id)
+);
 CREATE TABLE IF NOT EXISTS around (
   search_id INTEGER NOT NULL REFERENCES searches(id) ON DELETE CASCADE,
   dep TEXT NOT NULL, ret TEXT NOT NULL, price REAL, PRIMARY KEY (search_id, dep, ret)
@@ -625,3 +629,120 @@ def set_home(search_id, home):
     """Mesto, z ktorého sa ráta cesta na letisko. None ju vypne."""
     with connect(write=True) as con:
         con.execute("UPDATE searches SET params = json_set(params, '$.home', json(?)) WHERE id = ?", (json.dumps(home, ensure_ascii=False), search_id))
+
+
+# ---------- synchronizácia s účtom ----------
+CLOUD = {  # druh -> tabuľka, stĺpec s jej číslom v ďalších tabuľkách a tieto tabuľky
+    "search": ("searches", "search_id", ("jobs", "flights", "price_history", "around")),
+    "favorite": ("favorites", "favorite_id", ("favorite_prices",)),
+    "route": ("routes", "route_id", ("route_prices",)),
+}
+CLOUD_JSON = ("params", "flight", "lowest_flight", "sky")
+CLOUD_ROWS = 60000  # viac riadkov jedno hľadanie nemá
+
+
+def cloud_links():
+    with connect() as con:
+        return [dict(r) for r in con.execute("SELECT * FROM cloud")]
+
+
+def cloud_link(cloud_id, kind, local_id, owner, born, mark, remote_at):
+    with connect(write=True) as con:
+        con.execute("DELETE FROM cloud WHERE kind = ? AND local_id = ?", (kind, local_id))
+        con.execute("INSERT OR REPLACE INTO cloud (id, kind, local_id, owner, born, mark, remote_at) VALUES (?, ?, ?, ?, ?, ?, ?)", (cloud_id, kind, local_id, owner, born, mark, remote_at))
+
+
+def cloud_unlink(cloud_id):
+    with connect(write=True) as con:
+        con.execute("DELETE FROM cloud WHERE id = ?", (cloud_id,))
+
+
+def cloud_forget(owner, wipe=False):
+    """Riadky už k účtu nepatria. wipe ich odstráni aj z počítača."""
+    with connect(write=True) as con:
+        if wipe:
+            for kind, (table, _, _) in CLOUD.items():
+                con.execute("DELETE FROM %s WHERE id IN (SELECT local_id FROM cloud WHERE kind = ? AND owner = ?)" % table, (kind, owner))
+        con.execute("DELETE FROM cloud WHERE owner = ?", (owner,))
+
+
+def cloud_marks(kind):
+    """Riadky druhu od najnovšieho: id, born (kedy vznikol), mark (zmení sa s obsahom), pri hľadaní aj ready (nehľadá sa) a fresh (čas najnovšej ceny)."""
+    if kind == "search":
+        with connect() as con:
+            return [dict(r) for r in con.execute("""
+                SELECT s.id, s.created_at AS born, s.status NOT IN ('queued', 'running') AS ready, f.fresh,
+                       s.status || '|' || COALESCE(s.updated_at, '') || '|' || COALESCE(f.n, 0) || '|' || COALESCE(f.fresh, '') || '|' || length(s.params) || '|' || COALESCE(json_extract(s.params, '$.home.label'), '') AS mark
+                FROM searches s LEFT JOIN (SELECT search_id, COUNT(*) AS n, MAX(fetched_at) AS fresh FROM flights GROUP BY search_id) f ON f.search_id = s.id ORDER BY s.id DESC""")]
+    with connect() as con:
+        ids = [r["id"] for r in con.execute("SELECT id FROM %s ORDER BY id DESC" % CLOUD[kind][0])]
+    out = []
+    for i in ids:
+        data = cloud_export(kind, i)
+        if data:
+            out.append({"id": i, "born": data["created_at"], "mark": hashlib.sha1(json.dumps(data, sort_keys=True).encode()).hexdigest()})
+    return out
+
+
+def cloud_export(kind, local_id):
+    """Riadok aj s tým, čo k nemu patrí, bez čísel platných iba v tomto počítači. Zmazaný: None."""
+    table, key, parts = CLOUD[kind]
+    skip = {"id", "turn", "error", "search_id"} | (set() if kind == "search" else {"status"})
+
+    def plain(row):
+        return {k: json.loads(v) if v and k in CLOUD_JSON else v for k, v in dict(row).items() if k not in skip and k != key}
+    with connect() as con:
+        row = con.execute("SELECT * FROM %s WHERE id = ?" % table, (local_id,)).fetchone()
+        if row is None:
+            return None
+        return dict(plain(row), **{p: [plain(r) for r in con.execute("SELECT * FROM %s WHERE %s = ? ORDER BY rowid" % (p, key), (local_id,))] for p in parts})
+
+
+def cloud_import(kind, data, local_id=None):
+    """Uloží prijatý riadok, local_id ho nahradí. Berie len známe stĺpce s jednoduchými hodnotami, inak ValueError. Vráti číslo riadku."""
+    table, key, parts = CLOUD[kind]
+
+    def values(con, name, row):
+        if not isinstance(row, dict):
+            raise ValueError("neznámy riadok")
+        out = {}
+        for c in (r["name"] for r in con.execute("PRAGMA table_info(%s)" % name)):
+            if c in row and c not in ("id", "turn", key):
+                v = row[c]
+                if c in CLOUD_JSON and v is not None:
+                    if not isinstance(v, dict):
+                        raise ValueError(c)
+                    v = json.dumps(v, ensure_ascii=False)
+                if c == "url" and not str(v or "").startswith("https://"):
+                    v = None
+                if v is not None and not isinstance(v, (str, int, float)):
+                    raise ValueError(c)
+                out[c] = v
+        return out
+
+    def insert(con, name, row):
+        return con.execute("INSERT INTO %s (%s) VALUES (%s)" % (name, ", ".join(row), ", ".join("?" * len(row))), list(row.values())).lastrowid
+    try:
+        with connect(write=True) as con:
+            main = values(con, table, data)
+            main["status"] = "idle" if kind != "search" else main.get("status") if main.get("status") in ("done", "stopped", "error") else "stopped"
+            if local_id is not None and con.execute("SELECT 1 FROM %s WHERE id = ?" % table, (local_id,)).fetchone():
+                con.execute("UPDATE %s SET %s WHERE id = ?" % (table, ", ".join(c + " = ?" for c in main)), list(main.values()) + [local_id])
+                for p in parts:
+                    con.execute("DELETE FROM %s WHERE %s = ?" % (p, key), (local_id,))
+            else:
+                local_id = insert(con, table, main)
+            for p in parts:
+                rows = data.get(p) or []
+                if not isinstance(rows, list) or len(rows) > CLOUD_ROWS:
+                    raise ValueError(p)
+                for r in rows:
+                    insert(con, p, dict(values(con, p, r), **{key: local_id}))
+            return local_id
+    except sqlite3.IntegrityError as e:
+        raise ValueError("chýba údaj: %s" % e) from e
+
+
+def cloud_remove(kind, local_id):
+    with connect(write=True) as con:
+        con.execute("DELETE FROM %s WHERE id = ?" % CLOUD[kind][0], (local_id,))
