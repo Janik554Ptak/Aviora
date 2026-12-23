@@ -1,5 +1,34 @@
 [
   {
+    "version": "2.1.0",
+    "en": {
+      "new": [
+        "The sign-in page has a new look, with a plane on its way.",
+        "Your profile has more: year of birth, gender, country of origin, postal code and country. You can leave anything blank.",
+        "If you are signed in, a new version is offered within minutes even while Aviora is open. When the window is hidden, Windows tells you.",
+        "Terms and privacy can be read in the menu and in the settings."
+      ],
+      "changed": [
+        "One button in the top right corner opens a menu with your profile, searches, favourites, settings and signing out.",
+        "Only the last letters of your e-mail are shown.",
+        "On a new computer Aviora starts in English. You can choose from 37 languages in the settings."
+      ]
+    },
+    "sk": {
+      "new": [
+        "Prihlasovacia stránka má nový vzhľad a letí na nej lietadlo.",
+        "V profile je toho viac: rok narodenia, pohlavie, krajina pôvodu, PSČ a krajina. Čokoľvek môžeš nechať prázdne.",
+        "Ak máš účet a si v ňom, nová verzia sa ponúkne do pár minút aj v otvorenej Aviore. Keď je okno skryté, povie ti o nej Windows.",
+        "Podmienky a súkromie si prečítaš v menu a v nastaveniach."
+      ],
+      "changed": [
+        "Jedno tlačidlo vpravo hore otvorí menu s profilom, hľadaniami, obľúbenými, nastaveniami a odhlásením.",
+        "Z tvojho e-mailu vidno iba posledné písmená.",
+        "Na novom počítači začne Aviora po anglicky. V nastaveniach si vyberieš z 37 jazykov."
+      ]
+    }
+  },
+  {
     "version": "2.0.0",
     "en": {
       "new": [
