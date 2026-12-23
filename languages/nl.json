@@ -530,7 +530,7 @@
   "ac_logout_all": "Overal uitloggen",
   "ac_wipe": "Verwijder mijn zoekopdrachten en favorieten ook van deze computer",
   "ac_delete": "Account verwijderen",
-  "ac_delete_text": "Het account en alles wat erin is opgeslagen wordt verwijderd. Dit kan niet ongedaan worden gemaakt. Wat op deze computer staat, blijft.",
+  "ac_delete_text": "Het account en alles wat erin is opgeslagen wordt verwijderd. Dit kan niet ongedaan worden gemaakt.",
   "ac_deleted": "Het account is verwijderd.",
   "ac_page_ok": "Klaar. Je kunt deze pagina sluiten en teruggaan naar Aviora.",
   "ac_page_bad": "Dat is niet gelukt. Ga terug naar Aviora en probeer het opnieuw.",
