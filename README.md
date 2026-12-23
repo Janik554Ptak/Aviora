@@ -16,6 +16,7 @@ You pick a place, a period and how many nights you want to stay. Aviora checks e
 - **Three views** – simple cards, a sortable table with filters, and charts
 - **Price check on Skyscanner** – opens the flight on Skyscanner and saves the price shown there
 - **Favourites** – saves a flight, keeps its price history and can watch it in the background with Windows notifications
+- **Keeps running next to the clock** – closing the window only hides it, one click brings you back where you left off
 - **37 languages and 30 currencies**, light and dark theme, several window modes
 
 ![Charts by departure place](docs/charts.png)
@@ -64,9 +65,10 @@ The tests do not use the internet.
 ### Release a new version
 
 1. Push your changes.
-2. Raise the number in `app/version.py` and push it too.
+2. Describe the new version at the top of `docs/changelog.json`, in English and Slovak.
+3. Raise the number in `app/version.py` and push it too.
 
-GitHub Actions then runs the tests, builds the installer and publishes it as a [release](https://github.com/Janik554Ptak/Aviora/releases). Installed apps offer it at the next start.
+GitHub Actions then runs the tests, builds the installer and publishes it as a [release](https://github.com/Janik554Ptak/Aviora/releases). Installed apps offer it at the next start and show what is new.
 
 ### Build the installer yourself
 
@@ -101,10 +103,12 @@ currencies/        exchange rates of the European Central Bank
 database/          SQLite database
 server/            local web server and API
 
-updates/           finds, checks and installs new versions
+updates/
+  updates.py       finds, checks and installs new versions
+  news.py          what is new in each version
 
 desktop/           everything that belongs to Windows
-  window.py        window modes
+  window.py        window modes, hiding next to the clock
   system.py        single instance, start with Windows, notifications
   splash.py        start animation
 
@@ -117,7 +121,7 @@ frontend/          the page shown in the window, without a framework
 .github/           builds and publishes a release
 installer/         icon, PyInstaller and Inno Setup scripts
 tests/             automated tests
-docs/              screenshots
+docs/              screenshots and changelog.json
 ```
 
 Comments in the code are in Slovak.
