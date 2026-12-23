@@ -32,6 +32,8 @@ REUSE_HOURS = 24  # také čerstvé ceny z predošlého hľadania sa prevezmú
 MAX_DAYS = 400    # tak ďaleko dopredu sa letenky predávajú
 MAX_ORIGINS = 3   # toľko miest odletu sa dá porovnať naraz
 MAX_SPREAD = 30   # najväčší rozdiel medzi najkratším a najdlhším pobytom
+FLEX = (0, 1, 3)  # o koľko nocí môže byť pobyt kratší alebo dlhší
+AROUND = 3        # pri presných dátumoch sa zistia aj ceny toľko dní predtým a potom
 START_RECHECK = 30  # po spustení sa skontrolujú obľúbené staršie než toľko minút
 DEFAULT_GAP, TYPICAL_GAP = 0.08, 0.13  # o koľko je Skyscanner lacnejší: pri 65 rovnakých letoch vždy aspoň o 8 %, zvyčajne o 13 %
 CABINS = ("economy", "premiumeconomy", "business", "first")
@@ -256,8 +258,8 @@ def _date(data, key):
         fail("need_dates")
 
 
-def plan_jobs(first, last, nights, nights_to, origins, days=None):
-    """Požiadavky na Kiwi. Pri viacerých dĺžkach alebo letiskách ide najprv rýchly prechod po dňoch odletu."""
+def plan_jobs(first, last, nights, nights_to, origins, days=None, rough=True):
+    """Požiadavky na Kiwi. Pri viacerých dĺžkach alebo letiskách ide najprv rýchly prechod po dňoch odletu (rough)."""
     jobs, lengths = [], range(nights, nights_to + 1)
     everything = ",".join(",".join(sorted(places.codes_of(o))) for o in origins)
     for i in range((last - first).days - nights + 1):
@@ -265,9 +267,20 @@ def plan_jobs(first, last, nights, nights_to, origins, days=None):
         if days and dep.weekday() not in days:
             continue
         fits = [(dep + timedelta(n)).isoformat() for n in lengths if dep + timedelta(n) <= last]
-        if len(lengths) * len(origins) > 1:
+        if rough and len(lengths) * len(origins) > 1:
             jobs.append((dep.isoformat(), fits[0], fits[-1], everything, 1))
         jobs += [(dep.isoformat(), ret, None, origin, 0) for ret in fits for origin in origins]
+    return jobs
+
+
+def plan_exact(dep, ret, origins, oneway):
+    """Presné dátumy: všetky lety v tie dni a potom najnižšie ceny okolitých dní, jedna požiadavka na každý deň odletu."""
+    everything = ",".join(",".join(sorted(places.codes_of(o))) for o in origins)
+    jobs, near = [(dep.isoformat(), ret.isoformat(), None, o, 0) for o in origins], range(-AROUND, AROUND + 1)
+    for out in (dep + timedelta(i) for i in near):
+        back = [ret + timedelta(i) for i in near if ret + timedelta(i) > out] if not oneway else [out]
+        if out > date.today() and back:
+            jobs.append((out.isoformat(), back[0].isoformat(), back[-1].isoformat(), everything, 3))
     return jobs
 
 
@@ -279,6 +292,10 @@ def _with_places(row):
     p.setdefault("nights_to", p["nights"])
     p.setdefault("oneway", False)
     p.setdefault("days", [])
+    p.setdefault("exact", False)
+    p.setdefault("flex", 0)
+    p.setdefault("stay", p["nights"])
+    p.setdefault("bags", [])
     p["nearby"] = [places.known(x) or x for x in p.get("nearby", [])]
     p.setdefault("child_ages", [8] * p["children"])
     p["kinds"] = kiwi.kinds(p)
@@ -294,13 +311,17 @@ def price_gap():
     return {"airlines": airlines, "safe": max(0, min(.25, gaps[len(gaps) // 10])), "typical": max(0, min(.35, gaps[len(gaps) // 2]))}
 
 
-@app.get("/api/searches")
-def searches():
+def search_list():
     best = {}
     for r in db.lowest_by_airports():
         if kiwi.usual(dict(r)):
             best[r["search_id"]] = min(r["price"], best.get(r["search_id"], r["price"]))
-    return jsonify([_with_places(dict(s, best=best.get(s["id"]))) for s in db.list_searches()])
+    return [_with_places(dict(s, best=best.get(s["id"]))) for s in db.list_searches()]
+
+
+@app.get("/api/searches")
+def searches():
+    return jsonify(search_list())
 
 
 def _trip(data):
@@ -324,6 +345,11 @@ def _trip(data):
     nights_to = nights if oneway or data.get("nights_to") is None else _number(data, "nights_to", 1, 180)
     if nights_to < nights or nights_to - nights > MAX_SPREAD:
         fail("spread", MAX_SPREAD)
+    stay, flex, bags = nights, 0 if oneway else data.get("flex") or 0, data.get("bags") or []
+    if type(flex) is not int or flex not in FLEX or not isinstance(bags, list) or any(not isinstance(b, str) or b not in kiwi.BAGS for b in bags):
+        fail("bad_request")
+    if flex:
+        nights, nights_to = max(1, stay - flex), min(180, stay + flex)
     adults, children = _number(data, "adults", 1, 9), _number(data, "children", 0, 8)
     infants = _number(data, "infants", 0, 4)
     if adults + children > 9:
@@ -339,7 +365,7 @@ def _trip(data):
     wanted = data.get("kinds") or kiwi.kinds(data)
     if stops not in (None, 0, 1, 2) or wanted not in ("direct", "via", "both"):
         fail("bad_request")
-    return {"origin": origin, "dest": dest, "nearby": nearby, "oneway": oneway, "days": sorted(set(days)) if len(set(days)) < 7 else [], "nights": nights, "nights_to": nights_to,
+    return {"origin": origin, "dest": dest, "nearby": nearby, "oneway": oneway, "days": sorted(set(days)) if len(set(days)) < 7 else [], "nights": nights, "nights_to": nights_to, "stay": stay, "flex": flex, "bags": sorted(set(bags)),
             "adults": adults, "children": children, "infants": infants, "child_ages": ages, "cabin": cabin, "kinds": wanted,
             "max_stops": 0 if wanted == "direct" else stops or None, "self_transfer": bool(data.get("self_transfer"))}
 
@@ -347,37 +373,48 @@ def _trip(data):
 @app.post("/api/searches")
 def new_search():
     data = body()
+    exact = bool(data.get("exact"))
+    if exact:  # počet nocí určujú dátumy
+        try:
+            nights = (date.fromisoformat(data["date_to"]) - date.fromisoformat(data["date_from"])).days
+        except (KeyError, TypeError, ValueError):
+            nights = 1  # chýbajúce dátumy sa ohlásia nižšie
+        data.update(nights=nights, nights_to=None, flex=0, days=[])
     params = _trip(data)
     first, last = _date(data, "date_from"), _date(data, "date_to")
+    if exact and params["oneway"]:
+        last = first
     if first < date.today():
         fail("past")
     if (last - date.today()).days > MAX_DAYS:
         fail("too_far")
-    jobs = plan_jobs(first, last, params["nights"], params["nights_to"], [x["kiwi"] for x in [params["origin"]] + params["nearby"]], params["days"])
+    origins = [x["kiwi"] for x in [params["origin"]] + params["nearby"]]
+    jobs = plan_exact(first, last, origins, params["oneway"]) if exact else plan_jobs(first, last, params["nights"], params["nights_to"], origins, params["days"], rough=not params["flex"])
     if jobs and kiwi.places_search(params):  # Kamkoľvek ide po krajinách, nie po dňoch
         jobs = [(first.isoformat(), last.isoformat(), None, country, 2) for country in places.countries(params["dest"], params["origin"])]
     if not jobs:
         fail("too_short", params["nights"])
     if len(jobs) > MAX_JOBS:
         fail("too_long", len(jobs), MAX_JOBS)
-    params.update(date_from=first.isoformat(), date_to=last.isoformat(), jobs=len(jobs))
+    params.update(date_from=first.isoformat(), date_to=last.isoformat(), jobs=len(jobs), exact=exact)
     search_id = db.create_search("%s – %s" % (params["origin"]["label"], params["dest"]["label"]), params, jobs)
-    if not kiwi.places_search(params):
+    if not kiwi.places_search(params) and not exact:  # presné dátumy chcú viac letov, než má bežné hľadanie
         trip = lambda p: dayprices.trip_key(p)[1:]  # miesto odletu má každý termín svoje
         older = [s["id"] for s in map(_with_places, db.list_searches()) if s["id"] != search_id and trip(s["params"]) == trip(params)]
         db.reuse(search_id, older, (datetime.now() - timedelta(hours=REUSE_HOURS)).isoformat())
+    calendar.stop()
     worker.wake.set()
     return jsonify(id=search_id), 201
 
 
 @app.post("/api/calendar")
 def calendar_prices():
-    """Ceny pre dva zobrazené mesiace. Kalendár sa pýta opakovane, kým niečo chýba."""
+    """Ceny pre dva zobrazené mesiace. Kalendár sa pýta opakovane, kým niečo chýba. back je už zvolený deň odletu, vyberá sa návrat."""
     data = body()
     first, last = _date(data, "from"), _date(data, "to")
     if not 0 <= (last - first).days <= 62:
         fail("bad_request")
-    return jsonify(calendar.view(_trip(data), first, last))
+    return jsonify(calendar.view(_trip(data), first, last, _date(data, "back") if data.get("back") else None, light=bool(data.get("exact"))))
 
 
 def _search_or_404(search_id):
@@ -394,6 +431,8 @@ def one_search(search_id):
     row["past"] = _all_past(row)
     if kiwi.places_search(row["params"]):
         row["places"] = {code: places.of_airport(code) for code in {f["out_to"] for f in row["flights"]}}
+    row["around"] = db.get_around(search_id) if row["params"]["exact"] else []
+    row["more"] = any((row["params"].get("more") or {}).values())
     row["verify"] = verifier.states("search", search_id) if verifier else {}
     row["gap"] = price_gap()
     row["left"] = kiwi.time_left(row["total"] - row["done"], row["params"]["cabin"])
@@ -445,6 +484,27 @@ def refresh(search_id):
     return jsonify(ok=True)
 
 
+@app.post("/api/searches/<int(max=2147483647):search_id>/more")
+def more_flights(search_id):
+    """Ďalšie, drahšie lety pre presné dátumy."""
+    p = _search_or_404(search_id)["params"]
+    if not p["exact"] or kiwi.places_search(p) or p["date_from"] <= db.today():
+        fail("bad_request")
+    before, kiwi.how.later = getattr(kiwi.how, "later", False), True  # prázdna odpoveď tu znamená koniec
+    try:
+        for origin, price in (p.get("more") or {}).items():
+            if price:
+                found, after = kiwi.fetch_all(p, origin, p["date_from"], p["date_to"], start=price, pages=2)
+                known = [f for f in db.get_flights(search_id) if f["source"] == "kiwi" and f["origin"] == origin]
+                db.add_flights(search_id, p["date_from"], p["date_to"], origin, [f for f in found if not any(kiwi.same_flight(f, x) for x in known)])
+                db.set_more(search_id, origin, after)
+    except kiwi.KiwiError as e:
+        fail(str(e), status=502)
+    finally:
+        kiwi.how.later = before
+    return jsonify(ok=True)
+
+
 # ---------- jeden let ----------
 def _flight_or_404(flight_id):
     flight = db.get_flight(flight_id)
@@ -482,7 +542,7 @@ def open_skyscanner(flight_id):
 @app.post("/api/flights/<int(max=2147483647):flight_id>/verify")
 def verify(flight_id):
     flight, row = _flight_or_404(flight_id)
-    if kiwi.places_search(row["params"]):
+    if kiwi.places_search(row["params"]) or row["params"]["bags"]:  # Skyscanner ukazuje ceny bez batožiny
         fail("bad_request")
     direct = bool(body().get("direct"))  # overuje sa len najlacnejší priamy let
     url = _sky_url(dict(row["params"], kinds="direct") if direct else row["params"], flight)
@@ -546,9 +606,9 @@ def add_favorite():
         fail("bad_request")
     if kiwi.places_search(row["params"]):  # sleduje sa let na konkrétne miesto
         row["params"]["dest"] = places.of_airport(flight["out_to"]) or fail("bad_request")
-    people = ("adults", "children", "infants", "cabin")
+    people = ("adults", "children", "infants", "cabin", "bags")
     for f in db.list_favorites():
-        if kiwi.same_flight(f["flight"], flight) and all(f["params"][k] == row["params"][k] for k in people):
+        if kiwi.same_flight(f["flight"], flight) and all(_with_places(f)["params"][k] == row["params"][k] for k in people):
             return jsonify(id=f["id"])
     same_days = [f for f in db.get_flights(flight["search_id"]) if f["source"] == "kiwi" and kiwi.usual(f)
                  and all(f[k] == flight[k] for k in ("dep", "ret", "origin")) and places.same_city(f["out_to"], flight["out_to"])]
@@ -615,6 +675,8 @@ def open_favorite(favorite_id):
 @app.post("/api/favorites/<int(max=2147483647):favorite_id>/verify")
 def verify_favorite(favorite_id):
     f = _favorite_or_404(favorite_id)
+    if f["params"]["bags"]:
+        fail("bad_request")
     url = _sky_url(f["params"], dict(f["flight"], search_id=None))
     if not url:
         fail("no_airport")
