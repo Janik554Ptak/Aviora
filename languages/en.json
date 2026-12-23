@@ -391,6 +391,17 @@
   "e_kiwi_refused": "Kiwi refused the request.",
   "e_unexpected": "Unexpected error: {0}",
 
+  "upd_title": "New version {0}",
+  "upd_text": "You have version {0}. Your searches, favourites and settings stay. The app closes and opens again by itself.",
+  "upd_now": "Update",
+  "upd_later": "Later",
+  "upd_check": "Check for updates",
+  "upd_latest": "You have the latest version.",
+  "upd_loading": "Downloading… {0}%",
+  "upd_installing": "Installing, the app will open again in a moment.",
+  "e_update_check": "Could not check for a new version. Check your internet connection and try again.",
+  "e_update": "The update did not work. Try again.",
+
   "tray_open": "Open Aviora",
   "tray_quit": "Stop watching",
   "tray_tip": "Aviora is watching your favourite flights",
