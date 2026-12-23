@@ -1,6 +1,7 @@
 """Appka a Windows: jediná spustená appka, štart s Windows, chybové hlásenie a stráženie cien pri hodinách."""
 import ctypes
 import hashlib
+import logging
 import os
 import subprocess
 import sys
@@ -120,7 +121,8 @@ def news(watched, seen, words, money, only_targets=False):
         less, reached = round(old) - round(now), f["target"] is not None and now <= f["target"] < old
         if reached or less > 0 and (now <= f["target"] if f.get("route") else not only_targets):
             day = ("%d/%d" if english else "%d. %d.") % (int(f["dep"][8:]), int(f["dep"][5:7]))
-            lines.append("%s, %s: %s, %s" % (f["params"]["dest"]["label"], day, money(now), words["tray_target"] if reached or f.get("route") else words["tray_less"].replace("{0}", money(less))))
+            price = ("Kiwi " if f.get("sky") else "") + money(now)  # v appke je pri overenom lete hlavná cena zo Skyscannera
+            lines.append("%s, %s: %s, %s" % (f["params"]["dest"]["label"], day, price, words["tray_target"] if reached or f.get("route") else words["tray_less"].replace("{0}", money(less))))
     if not lines:
         return None
     return words["tray_many" if len(lines) > 1 else "tray_one"], "\n".join(lines[:3] + ([words["tray_more"].replace("{0}", str(len(lines) - 3))] if len(lines) > 3 else []))
@@ -181,7 +183,11 @@ def tray(watched, words, money, seen):
             if quit_now.is_set() or running("window"):  # okno stráži samo, dve ikony netreba
                 leave()
                 return
-            found = news(watched(), seen, words(), money)
+            try:
+                found = news(watched(), seen, words(), money)
+            except Exception:  # nabudúce to skúsi znova
+                logging.exception("Sledované ceny sa nedali prečítať")
+                return
             if found:
                 shown.ShowBalloonTip(15000, found[0], found[1], getattr(forms.ToolTipIcon, "None"))
 

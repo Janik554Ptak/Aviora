@@ -45,7 +45,7 @@
   "bg": "Preise im Hintergrund beobachten",
   "bg_off": "Aus",
   "bg_on": "Ein",
-  "bg_hint": "Nach dem Schließen des Fensters bleibt Aviora bei der Uhr und prüft zweimal täglich deine Favoriten. Wird etwas günstiger, meldet es Windows. Startet auch mit dem Computer.",
+  "bg_hint": "Nach dem Schließen des Fensters bleibt Aviora bei der Uhr und prüft jede Stunde deine Favoriten. Wird etwas günstiger, meldet es Windows. Startet auch mit dem Computer.",
   "version": "Aviora, Version {0}",
   "forget": "Datenschutz",
   "forget_hint": "Skyscanner speichert beim Prüfen der Preise Cookies in der App. Nach dem Löschen fragt es erneut nach deiner Zustimmung.",
@@ -357,7 +357,7 @@
 
   "watch": "Strecke beobachten",
   "watch_on": "Beobachte bis {0}",
-  "watch_hint": "Zweimal am Tag prüft Aviora auf Kiwi den ganzen Zeitraum und meldet sich, wenn der Preis auf deine Grenze fällt.",
+  "watch_hint": "Alle 3 Stunden prüft Aviora auf Kiwi den ganzen Zeitraum und meldet sich, wenn der Preis auf deine Grenze fällt.",
   "watch_now": "Jetzt am günstigsten: {0}",
   "save": "Speichern",
   "watch_stop": "Nicht mehr beobachten",
@@ -390,6 +390,8 @@
   "departed": "Dieser Flug ist schon abgeflogen.",
   "verify_sky": "Bei Skyscanner prüfen",
   "fav_gone": "Genau diesen Flug bietet Kiwi nicht mehr an. Der Preis gilt für den günstigsten Flug an denselben Tagen.",
+  "sky_other": "Genau diesen Flug zeigt Skyscanner nicht. Der Preis gilt für den günstigsten Flug an denselben Tagen.",
+  "sky_old": "Der Preis auf Kiwi hat sich seit dieser Prüfung geändert. Prüfe den Flug noch einmal auf Skyscanner.",
   "fav_cheaper": "An denselben Tagen gibt es einen günstigeren Flug für {0} ({1}, Abflug {2}).",
 
   "past_prices": "Frühere Prüfungen",

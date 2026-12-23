@@ -91,9 +91,10 @@ class Routes(AppTest):
             check(390)
             self.assertEqual((asked[0][:2], "/270501/270521/" in asked[0][2]), ((("route", 0, str(rid)), "2027-05-01"), True))
             asked[0][3]([flight(350), flight(300, in_from="BKK")], False)
-            self.assertEqual((self.one()["sky"]["value"], self.one()["hit"]), (350, False))
+            self.assertEqual((self.one()["sky"]["value"], self.one()["hit"], self.one()["kiwi_change"]), (350, False, 0))
             server.verify_hits()
             check(395)
+            self.assertEqual(self.one()["kiwi_change"], 5)
             self.assertEqual(len(asked), 1)  # nezlacnelo, druhýkrát sa okno neotvorí
             check(380)
             self.assertEqual(len(asked), 2)

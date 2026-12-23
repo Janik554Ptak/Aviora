@@ -12,6 +12,9 @@
 .trend.down { color: var(--good); font-weight: 600; }
 .trend.up { color: var(--bad); font-weight: 600; }
 .fav-card .badge { justify-self: start; }
+.from-sky { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.trend b { font-weight: 600; }
+.chart-title { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 16px; }
 #fav { width: min(640px, calc(100vw - 24px)); }
 #fav-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding-top: 8px; }
 .fav-now { background: var(--sunken); border-radius: 12px; padding: 14px 18px; }

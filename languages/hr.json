@@ -45,7 +45,7 @@
   "bg": "Praćenje cijena u pozadini",
   "bg_off": "Isključeno",
   "bg_on": "Uključeno",
-  "bg_hint": "Kad zatvoriš prozor, Aviora ostaje pokraj sata i dvaput dnevno provjerava favorite. Windows ti javlja kad nešto pojeftini. Pokreće se i s računalom.",
+  "bg_hint": "Kad zatvoriš prozor, Aviora ostaje pokraj sata i svaki sat provjerava favorite. Windows ti javlja kad nešto pojeftini. Pokreće se i s računalom.",
   "version": "Aviora, verzija {0}",
   "forget": "Privatnost",
   "forget_hint": "Skyscanner pri provjeri cijena sprema kolačiće u aplikaciju. Nakon brisanja ponovno će tražiti pristanak.",
@@ -357,7 +357,7 @@
 
   "watch": "Prati rutu",
   "watch_on": "Pratim do {0}",
-  "watch_hint": "Dvaput dnevno Aviora na Kiwiju pregleda cijelo razdoblje i javi ti kad cijena padne na tvoju granicu.",
+  "watch_hint": "Svaka 3 sata Aviora na Kiwiju pregleda cijelo razdoblje i javi ti kad cijena padne na tvoju granicu.",
   "watch_now": "Najjeftinije sada: {0}",
   "save": "Spremi",
   "watch_stop": "Prestani pratiti",
@@ -390,6 +390,8 @@
   "departed": "Ovaj je let već otišao.",
   "verify_sky": "Provjeri na Skyscanneru",
   "fav_gone": "Kiwi više ne nudi baš ovaj let. Cijena vrijedi za najjeftiniji let istih dana.",
+  "sky_other": "Skyscanner ne prikazuje baš ovaj let. Cijena vrijedi za najjeftiniji let istih dana.",
+  "sky_old": "Cijena na Kiwiju promijenila se od ove provjere. Provjeri let ponovno na Skyscanneru.",
   "fav_cheaper": "Istih dana postoji jeftiniji let za {0} ({1}, polazak {2}).",
 
   "past_prices": "Prethodne provjere",

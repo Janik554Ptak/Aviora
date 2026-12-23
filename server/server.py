@@ -42,6 +42,7 @@ MAX_SPREAD = 30   # najväčší rozdiel medzi najkratším a najdlhším pobyto
 FLEX = (0, 1, 3)  # o koľko nocí môže byť pobyt kratší alebo dlhší
 AROUND = 3        # pri presných dátumoch sa zistia aj ceny toľko dní predtým a potom
 START_RECHECK = 30  # po spustení sa skontrolujú obľúbené staršie než toľko minút
+VERIFY_CHANGE = .03  # keď sa cena na Kiwi od overenia zmení aspoň o toľko, let sa na Skyscanneri overí znova
 DEFAULT_GAP, TYPICAL_GAP = 0.08, 0.13  # o koľko je Skyscanner lacnejší: pri 65 rovnakých letoch vždy aspoň o 8 %, zvyčajne o 13 %
 CABINS = ("economy", "premiumeconomy", "business", "first")
 SETTINGS = {  # možnosti nastavení, prvá je predvolená (okrem jazyka a meny)
@@ -73,6 +74,7 @@ worker = kiwi.Worker()
 calendar = dayprices.DayPrices()
 travel = rides.Rides()
 verifier = frame = None  # nastaví sa len v okne na ploche
+tried = {}  # obľúbený let -> cena na Kiwi, pri ktorej sa naposledy overoval na Skyscanneri
 noticed = {}  # kedy sa sledované ceny naposledy kontrolovali pred spustením appky, od toho sa hlásia zmeny
 fresh = []  # verzie, ktorých novinky človek ešte nevidel
 on_background = lambda on: None  # čo sa má stať po zapnutí stráženia na pozadí
@@ -714,14 +716,20 @@ def manual(flight_id):
 
 # ---------- obľúbené ----------
 def favorite_view(f, states):
-    """Doplní, čo treba ukázať: cenu teraz, minule a pri uložení. Porovnáva sa vždy Kiwi s Kiwi."""
+    """Doplní, čo treba ukázať. Hlavná cena letu je overená zo Skyscannera (sky), bez overenia tá z Kiwi (current).
+    Porovnáva sa vždy cena s minulou z toho istého miesta. kiwi_change: o koľko sa od overenia pohlo Kiwi."""
     _with_places(f)
     points = [dict(p, value=p["price"] if p["price"] is not None else p["lowest"]) for p in f["prices"]]
     kiwi_points = [p for p in points if p["source"] == "kiwi" and p["value"] is not None]
     sky_points = [p for p in points if p["source"] == "skyscanner" and p["value"] is not None]
     main = kiwi_points or sky_points
     last_kiwi = next((p for p in reversed(points) if p["source"] == "kiwi"), None)
-    return dict(f, prices=points, current=main[-1] if main else None, previous=main[-2] if len(main) > 1 else None, first=main[0] if main else None,
+    then, change = None, 0
+    if sky_points and kiwi_points:
+        then = ([p for p in points[:points.index(sky_points[-1])] if p in kiwi_points] or kiwi_points[:1])[-1]["value"]
+        change = round(kiwi_points[-1]["value"] - then)
+    hit = bool(change and abs(change) >= VERIFY_CHANGE * then and f["dep"] > db.today() and tried.get(f["id"]) != round(main[-1]["value"]))
+    return dict(f, prices=points, sky_previous=sky_points[-2] if len(sky_points) > 1 else None, kiwi_change=change, hit=hit, current=main[-1] if main else None, previous=main[-2] if len(main) > 1 else None, first=main[0] if main else None,
                 sky=sky_points[-1] if sky_points else None, gone=bool(last_kiwi and last_kiwi["price"] is None),
                 past=f["dep"] < date.today().isoformat(), verify=states.get(str(f["id"])))
 
@@ -810,20 +818,27 @@ def open_favorite(favorite_id):
     return redirect(_sky_url(f["params"], dict(f["flight"], search_id=None)) or "https://www.skyscanner.sk/")
 
 
+def _favorite_url(f):
+    return _sky_url(f["params"], dict(f["flight"], dep=f["dep"], ret=f["ret"], search_id=None))
+
+
+def _verify_favorite(f, url):
+    def save(flights, partial):
+        lowest = min((x for x in flights if kiwi.usual(x)), key=lambda x: x["price"], default=None)
+        same = next((x for x in flights if kiwi.same_flight(x, f["flight"])), None)
+        db.add_favorite_price(f["id"], "skyscanner", same and same["price"], lowest and lowest["price"], lowest)
+    verifier.add(("favorite", 0, str(f["id"])), f["dep"], _back(f["params"], f["ret"]), url, save)
+
+
 @app.post("/api/favorites/<int(max=2147483647):favorite_id>/verify")
 def verify_favorite(favorite_id):
     f = _favorite_or_404(favorite_id)
-    url = _sky_url(f["params"], dict(f["flight"], search_id=None))
+    url = _favorite_url(f)
     if not url:
         fail("no_airport")
     if verifier is None:
         return jsonify(mode="manual", url=url)
-
-    def save(flights, partial):
-        lowest = min((x for x in flights if kiwi.usual(x)), key=lambda x: x["price"], default=None)
-        same = next((x for x in flights if kiwi.same_flight(x, f["flight"])), None)
-        db.add_favorite_price(favorite_id, "skyscanner", same and same["price"], lowest and lowest["price"], lowest)
-    verifier.add(("favorite", 0, str(favorite_id)), f["dep"], _back(f["params"], f["ret"]), url, save)
+    _verify_favorite(f, url)
     return jsonify(mode="window")
 
 
@@ -851,7 +866,8 @@ def route_view(r):
     points = [dict(p, value=p["price"], source="kiwi") for p in r["prices"] if p["price"] is not None]
     now = points[-1] if points else None
     states = verifier.states("route", 0) if verifier else {}
-    return dict(r, key="route-%d" % r["id"], route=True, verify=states.get(str(r["id"])), hit=_new_hit(r, points), sky=_route_sky(r, now), prices=[dict(p, flight=None) for p in points[-120:]], current=now, previous=points[-2] if len(points) > 1 else None, first=points[0] if points else None,
+    then = next((p["value"] for p in points if p["id"] == (r["sky"] or {}).get("tried")), now and now["value"])
+    return dict(r, kiwi_change=round(now["value"] - then) if now else 0, key="route-%d" % r["id"], route=True, verify=states.get(str(r["id"])), hit=_new_hit(r, points), sky=_route_sky(r, now), prices=[dict(p, flight=None) for p in points[-120:]], current=now, previous=points[-2] if len(points) > 1 else None, first=points[0] if points else None,
                 empty=bool(r["prices"]) and r["prices"][-1]["price"] is None, past=_all_past(r), dep=now["flight"]["out_dep"][:10] if now else r["params"]["date_from"])
 
 
@@ -870,8 +886,18 @@ def _new_hit(r, points):
 
 
 def verify_hits():
-    """Overí na Skyscanneri trasy, ktoré klesli na nastavenú cenu. Volá sa, iba keď je okno appky vidieť, lebo Skyscanner sa otvára v ďalšom okne."""
-    for r in db.list_routes() if verifier else ():
+    """Overí na Skyscanneri trasy, ktoré klesli na nastavenú cenu, a už overené obľúbené lety, ktorým sa medzitým pohla cena na Kiwi.
+    Volá sa, iba keď je okno appky vidieť, lebo Skyscanner sa otvára v ďalšom okne."""
+    if verifier is None:
+        return
+    for f in db.list_favorites():
+        f = favorite_view(f, {})
+        if f["hit"] and f["status"] == "idle":
+            tried[f["id"]] = round(f["current"]["value"])  # keď sa to nepodarí, skúsi sa to až pri ďalšej zmene
+            url = _favorite_url(f)
+            if url:
+                _verify_favorite(f, url)
+    for r in db.list_routes():
         r = route_view(r)
         if r["hit"] and r["status"] == "idle":
             _verify_route(r)

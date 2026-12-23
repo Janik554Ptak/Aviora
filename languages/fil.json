@@ -45,7 +45,7 @@
   "bg": "Bantayan ang presyo sa background",
   "bg_off": "Naka-off",
   "bg_on": "Naka-on",
-  "bg_hint": "Pagkasara ng window, mananatili ang Aviora sa tabi ng orasan at susuriin ang mga paborito nang dalawang beses sa isang araw. Sasabihan ka ng Windows kapag may nagmura. Nagsisimula rin ito kasabay ng computer.",
+  "bg_hint": "Pagkasara ng window, mananatili ang Aviora sa tabi ng orasan at susuriin ang mga paborito bawat oras. Sasabihan ka ng Windows kapag may nagmura. Nagsisimula rin ito kasabay ng computer.",
   "version": "Aviora, bersyon {0}",
   "forget": "Privacy",
   "forget_hint": "Nagse-save ng cookies sa app ang Skyscanner kapag bineberipika ang presyo. Kapag binura, hihingi ulit ito ng pahintulot.",
@@ -357,7 +357,7 @@
 
   "watch": "Bantayan ang ruta",
   "watch_on": "Binabantayan hanggang {0}",
-  "watch_hint": "Dalawang beses sa isang araw, tinitingnan ng Aviora sa Kiwi ang buong panahon at sinasabihan ka kapag bumaba ang presyo sa limit mo.",
+  "watch_hint": "Bawat 3 oras, tinitingnan ng Aviora sa Kiwi ang buong panahon at sinasabihan ka kapag bumaba ang presyo sa limit mo.",
   "watch_now": "Pinakamura ngayon: {0}",
   "save": "I-save",
   "watch_stop": "Itigil ang pagbabantay",
@@ -390,6 +390,8 @@
   "departed": "Nakaalis na ang flight na ito.",
   "verify_sky": "Beripikahin sa Skyscanner",
   "fav_gone": "Wala na sa Kiwi ang mismong flight na ito. Ang presyo ay para sa pinakamurang flight sa parehong mga araw.",
+  "sky_other": "Hindi ipinapakita ng Skyscanner ang mismong flight na ito. Ang presyo ay para sa pinakamurang flight sa parehong mga araw.",
+  "sky_old": "Nagbago ang presyo sa Kiwi mula noong tsek na ito. I-verify ulit ang flight sa Skyscanner.",
   "fav_cheaper": "May mas murang flight sa parehong mga araw sa halagang {0} ({1}, alis {2}).",
 
   "past_prices": "Mga nakaraang pagsusuri",

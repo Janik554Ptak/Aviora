@@ -1,5 +1,30 @@
 [
   {
+    "version": "2.1.5",
+    "en": {
+      "changed": [
+        "After you verify a favourite flight or a watched route on Skyscanner, the Skyscanner price is the main one. The Kiwi price is next to it, with how much it has moved since.",
+        "Favourite flights are checked every hour and watched routes every 3 hours, also in the background. Until now it was every 12 hours.",
+        "Check price also refreshes the Skyscanner price if the flight has been verified before. When the Kiwi price moves by 3 % or more and the Aviora window is open, it is verified again by itself."
+      ],
+      "fixed": [
+        "An open window shows a new price within a minute, not after 5 minutes.",
+        "A long search no longer delays watching, and a short problem with the database no longer stops it."
+      ]
+    },
+    "sk": {
+      "changed": [
+        "Keď obľúbený let alebo stráženú trasu overíš na Skyscanneri, hlavná cena je tá zo Skyscannera. Cena na Kiwi je vedľa nej aj s tým, o koľko sa odvtedy pohla.",
+        "Obľúbené lety sa kontrolujú každú hodinu a strážené trasy každé 3 hodiny, aj na pozadí. Doteraz to bolo každých 12 hodín.",
+        "Tlačidlo Skontrolovať cenu obnoví aj cenu zo Skyscannera, ak už bol let overený. Keď sa cena na Kiwi pohne aspoň o 3 % a okno Aviory je otvorené, overí sa znova sama."
+      ],
+      "fixed": [
+        "Otvorené okno ukáže novú cenu do minúty, nie až po 5 minútach.",
+        "Dlhé hľadanie už nezdrží sledovanie a krátky problém s databázou ho už nezastaví."
+      ]
+    }
+  },
+  {
     "version": "2.1.4",
     "en": {
       "changed": [

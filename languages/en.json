@@ -48,7 +48,7 @@
   "bg": "Watch prices in the background",
   "bg_off": "Off",
   "bg_on": "On",
-  "bg_hint": "After you close the window, Aviora stays by the clock and checks your favourites twice a day. Windows tells you when something gets cheaper. It also starts with the computer.",
+  "bg_hint": "After you close the window, Aviora stays by the clock and checks your favourites every hour. Windows tells you when something gets cheaper. It also starts with the computer.",
   "version": "Aviora, version {0}",
   "forget": "Privacy",
   "forget_hint": "Skyscanner stores cookies in the app when verifying prices. After clearing them it will ask for consent again.",
@@ -360,7 +360,7 @@
 
   "watch": "Watch route",
   "watch_on": "Watching up to {0}",
-  "watch_hint": "Twice a day Aviora checks the whole period on Kiwi and tells you when the price drops to your limit.",
+  "watch_hint": "Every 3 hours Aviora checks the whole period on Kiwi and tells you when the price drops to your limit.",
   "watch_now": "Cheapest now: {0}",
   "save": "Save",
   "watch_stop": "Stop watching",
@@ -393,6 +393,8 @@
   "departed": "This flight has already left.",
   "verify_sky": "Verify on Skyscanner",
   "fav_gone": "Kiwi no longer offers this exact flight. The price is for the cheapest flight on the same days.",
+  "sky_other": "Skyscanner does not show this exact flight. The price is for the cheapest flight on the same days.",
+  "sky_old": "The price on Kiwi has changed since this check. Verify the flight on Skyscanner again.",
   "fav_cheaper": "There is a cheaper flight on the same days for {0} ({1}, departs {2}).",
 
   "past_prices": "Previous checks",

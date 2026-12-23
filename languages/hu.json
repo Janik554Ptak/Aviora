@@ -45,7 +45,7 @@
   "bg": "Árak figyelése a háttérben",
   "bg_off": "Kikapcsolva",
   "bg_on": "Bekapcsolva",
-  "bg_hint": "Az ablak bezárása után az Aviora az óra mellett marad, és naponta kétszer ellenőrzi a kedvenceket. Ha valami olcsóbb lesz, a Windows értesít. A számítógéppel együtt is elindul.",
+  "bg_hint": "Az ablak bezárása után az Aviora az óra mellett marad, és óránként ellenőrzi a kedvenceket. Ha valami olcsóbb lesz, a Windows értesít. A számítógéppel együtt is elindul.",
   "version": "Aviora, {0} verzió",
   "forget": "Adatvédelem",
   "forget_hint": "A Skyscanner az árak ellenőrzésekor sütiket ment az alkalmazásba. Törlésük után újra hozzájárulást kér.",
@@ -357,7 +357,7 @@
 
   "watch": "Útvonal figyelése",
   "watch_on": "Figyelés eddig: {0}",
-  "watch_hint": "Az Aviora naponta kétszer átnézi a Kiwin a teljes időszakot, és szól, ha az ár a határodig csökken.",
+  "watch_hint": "Az Aviora 3 óránként átnézi a Kiwin a teljes időszakot, és szól, ha az ár a határodig csökken.",
   "watch_now": "Most a legolcsóbb: {0}",
   "save": "Mentés",
   "watch_stop": "Figyelés leállítása",
@@ -390,6 +390,8 @@
   "departed": "Ez a járat már elindult.",
   "verify_sky": "Ellenőrzés a Skyscanneren",
   "fav_gone": "A Kiwi pontosan ezt a járatot már nem kínálja. Az ár az ugyanazon napokon induló legolcsóbb járaté.",
+  "sky_other": "A Skyscanner pontosan ezt a járatot nem mutatja. Az ár az ugyanazon napokon induló legolcsóbb járaté.",
+  "sky_old": "A Kiwin az ár megváltozott az ellenőrzés óta. Ellenőrizd újra a járatot a Skyscanneren.",
   "fav_cheaper": "Ugyanazokon a napokon van olcsóbb járat is: {0} ({1}, indulás {2}).",
 
   "past_prices": "Korábbi ellenőrzések",

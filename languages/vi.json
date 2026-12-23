@@ -45,7 +45,7 @@
   "bg": "Theo dõi giá trong nền",
   "bg_off": "Tắt",
   "bg_on": "Bật",
-  "bg_hint": "Sau khi bạn đóng cửa sổ, Aviora vẫn ở cạnh đồng hồ và kiểm tra mục yêu thích hai lần mỗi ngày. Windows sẽ báo khi có chuyến rẻ hơn. Ứng dụng cũng khởi động cùng máy tính.",
+  "bg_hint": "Sau khi bạn đóng cửa sổ, Aviora vẫn ở cạnh đồng hồ và kiểm tra mục yêu thích mỗi giờ. Windows sẽ báo khi có chuyến rẻ hơn. Ứng dụng cũng khởi động cùng máy tính.",
   "version": "Aviora, phiên bản {0}",
   "forget": "Quyền riêng tư",
   "forget_hint": "Skyscanner lưu cookie trong ứng dụng khi xác minh giá. Sau khi xóa, trang sẽ hỏi lại sự đồng ý.",
@@ -357,7 +357,7 @@
 
   "watch": "Theo dõi tuyến",
   "watch_on": "Theo dõi đến {0}",
-  "watch_hint": "Mỗi ngày hai lần, Aviora kiểm tra toàn bộ khoảng thời gian trên Kiwi và báo cho bạn khi giá giảm đến mức bạn đặt.",
+  "watch_hint": "Cứ 3 giờ một lần, Aviora kiểm tra toàn bộ khoảng thời gian trên Kiwi và báo cho bạn khi giá giảm đến mức bạn đặt.",
   "watch_now": "Rẻ nhất hiện tại: {0}",
   "save": "Lưu",
   "watch_stop": "Ngừng theo dõi",
@@ -390,6 +390,8 @@
   "departed": "Chuyến bay này đã khởi hành.",
   "verify_sky": "Xác minh trên Skyscanner",
   "fav_gone": "Kiwi không còn bán đúng chuyến này. Giá là của chuyến rẻ nhất trong cùng những ngày đó.",
+  "sky_other": "Skyscanner không hiển thị đúng chuyến này. Giá là của chuyến rẻ nhất trong cùng những ngày đó.",
+  "sky_old": "Giá trên Kiwi đã thay đổi sau lần kiểm tra này. Hãy kiểm tra lại chuyến bay trên Skyscanner.",
   "fav_cheaper": "Cùng những ngày đó có chuyến rẻ hơn với giá {0} ({1}, khởi hành {2}).",
 
   "past_prices": "Các lần kiểm tra trước",

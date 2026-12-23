@@ -31,7 +31,9 @@ RETRY_WAITS = (4, 12)  # sekundy pred ďalším pokusom po chybe
 AWAY_WAITS = (2,)      # keď sa s Kiwi nedá ani spojiť, dlhé čakanie nepomôže
 TIMEOUT = 25           # bežná odpoveď príde do dvoch sekúnd
 LEAVE = 2              # toľko sekúnd majú začaté požiadavky na dokončenie, keď hľadanie niekto zastaví alebo predbehne
-RECHECK_HOURS = 12     # ako často sa pri zapnutej appke samy skontrolujú obľúbené a strážené trasy
+FAVORITE_HOURS = 1     # ako často sa pri zapnutej appke samy skontrolujú obľúbené lety, na jeden stačia dve otázky
+ROUTE_HOURS = 3        # strážená trasa potrebuje otázok aj desať
+LOOK_EVERY = 300       # po koľkých sekundách sa pozrie, či je niečo na rade
 ROUTE_PARTS = 8        # na toľko častí sa najviac rozdelí obdobie stráženej trasy
 SPEED = {"economy": 2.4, "premiumeconomy": 3, "business": 3, "first": 3}  # sekundy na termín po minutí zásoby, spresní sa meraním
 CABINS = {"economy": "M", "premiumeconomy": "W", "business": "C", "first": "F"}
@@ -418,7 +420,6 @@ class Worker(threading.Thread):
         self.lock_file = self.wait_for_turn()
         db.resume_interrupted()
         threading.Thread(target=self.watch_routes, daemon=True, name="routes").start()
-        self.rechecked = time.time()
         while True:
             try:
                 self.step()
@@ -430,9 +431,6 @@ class Worker(threading.Thread):
         self.check_favorites()
         search_id = db.start_next()
         if search_id is None:
-            if time.time() - self.rechecked > 1800:
-                self.rechecked = time.time()
-                db.queue_favorites(RECHECK_HOURS * 60)
             self.wake.wait(2)
             self.wake.clear()
             return
@@ -605,18 +603,28 @@ class Worker(threading.Thread):
 
     # ---------- strážené trasy ----------
     def watch_routes(self):
-        """Vlastné vlákno: kontrola trasy má viac otázok a nesmie zdržať hľadanie. Kiwi stráži spoločná vstupenka."""
-        how.reserve, queued = RESERVE, None
+        """Vlastné vlákno: kontrola trasy má viac otázok a nesmie zdržať hľadanie. Kiwi stráži spoločná vstupenka.
+        Zaraďuje aj obľúbené lety, lebo beží stále, aj keď sa práve dlho hľadá."""
+        how.reserve, self.looked = RESERVE, None
         while True:
-            if queued is None or time.time() - queued > 1800:
-                queued = time.time()
-                db.queue_routes(RECHECK_HOURS * 60)
-            route = db.next_route()
-            if route is None:
-                self.asked.wait(5)
-                self.asked.clear()
-            else:
-                self.check_route(route)
+            try:
+                self.watch_step()
+            except Exception as e:  # zamknutá databáza: sledovanie musí žiť ďalej
+                logging.warning("Sledované ceny sa nepodarilo skontrolovať: %r", e)
+                time.sleep(5)
+
+    def watch_step(self):
+        if self.looked is None or not 0 <= time.time() - self.looked <= LOOK_EVERY:
+            self.looked = time.time()
+            db.queue_routes(ROUTE_HOURS * 60)
+            if db.queue_favorites(FAVORITE_HOURS * 60):
+                self.wake.set()
+        route = db.next_route()
+        if route is None:
+            self.asked.wait(5)
+            self.asked.clear()
+        else:
+            self.check_route(route)
 
     @staticmethod
     def check_route(route):

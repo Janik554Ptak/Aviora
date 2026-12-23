@@ -568,7 +568,16 @@ def _add_price(con, favorite_id, at, source, price, lowest, lowest_flight):
 def add_favorite_price(favorite_id, source, price, lowest, lowest_flight):
     with connect(write=True) as con:
         if con.execute("SELECT 1 FROM favorites WHERE id = ?", (favorite_id,)).fetchone():
-            _add_price(con, favorite_id, now(), source, price, lowest, lowest_flight)
+            last = con.execute("SELECT id, price, lowest FROM favorite_prices WHERE favorite_id = ? AND source = ? ORDER BY at DESC, id DESC LIMIT 2", (favorite_id, source)).fetchall()
+            if _unchanged(last, price, lowest):
+                con.execute("UPDATE favorite_prices SET at = ? WHERE id = ?", (now(), last[0]["id"]))
+            else:
+                _add_price(con, favorite_id, now(), source, price, lowest, lowest_flight)
+
+
+def _unchanged(last, *values):
+    """Či posledné dve kontroly dopadli rovnako ako táto. Vtedy stačí posunúť čas tej poslednej, inak by kontroly každú hodinu záznam zaplnili."""
+    return len(last) == 2 and all(tuple(row)[1:] == values for row in last)
 
 
 def set_favorite(favorite_id, **values):
@@ -619,6 +628,10 @@ def add_route_price(route_id, flight, at=None):
     """flight: najlacnejší let celej trasy. None: nič sa nepredáva."""
     with connect(write=True) as con:
         if con.execute("SELECT 1 FROM routes WHERE id = ?", (route_id,)).fetchone():
+            last = con.execute("SELECT id, price FROM route_prices WHERE route_id = ? ORDER BY at DESC, id DESC LIMIT 2", (route_id,)).fetchall()
+            if _unchanged(last, flight and flight["price"]):
+                con.execute("UPDATE route_prices SET at = ?, flight = ? WHERE id = ?", (at or now(), json.dumps(flight, ensure_ascii=False) if flight else None, last[0]["id"]))
+                return
             con.execute("INSERT INTO route_prices (route_id, at, price, flight) VALUES (?, ?, ?, ?)",
                         (route_id, at or now(), flight and flight["price"], json.dumps(flight, ensure_ascii=False) if flight else None))
 

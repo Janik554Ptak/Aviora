@@ -45,7 +45,7 @@
   "bg": "Cenu uzraudzība fonā",
   "bg_off": "Izslēgta",
   "bg_on": "Ieslēgta",
-  "bg_hint": "Pēc loga aizvēršanas Aviora paliek pie pulksteņa un divreiz dienā pārbauda izlasi. Windows paziņo, kad kaut kas kļūst lētāks. Tā ieslēdzas arī kopā ar datoru.",
+  "bg_hint": "Pēc loga aizvēršanas Aviora paliek pie pulksteņa un katru stundu pārbauda izlasi. Windows paziņo, kad kaut kas kļūst lētāks. Tā ieslēdzas arī kopā ar datoru.",
   "version": "Aviora, versija {0}",
   "forget": "Privātums",
   "forget_hint": "Pārbaudot cenas, Skyscanner lietotnē saglabā sīkfailus. Pēc to dzēšanas tas atkal prasīs piekrišanu.",
@@ -357,7 +357,7 @@
 
   "watch": "Sekot maršrutam",
   "watch_on": "Sekoju līdz {0}",
-  "watch_hint": "Divreiz dienā Aviora pārskata Kiwi visu periodu un paziņo, kad cena nokrītas līdz tavai robežai.",
+  "watch_hint": "Ik pēc 3 stundām Aviora pārskata Kiwi visu periodu un paziņo, kad cena nokrītas līdz tavai robežai.",
   "watch_now": "Lētākais tagad: {0}",
   "save": "Saglabāt",
   "watch_stop": "Beigt sekot",
@@ -390,6 +390,8 @@
   "departed": "Šis lidojums jau ir izlidojis.",
   "verify_sky": "Pārbaudīt Skyscanner",
   "fav_gone": "Kiwi tieši šo lidojumu vairs nepiedāvā. Cena ir par lētāko lidojumu tajās pašās dienās.",
+  "sky_other": "Skyscanner tieši šo lidojumu nerāda. Cena ir par lētāko lidojumu tajās pašās dienās.",
+  "sky_old": "Kopš šīs pārbaudes cena Kiwi ir mainījusies. Pārbaudi lidojumu Skyscanner vēlreiz.",
   "fav_cheaper": "Tajās pašās dienās ir lētāks lidojums par {0} ({1}, izlidošana {2}).",
 
   "past_prices": "Iepriekšējās pārbaudes",

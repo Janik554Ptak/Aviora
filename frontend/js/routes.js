@@ -45,11 +45,9 @@ async function afterWatch() { await loadFavorites(); state.signature = ''; await
 
 /* ---------- karty ---------- */
 const checkingSky = r => !!r.verify && ['queued', 'running'].includes(r.verify.state);
-/* Cena zo Skyscannera pre tie isté dni, alebo ako dopadlo overenie. */
+/* Ako dopadlo overenie. Overená cena je hlavná cena karty. */
 function skyLine(r) {
-  const sky = r.sky;
   if (checkingSky(r)) return el('p', {}, el('span', { class: 'badge busy' }, t('v_' + r.verify.message)));
-  if (sky) return el('p', { class: 'route-sky' }, 'Skyscanner ', el('b', { class: sky.value <= r.target ? 'good' : null }, money(sky.value)), el('small', {}, ' ' + ago(sky.at)));
   return r.verify && r.verify.state === 'failed' ? el('small', { class: 'bad' }, 'Skyscanner: ' + t('v_' + r.verify.message)) : null;
 }
 function routeCard(r) {
@@ -60,7 +58,7 @@ function routeCard(r) {
   return el('article', { class: 'card fav-card' + (r.past ? ' past' : '') },
     el('header', {}, el('span', { class: 'route-icon' }, icon('bell')), el('div', {}, el('h3', {}, searchName(r.params)), el('small', {}, searchDates(r.params))),
       el('button', { type: 'button', class: 'heart', 'aria-label': t('watch_stop'), title: t('watch_stop'), onclick: () => stopWatch(r) }, icon('bin'))),
-    el('div', { class: 'fav-price' }, el('strong', {}, r.current ? money(r.current.value) : '–'), el('div', {}, r.current ? trends(r) : null)),
+    el('div', { class: 'fav-price' }, el('strong', {}, mainPrice(r) ? money(mainPrice(r).value) : '–'), el('div', {}, r.current ? priceSide(r) : null)),
     f ? el('p', { class: 'hint' }, [datesOf(f.out_dep, f.in_dep || f.out_dep, r.params.oneway), oneName(f.airlines)].filter(Boolean).join(' · ')) : null,
     skyLine(r),
     r.empty && !r.past ? el('p', { class: 'hint' }, t('none_found')) : null,

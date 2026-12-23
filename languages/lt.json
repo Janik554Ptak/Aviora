@@ -45,7 +45,7 @@
   "bg": "Kainų stebėjimas fone",
   "bg_off": "Išjungta",
   "bg_on": "Įjungta",
-  "bg_hint": "Uždarius langą, „Aviora“ lieka prie laikrodžio ir du kartus per dieną tikrina mėgstamus. Kai kas nors atpinga, „Windows“ praneša. Ji paleidžiama ir kartu su kompiuteriu.",
+  "bg_hint": "Uždarius langą, „Aviora“ lieka prie laikrodžio ir kas valandą tikrina mėgstamus. Kai kas nors atpinga, „Windows“ praneša. Ji paleidžiama ir kartu su kompiuteriu.",
   "version": "„Aviora“, versija {0}",
   "forget": "Privatumas",
   "forget_hint": "Tikrinant kainas „Skyscanner“ programoje išsaugo slapukus. Juos ištrynus vėl bus prašoma sutikimo.",
@@ -357,7 +357,7 @@
 
   "watch": "Stebėti maršrutą",
   "watch_on": "Stebima iki {0}",
-  "watch_hint": "Du kartus per dieną „Aviora“ peržiūri „Kiwi“ visą laikotarpį ir praneša, kai kaina nukrenta iki tavo ribos.",
+  "watch_hint": "Kas 3 valandas „Aviora“ peržiūri „Kiwi“ visą laikotarpį ir praneša, kai kaina nukrenta iki tavo ribos.",
   "watch_now": "Pigiausia dabar: {0}",
   "save": "Išsaugoti",
   "watch_stop": "Nebestebėti",
@@ -390,6 +390,8 @@
   "departed": "Šis skrydis jau išskrido.",
   "verify_sky": "Patikrinti „Skyscanner“",
   "fav_gone": "„Kiwi“ būtent šio skrydžio nebesiūlo. Kaina yra pigiausio skrydžio tomis pačiomis dienomis.",
+  "sky_other": "„Skyscanner“ būtent šio skrydžio nerodo. Kaina yra pigiausio skrydžio tomis pačiomis dienomis.",
+  "sky_old": "Po šio patikrinimo „Kiwi“ kaina pasikeitė. Patikrink skrydį „Skyscanner“ dar kartą.",
   "fav_cheaper": "Tomis pačiomis dienomis yra pigesnis skrydis už {0} ({1}, išvykimas {2}).",
 
   "past_prices": "Ankstesni patikrinimai",

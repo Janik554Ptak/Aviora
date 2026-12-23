@@ -45,7 +45,7 @@
   "bg": "Hindade jälgimine taustal",
   "bg_off": "Väljas",
   "bg_on": "Sees",
-  "bg_hint": "Pärast akna sulgemist jääb Aviora kella kõrvale ja kontrollib lemmikuid kaks korda päevas. Windows annab teada, kui miski odavneb. See käivitub ka koos arvutiga.",
+  "bg_hint": "Pärast akna sulgemist jääb Aviora kella kõrvale ja kontrollib lemmikuid iga tund. Windows annab teada, kui miski odavneb. See käivitub ka koos arvutiga.",
   "version": "Aviora, versioon {0}",
   "forget": "Privaatsus",
   "forget_hint": "Skyscanner salvestab hindade kontrollimisel rakendusse küpsiseid. Pärast kustutamist küsib see uuesti nõusolekut.",
@@ -357,7 +357,7 @@
 
   "watch": "Jälgi marsruuti",
   "watch_on": "Jälgin kuni {0}",
-  "watch_hint": "Kaks korda päevas vaatab Aviora Kiwis läbi kogu perioodi ja annab teada, kui hind langeb sinu piirini.",
+  "watch_hint": "Iga 3 tunni järel vaatab Aviora Kiwis läbi kogu perioodi ja annab teada, kui hind langeb sinu piirini.",
   "watch_now": "Praegu odavaim: {0}",
   "save": "Salvesta",
   "watch_stop": "Lõpeta jälgimine",
@@ -390,6 +390,8 @@
   "departed": "See lend on juba väljunud.",
   "verify_sky": "Kontrolli Skyscanneris",
   "fav_gone": "Kiwi ei paku enam täpselt seda lendu. Hind on samade päevade odavaima lennu oma.",
+  "sky_other": "Skyscanner ei näita täpselt seda lendu. Hind on samade päevade odavaima lennu oma.",
+  "sky_old": "Kiwi hind on pärast seda kontrolli muutunud. Kontrolli lendu Skyscanneris uuesti.",
   "fav_cheaper": "Samadel päevadel on odavam lend hinnaga {0} ({1}, väljalend {2}).",
 
   "past_prices": "Varasemad kontrollid",

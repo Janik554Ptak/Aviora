@@ -45,7 +45,7 @@
   "bg": "Fiyatları arka planda izle",
   "bg_off": "Kapalı",
   "bg_on": "Açık",
-  "bg_hint": "Pencereyi kapattıktan sonra Aviora saatin yanında kalır ve favorilerini günde iki kez kontrol eder. Bir şey ucuzlayınca Windows haber verir. Bilgisayarla birlikte de başlar.",
+  "bg_hint": "Pencereyi kapattıktan sonra Aviora saatin yanında kalır ve favorilerini her saat kontrol eder. Bir şey ucuzlayınca Windows haber verir. Bilgisayarla birlikte de başlar.",
   "version": "Aviora, sürüm {0}",
   "forget": "Gizlilik",
   "forget_hint": "Skyscanner fiyatları doğrularken uygulamaya çerez kaydeder. Çerezler silinince yeniden izin ister.",
@@ -357,7 +357,7 @@
 
   "watch": "Rotayı izle",
   "watch_on": "{0} altı izleniyor",
-  "watch_hint": "Aviora günde iki kez Kiwi’de tüm dönemi kontrol eder ve fiyat belirlediğin sınıra inince haber verir.",
+  "watch_hint": "Aviora 3 saatte bir Kiwi’de tüm dönemi kontrol eder ve fiyat belirlediğin sınıra inince haber verir.",
   "watch_now": "Şu an en ucuz: {0}",
   "save": "Kaydet",
   "watch_stop": "İzlemeyi bırak",
@@ -390,6 +390,8 @@
   "departed": "Bu uçuş çoktan kalktı.",
   "verify_sky": "Skyscanner’da doğrula",
   "fav_gone": "Kiwi artık tam olarak bu uçuşu sunmuyor. Fiyat, aynı günlerdeki en ucuz uçuşa ait.",
+  "sky_other": "Skyscanner tam olarak bu uçuşu göstermiyor. Fiyat, aynı günlerdeki en ucuz uçuşa ait.",
+  "sky_old": "Bu kontrolden sonra Kiwi’deki fiyat değişti. Uçuşu Skyscanner’da yeniden doğrula.",
   "fav_cheaper": "Aynı günlerde {0} fiyatına daha ucuz bir uçuş var ({1}, kalkış {2}).",
 
   "past_prices": "Önceki kontroller",

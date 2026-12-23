@@ -45,7 +45,7 @@
   "bg": "在后台关注价格",
   "bg_off": "关闭",
   "bg_on": "开启",
-  "bg_hint": "关闭窗口后，Aviora 会留在时钟旁，每天检查两次你的收藏。价格下降时 Windows 会通知你。它也会随电脑启动。",
+  "bg_hint": "关闭窗口后，Aviora 会留在时钟旁，每小时检查一次你的收藏。价格下降时 Windows 会通知你。它也会随电脑启动。",
   "version": "Aviora，版本 {0}",
   "forget": "隐私",
   "forget_hint": "Skyscanner 在核实价格时会在应用中保存 Cookie。清除后它会再次征求同意。",
@@ -357,7 +357,7 @@
 
   "watch": "关注航线",
   "watch_on": "关注至 {0}",
-  "watch_hint": "Aviora 每天两次在 Kiwi 上查看整个时段，价格降到你设定的上限时会提醒你。",
+  "watch_hint": "Aviora 每 3 小时在 Kiwi 上查看整个时段，价格降到你设定的上限时会提醒你。",
   "watch_now": "目前最低价：{0}",
   "save": "保存",
   "watch_stop": "停止关注",
@@ -390,6 +390,8 @@
   "departed": "该航班已经起飞。",
   "verify_sky": "在 Skyscanner 上核实",
   "fav_gone": "Kiwi 不再提供这一航班。价格为相同日期的最便宜航班。",
+  "sky_other": "Skyscanner 没有显示这一航班。价格为相同日期的最便宜航班。",
+  "sky_old": "此次核实之后，Kiwi 上的价格有变化。请在 Skyscanner 上重新核实。",
   "fav_cheaper": "相同日期有更便宜的航班：{0}（{1}，{2}出发）。",
 
   "past_prices": "以往的检查",

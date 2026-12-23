@@ -45,7 +45,7 @@
   "bg": "Vigilar precios en segundo plano",
   "bg_off": "Desactivado",
   "bg_on": "Activado",
-  "bg_hint": "Al cerrar la ventana, Aviora se queda junto al reloj y revisa tus favoritos dos veces al día. Windows te avisa cuando algo baja. También arranca con el ordenador.",
+  "bg_hint": "Al cerrar la ventana, Aviora se queda junto al reloj y revisa tus favoritos cada hora. Windows te avisa cuando algo baja. También arranca con el ordenador.",
   "version": "Aviora, versión {0}",
   "forget": "Privacidad",
   "forget_hint": "Skyscanner guarda cookies en la aplicación al comprobar precios. Si las borras, volverá a pedirte permiso.",
@@ -357,7 +357,7 @@
 
   "watch": "Vigilar ruta",
   "watch_on": "Vigilando hasta {0}",
-  "watch_hint": "Dos veces al día Aviora revisa en Kiwi todo el período y te avisa cuando el precio baja hasta tu límite.",
+  "watch_hint": "Cada 3 horas Aviora revisa en Kiwi todo el período y te avisa cuando el precio baja hasta tu límite.",
   "watch_now": "Lo más barato ahora: {0}",
   "save": "Guardar",
   "watch_stop": "Dejar de vigilar",
@@ -390,6 +390,8 @@
   "departed": "Este vuelo ya ha salido.",
   "verify_sky": "Comprobar en Skyscanner",
   "fav_gone": "Kiwi ya no ofrece exactamente este vuelo. El precio es del vuelo más barato en los mismos días.",
+  "sky_other": "Skyscanner no muestra exactamente este vuelo. El precio es del vuelo más barato en los mismos días.",
+  "sky_old": "El precio en Kiwi ha cambiado desde esta comprobación. Vuelve a verificar el vuelo en Skyscanner.",
   "fav_cheaper": "En los mismos días hay un vuelo más barato por {0} ({1}, salida {2}).",
 
   "past_prices": "Comprobaciones anteriores",

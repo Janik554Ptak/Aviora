@@ -45,7 +45,7 @@
   "bg": "Prijzen op de achtergrond volgen",
   "bg_off": "Uit",
   "bg_on": "Aan",
-  "bg_hint": "Na het sluiten van het venster blijft Aviora bij de klok en controleert het je favorieten twee keer per dag. Windows meldt het als iets goedkoper wordt. Het start ook met de computer.",
+  "bg_hint": "Na het sluiten van het venster blijft Aviora bij de klok en controleert het je favorieten elk uur. Windows meldt het als iets goedkoper wordt. Het start ook met de computer.",
   "version": "Aviora, versie {0}",
   "forget": "Privacy",
   "forget_hint": "Skyscanner slaat cookies op in de app bij het controleren van prijzen. Na het wissen vraagt het opnieuw om toestemming.",
@@ -357,7 +357,7 @@
 
   "watch": "Route volgen",
   "watch_on": "Volgt tot {0}",
-  "watch_hint": "Twee keer per dag bekijkt Aviora op Kiwi de hele periode en laat het weten als de prijs tot jouw grens daalt.",
+  "watch_hint": "Elke 3 uur bekijkt Aviora op Kiwi de hele periode en laat het weten als de prijs tot jouw grens daalt.",
   "watch_now": "Nu het goedkoopst: {0}",
   "save": "Opslaan",
   "watch_stop": "Niet meer volgen",
@@ -390,6 +390,8 @@
   "departed": "Deze vlucht is al vertrokken.",
   "verify_sky": "Controleren op Skyscanner",
   "fav_gone": "Kiwi biedt precies deze vlucht niet meer aan. De prijs is van de goedkoopste vlucht op dezelfde dagen.",
+  "sky_other": "Skyscanner toont precies deze vlucht niet. De prijs is van de goedkoopste vlucht op dezelfde dagen.",
+  "sky_old": "De prijs op Kiwi is sinds deze controle veranderd. Controleer de vlucht opnieuw op Skyscanner.",
   "fav_cheaper": "Op dezelfde dagen is er een goedkopere vlucht voor {0} ({1}, vertrek {2}).",
 
   "past_prices": "Eerdere controles",

@@ -45,7 +45,7 @@
   "bg": "Hlídání cen na pozadí",
   "bg_off": "Vypnuto",
   "bg_on": "Zapnuto",
-  "bg_hint": "Po zavření okna zůstane Aviora u hodin a dvakrát denně zkontroluje ceny oblíbených. Když něco zlevní, Windows ti to oznámí. Zapne se i po startu počítače.",
+  "bg_hint": "Po zavření okna zůstane Aviora u hodin a každou hodinu zkontroluje ceny oblíbených. Když něco zlevní, Windows ti to oznámí. Zapne se i po startu počítače.",
   "version": "Aviora, verze {0}",
   "forget": "Soukromí",
   "forget_hint": "Skyscanner si při ověřování ukládá do aplikace cookies. Po vymazání se tě znovu zeptá na souhlas.",
@@ -357,7 +357,7 @@
 
   "watch": "Hlídat trasu",
   "watch_on": "Hlídám do {0}",
-  "watch_hint": "Dvakrát denně Aviora projde na Kiwi celé období a ozve se, když cena klesne na tvou hranici.",
+  "watch_hint": "Každé 3 hodiny Aviora projde na Kiwi celé období a ozve se, když cena klesne na tvou hranici.",
   "watch_now": "Nejlevnější teď: {0}",
   "save": "Uložit",
   "watch_stop": "Přestat hlídat",
@@ -390,6 +390,8 @@
   "departed": "Tento let už odletěl.",
   "verify_sky": "Ověřit na Skyscanneru",
   "fav_gone": "Přesně tento let už Kiwi nenabízí. Cena je za nejlevnější let ve stejné dny.",
+  "sky_other": "Přesně tento let Skyscanner neukazuje. Cena je za nejlevnější let ve stejné dny.",
+  "sky_old": "Cena na Kiwi se od tohoto ověření změnila. Ověř let na Skyscanneru znovu.",
   "fav_cheaper": "Ve stejné dny letí i levnější let za {0} ({1}, odlet {2}).",
 
   "past_prices": "Předchozí kontroly",

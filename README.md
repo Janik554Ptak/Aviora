@@ -19,9 +19,9 @@ You pick a place, a period and how many nights you want to stay. Aviora checks e
 - **Coloured price calendar** – green days are cheap, red days are expensive
 - **Three views** – simple cards, a sortable table with filters, and charts of price by day, length of stay, travel time and airline
 - **Price check on Skyscanner** – opens the flight on Skyscanner and saves the price shown there
-- **Watch a whole route** – set your price and Aviora checks the entire period twice a day, then tells you when something drops to it and checks it on Skyscanner
+- **Watch a whole route** – set your price and Aviora checks the entire period every 3 hours, then tells you when something drops to it and checks it on Skyscanner
 - **Compare flights** – put 2 or 3 flights side by side, the best value in each row is highlighted
-- **Favourites** – saves a flight, keeps its price history and can watch it in the background
+- **Favourites** – saves a flight, checks its price every hour, also in the background, and keeps its price history. The price you verified on Skyscanner is the main one
 - **Keeps running next to the clock** – closing the window only hides it, one click brings you back where you left off, and Windows tells you when a search is finished
 - **37 languages and 30 currencies**, light and dark theme, several window modes
 

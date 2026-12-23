@@ -45,7 +45,7 @@
   "bg": "Bevaka priser i bakgrunden",
   "bg_off": "Av",
   "bg_on": "På",
-  "bg_hint": "När du stänger fönstret stannar Aviora vid klockan och kollar dina favoriter två gånger om dagen. Windows meddelar när något blir billigare. Den startar också med datorn.",
+  "bg_hint": "När du stänger fönstret stannar Aviora vid klockan och kollar dina favoriter varje timme. Windows meddelar när något blir billigare. Den startar också med datorn.",
   "version": "Aviora, version {0}",
   "forget": "Integritet",
   "forget_hint": "Skyscanner sparar kakor i appen när priser kontrolleras. När de har rensats frågar den om samtycke igen.",
@@ -357,7 +357,7 @@
 
   "watch": "Bevaka rutt",
   "watch_on": "Bevakar upp till {0}",
-  "watch_hint": "Två gånger om dagen går Aviora igenom hela perioden på Kiwi och säger till när priset sjunker till din gräns.",
+  "watch_hint": "Var tredje timme går Aviora igenom hela perioden på Kiwi och säger till när priset sjunker till din gräns.",
   "watch_now": "Billigast nu: {0}",
   "save": "Spara",
   "watch_stop": "Sluta bevaka",
@@ -390,6 +390,8 @@
   "departed": "Det här flyget har redan gått.",
   "verify_sky": "Kontrollera på Skyscanner",
   "fav_gone": "Kiwi erbjuder inte längre exakt det här flyget. Priset gäller det billigaste flyget samma dagar.",
+  "sky_other": "Skyscanner visar inte exakt det här flyget. Priset gäller det billigaste flyget samma dagar.",
+  "sky_old": "Priset på Kiwi har ändrats sedan den här kontrollen. Kontrollera flyget på Skyscanner igen.",
   "fav_cheaper": "Det finns ett billigare flyg samma dagar för {0} ({1}, avresa {2}).",
 
   "past_prices": "Tidigare kontroller",

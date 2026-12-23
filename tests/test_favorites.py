@@ -1,7 +1,15 @@
 """Obľúbené lety a vývoj ich ceny."""
+import sqlite3
+from datetime import datetime, timedelta
+from unittest import mock
+
 from tests.common import AppTest, flight
+from currencies import rates
 from database import db
+from desktop import system
 from flights import kiwi
+from languages import texts
+from server import server
 
 
 class Favorites(AppTest):
@@ -49,12 +57,69 @@ class Favorites(AppTest):
         self.http.delete("/api/favorites/%d" % fid, headers=self.head)
         self.assertEqual(self.http.get("/api/favorites").get_json(), [])
 
-    def test_verified_flight_compares_kiwi_with_kiwi(self):
+    def test_verified_price_is_the_main_one(self):
         sid = self.create().get_json()["id"]
         data = self.run_worker(sid, lambda p, o, dep, ret, ret_to=None: [flight(500, dep, ret)])
         k = data["flights"][0]
         db.save_flights(sid, k["dep"], k["ret"], k["origin"], "skyscanner", [flight(430, k["dep"], k["ret"])], lowest=430)
         sky = next(f for f in db.get_flights(sid) if f["source"] == "skyscanner")
         f = self.one(self.post("", flight=sky["id"]).get_json()["id"])
-        self.assertEqual((f["current"]["value"], f["sky"]["value"]), (500, 430))
-        self.http.delete("/api/favorites/%d" % f["id"], headers=self.head)
+        self.assertEqual((f["current"]["value"], f["sky"]["value"], f["sky_previous"], f["kiwi_change"], f["hit"]), (500, 430, None, 0, False))
+
+        asked, seen, fid = [], {}, f["id"]
+        say = lambda: system.news(server.watched(), seen, texts.load("sk"), lambda e: rates.money(e, "EUR"))
+
+        class Window:
+            states = staticmethod(lambda group, number: {})
+            add = staticmethod(lambda key, dep, ret, url, save: asked.append(save))
+
+        def check(price, at):
+            self.post("/%d/check" % fid)
+            self.check_favorites([[flight(price, k["dep"], k["ret"])]])
+            db.set_favorite(fid, checked_at=at)
+            server.verify_hits()
+        say()
+        with mock.patch.object(server, "verifier", Window), mock.patch.dict(server.tried, clear=True):
+            check(495, "2099-01-01T10:00:00")  # drobná zmena okno neotvorí
+            self.assertEqual((self.one(fid)["kiwi_change"], len(asked)), (-5, 0))
+            self.assertIn("Kiwi 495 €, o 5 € menej", say()[1])
+            check(450, "2099-01-01T11:00:00")
+            self.assertEqual((self.one(fid)["kiwi_change"], len(asked)), (-50, 1))
+            server.verify_hits()
+            check(450, "2099-01-01T12:00:00")
+            self.assertEqual(len(asked), 1)  # kým sa cena znova nepohne, okno sa už neotvorí
+            asked[0]([flight(390, k["dep"], k["ret"], out_dep=k["dep"] + "T06:00")], False)  # presne tento let tam nie je
+            f = self.one(fid)
+            self.assertEqual((f["sky"]["value"], f["sky"]["price"], f["sky_previous"]["value"], f["kiwi_change"], f["hit"]), (390, None, 430, 0, False))
+            self.assertIsNone(say())  # overenie nie je zlacnenie
+        self.http.delete("/api/favorites/%d" % fid, headers=self.head)
+
+    def test_same_price_does_not_fill_the_history(self):
+        sid = self.create().get_json()["id"]
+        k = self.run_worker(sid, lambda p, o, dep, ret, ret_to=None: [flight(500, dep, ret)])["flights"][0]
+        fid = self.post("", flight=k["id"]).get_json()["id"]
+        kiwi_prices = lambda: [p["value"] for p in self.one(fid)["prices"] if p["source"] == "kiwi"]
+        for price in (500, 500, 500, 480, 480, 480, 500):
+            self.post("/%d/check" % fid)
+            self.check_favorites([[flight(price, k["dep"], k["ret"])]])
+        self.assertEqual(kiwi_prices(), [500, 500, 480, 480, 500])
+        self.http.delete("/api/favorites/%d" % fid, headers=self.head)
+
+    def test_watching_goes_on_by_itself(self):
+        sid = self.create().get_json()["id"]
+        k = self.run_worker(sid, lambda p, o, dep, ret, ret_to=None: [flight(500, dep, ret)])["flights"][0]
+        fid, worker = self.post("", flight=k["id"]).get_json()["id"], kiwi.Worker()
+        ago = lambda minutes: db.set_favorite(fid, status="idle", checked_at=(datetime.now() - timedelta(minutes=minutes)).isoformat())
+        worker.looked, worker.asked = None, mock.Mock()
+        ago(50)
+        worker.watch_step()
+        self.assertEqual((self.one(fid)["status"], worker.wake.is_set()), ("idle", False))
+        ago(61)
+        worker.watch_step()
+        self.assertEqual(self.one(fid)["status"], "idle")  # či je niečo na rade, sa pozerá raz za päť minút
+        worker.looked -= kiwi.LOOK_EVERY + 1
+        worker.watch_step()
+        self.assertEqual((self.one(fid)["status"], worker.wake.is_set()), ("queued", True))
+        with mock.patch.object(worker, "watch_step", side_effect=[sqlite3.OperationalError("database is locked"), SystemExit]), mock.patch.object(kiwi.time, "sleep"), self.assertLogs(level="WARNING"), self.assertRaises(SystemExit):
+            worker.watch_routes()  # zamknutá databáza sledovanie nezastaví
+        self.http.delete("/api/favorites/%d" % fid, headers=self.head)

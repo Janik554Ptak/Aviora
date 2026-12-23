@@ -45,7 +45,7 @@
   "bg": "Pantau harga di latar belakang",
   "bg_off": "Mati",
   "bg_on": "Hidup",
-  "bg_hint": "Selepas tetingkap ditutup, Aviora kekal di sebelah jam dan menyemak kegemaran dua kali sehari. Windows memaklumkan apabila ada yang lebih murah. Ia juga bermula bersama komputer.",
+  "bg_hint": "Selepas tetingkap ditutup, Aviora kekal di sebelah jam dan menyemak kegemaran setiap jam. Windows memaklumkan apabila ada yang lebih murah. Ia juga bermula bersama komputer.",
   "version": "Aviora, versi {0}",
   "forget": "Privasi",
   "forget_hint": "Skyscanner menyimpan kuki dalam aplikasi semasa mengesahkan harga. Selepas dipadam, ia akan meminta kebenaran semula.",
@@ -357,7 +357,7 @@
 
   "watch": "Pantau laluan",
   "watch_on": "Memantau hingga {0}",
-  "watch_hint": "Dua kali sehari Aviora menyemak seluruh tempoh di Kiwi dan memaklumkan anda apabila harga turun ke had anda.",
+  "watch_hint": "Setiap 3 jam Aviora menyemak seluruh tempoh di Kiwi dan memaklumkan anda apabila harga turun ke had anda.",
   "watch_now": "Termurah sekarang: {0}",
   "save": "Simpan",
   "watch_stop": "Berhenti memantau",
@@ -390,6 +390,8 @@
   "departed": "Penerbangan ini sudah berlepas.",
   "verify_sky": "Sahkan di Skyscanner",
   "fav_gone": "Kiwi tidak lagi menawarkan penerbangan ini. Harga ini untuk penerbangan termurah pada hari yang sama.",
+  "sky_other": "Skyscanner tidak memaparkan penerbangan ini. Harga ini untuk penerbangan termurah pada hari yang sama.",
+  "sky_old": "Harga di Kiwi telah berubah sejak semakan ini. Sahkan semula penerbangan ini di Skyscanner.",
   "fav_cheaper": "Ada penerbangan lebih murah pada hari yang sama dengan harga {0} ({1}, berlepas {2}).",
 
   "past_prices": "Semakan terdahulu",

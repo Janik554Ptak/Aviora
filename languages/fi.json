@@ -45,7 +45,7 @@
   "bg": "Hintojen seuranta taustalla",
   "bg_off": "Pois",
   "bg_on": "Päällä",
-  "bg_hint": "Kun suljet ikkunan, Aviora jää kellon viereen ja tarkistaa suosikit kahdesti päivässä. Windows ilmoittaa, kun jokin halpenee. Se käynnistyy myös tietokoneen mukana.",
+  "bg_hint": "Kun suljet ikkunan, Aviora jää kellon viereen ja tarkistaa suosikit joka tunti. Windows ilmoittaa, kun jokin halpenee. Se käynnistyy myös tietokoneen mukana.",
   "version": "Aviora, versio {0}",
   "forget": "Yksityisyys",
   "forget_hint": "Skyscanner tallentaa sovellukseen evästeitä hintoja tarkistettaessa. Poiston jälkeen se pyytää suostumusta uudelleen.",
@@ -357,7 +357,7 @@
 
   "watch": "Seuraa reittiä",
   "watch_on": "Seurataan, raja {0}",
-  "watch_hint": "Kahdesti päivässä Aviora käy Kiwissä läpi koko ajanjakson ja ilmoittaa, kun hinta laskee rajaasi.",
+  "watch_hint": "Kolmen tunnin välein Aviora käy Kiwissä läpi koko ajanjakson ja ilmoittaa, kun hinta laskee rajaasi.",
   "watch_now": "Halvin nyt: {0}",
   "save": "Tallenna",
   "watch_stop": "Lopeta seuranta",
@@ -390,6 +390,8 @@
   "departed": "Tämä lento on jo lähtenyt.",
   "verify_sky": "Tarkista Skyscannerissa",
   "fav_gone": "Kiwi ei enää tarjoa juuri tätä lentoa. Hinta on samojen päivien halvimmasta lennosta.",
+  "sky_other": "Skyscanner ei näytä juuri tätä lentoa. Hinta on samojen päivien halvimmasta lennosta.",
+  "sky_old": "Kiwin hinta on muuttunut tämän tarkistuksen jälkeen. Tarkista lento Skyscannerissa uudelleen.",
   "fav_cheaper": "Samoina päivinä on halvempi lento hintaan {0} ({1}, lähtö {2}).",
 
   "past_prices": "Aiemmat tarkistukset",
