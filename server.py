@@ -18,7 +18,7 @@ from database import db
 import dayprices
 from flights import kiwi
 from places import places
-import skyscanner
+from flights import skyscanner
 from version import VERSION
 
 MAX_ID = 2147483647

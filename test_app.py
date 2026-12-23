@@ -13,7 +13,7 @@ from desktop import system
 from flights import kiwi
 from places import places
 import server
-import skyscanner
+from flights import skyscanner
 
 CARD_TWO = {"a11y": """Možnosť letu č. 3: 746 € za cestujúceho. Celková cena 1\u00a0492 €.
 Odlet so spoločnosťou Scoot.
