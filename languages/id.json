@@ -494,7 +494,7 @@
   "ac_man": "Laki-laki",
   "ac_else": "Lainnya",
   "ac_unset": "Tidak disebutkan",
-  "ac_origin": "Negara asal",
+  "town_none": "Tempat ini tidak ditemukan. Pilih kota yang lebih besar di dekatnya.",
   "ac_post": "Kode pos",
   "ac_country": "Negara",
   "ac_blank": "Kamu boleh mengosongkan apa saja.",
