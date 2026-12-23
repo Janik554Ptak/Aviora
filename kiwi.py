@@ -182,8 +182,8 @@ class Worker(threading.Thread):
     @staticmethod
     def save(params, job, flights):
         if job["rough"]:
-            origins = job["origin"].split(",")
-            of = lambda f: next((o for o in origins if f["out_from"] in places.codes_of(o)), origins[0]) if len(origins) > 1 else job["origin"]
+            origins = [p["kiwi"] for p in [params["origin"]] + params.get("nearby", [])]
+            of = lambda f: next((o for o in origins if f["out_from"] in places.codes_of(o)), origins[0])
             db.save_rough(job["search_id"], job["dep"], [dict(f, ret=f["in_dep"][:10], origin=of(f)) for f in flights])
             return
         lowest = min((f["price"] for f in flights if usual(f)), default=None)
