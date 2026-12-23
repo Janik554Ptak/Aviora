@@ -399,6 +399,13 @@
   "e_update_check": "No s’ha pogut comprovar si hi ha una versió nova. Revisa la connexió i torna-ho a provar.",
   "e_update": "L’actualització no ha funcionat. Torna-ho a provar.",
 
+  "near": "Aeroports a prop teu",
+  "near_hint": "L’Aviora els suggereix segons el lloc aproximat de la teva connexió a internet. No esbrina la teva ubicació exacta. El lloc l’estima el servei GeoJS i només es desa en aquest ordinador.",
+  "near_note": "Les distàncies són aproximades des d’on ets.",
+
+  "back_search": "Torna a la cerca",
+  "show_results": "Mostra resultats",
+
   "tray_open": "Obre Aviora",
   "tray_quit": "Deixa de vigilar",
   "tray_tip": "Aviora vigila els teus vols preferits",
