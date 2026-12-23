@@ -103,11 +103,12 @@ function renderForm() {
   renderStay(); renderNearby(); renderEstimate(); paintPrices(); askPrices();
 }
 function renderEstimate() {
-  const n = plannedJobs(), speed = SETTINGS.speed[form.cabin], box = $('estimate');
+  const n = plannedJobs(), box = $('estimate'), { burst, fast } = SETTINGS.speed;
+  const time = jobs => duration(Math.min(jobs, burst) * fast + Math.max(0, jobs - burst) * SETTINGS.speed[form.cabin]);
   const tooMany = n && n.all > SETTINGS.max_jobs;
   box.classList.toggle('warn', !!tooMany);
-  box.textContent = !n ? '' : n.departures < 1 ? t('no_fit') : n.places ? t('estimate_places', n.all, duration(n.all * speed)) : tooMany ? errorText('too_long', [n.all, SETTINGS.max_jobs])
-    : n.several ? t('estimate_two', n.departures, duration(n.departures * speed), duration(n.all * speed)) : t('estimate', n.departures, duration(n.all * speed));
+  box.textContent = !n ? '' : n.departures < 1 ? t('no_fit') : n.places ? t('estimate_places', n.all, time(n.all)) : tooMany ? errorText('too_long', [n.all, SETTINGS.max_jobs])
+    : n.several ? t('estimate_two', n.departures, time(n.departures), time(n.all)) : t('estimate', n.departures, time(n.all));
 }
 
 /* Vyplní pás údajmi uloženého hľadania, aby sa dalo upraviť. */
