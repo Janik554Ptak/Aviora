@@ -13,6 +13,13 @@ function renderCharts() {
   const d = state.data, flights = filtered(), best = flights.length ? pickPerDate(flights, 'cheapest') : [], series = chartSeries(flights), many = series.length > 1;
   const focus = many && series.some(s => s.key === state.focus) ? state.focus : null, mean = list => list.reduce((a, b) => a + b, 0) / list.length;
 
+  // Presné dátumy majú jediný deň odletu, namiesto cien podľa dní je tam tabuľka okolitých dní.
+  const exact = isExact();
+  for (const id of ['f-line', 'f-cal']) $(id).hidden = exact;
+  $('f-near').hidden = !exact || !d.around.length;
+  $('kpis').hidden = exact && !many;
+  if (!$('f-near').hidden) drawNear($('g-near'), $('g-near-sub'));
+
   // Obvyklá cena: stredná polovica dní odletu.
   const known = many ? [] : best.map(f => f.price).sort((a, b) => a - b), usual = known.length >= 8 ? [.25, .75].map(share => known[Math.round(share * (known.length - 1))]) : null;
   $('l-usual').hidden = !usual || isPlaces();
@@ -37,11 +44,13 @@ function renderCharts() {
   const days = isPlaces() ? [...Array(Math.max(0, lastDay + 1))].map((_, i) => ({ dep: addDays(d.params.date_from, i) })).filter(x => !d.params.days.length || d.params.days.includes((parseDay(x.dep).getDay() + 6) % 7)) : d.days;
   const points = days.map(x => ({ dep: x.dep, label: onlyDeparture ? dayText(x.dep) : `${dayText(x.dep)} – ${dayText((chosen.get(x.dep) || x).ret)}`, short: dayShort(x.dep) }));
   const open = dep => openDate(dep, focus);
-  drawLine($('g-line'), points, series, focus, isPlaces() ? null : usual, open);
-  drawHeat($('g-cal'), points, series, focus, open);
+  if (!exact) {
+    drawLine($('g-line'), points, series, focus, isPlaces() ? null : usual, open);
+    drawHeat($('g-cal'), points, series, focus, open);
+  }
 
   const seen = focus == null ? flights : flights.filter(f => f.origin === focus), originColor = f => (series.find(s => s.key === f.origin) || series[0]).color;
-  const timed = ['cheapest', 'best', 'fastest'].flatMap(order => seen.length ? pickPerDate(seen, order) : []).filter(f => total(f) != null);
+  const timed = exact ? everyFlight(seen, 'fastest') : ['cheapest', 'best', 'fastest'].flatMap(order => seen.length ? pickPerDate(seen, order) : []).filter(f => total(f) != null);
   drawScatter($('g-scatter'), [...new Map(timed.map(f => [f.id, f])).values()], originColor, openFlight);
   $('f-grid').hidden = !isRange() || isPlaces();
   if (!$('f-grid').hidden) drawGrid($('g-grid'), pickPerStay(seen.filter(f => !f.open_jaw)), d.days.map(x => x.dep), many ? originColor : null, openFlight);
@@ -60,6 +69,31 @@ function renderCharts() {
   $('f-week').hidden = best.length < 21 || isPlaces() || Math.max(...weekly) < 1.05 * Math.min(...weekly);
   $('g-air').parentElement.classList.toggle('wide', $('f-week').hidden === $('f-length').hidden);
   bars($('g-week'), week.sort((a, b) => a[0] - b[0]).map(([i, prices]) => [new Date(2024, 0, i + 1).toLocaleDateString(LOCALE(), { weekday: 'long' }), prices]));
+}
+
+/* Najnižšie ceny o pár dní skôr alebo neskôr: 'odlet|návrat' -> cena. Pre zvolené dni platí cena z výsledkov. */
+function nearPrices() {
+  const { around, flights, params } = state.data, own = flights.filter(f => !f.open_jaw && f.source === 'kiwi').map(f => f.price);
+  const prices = new Map(around.filter(a => a.price != null).map(a => [`${a.dep}|${a.ret}`, a.price]));
+  if (own.length) prices.set(`${params.date_from}|${params.date_to}`, Math.min(...own));
+  return prices;
+}
+/* Stĺpec je deň odletu, riadok deň návratu. Kliknutím sa vyhľadajú všetky lety v tie dni. */
+function drawNear(box, note) {
+  const { around, params: p } = state.data, prices = nearPrices(), empty = new Set(around.filter(a => a.price == null).map(a => `${a.dep}|${a.ret}`));
+  const near = day => [-3, -2, -1, 0, 1, 2, 3].map(i => addDays(day, i)), values = [...prices.values()], low = Math.min(...values), limits = values.length ? priceLimits(values) : [0, 0];
+  const deps = near(p.date_from).filter(day => day > iso(new Date())), rets = p.oneway ? [null] : near(p.date_to).filter(day => day > deps[0]);
+  const cell = (dep, ret) => {
+    const key = `${dep}|${ret}`, price = prices.get(key), now = dep === p.date_from && ret === p.date_to, text = `${datesOf(dep, ret, p.oneway)}: ${price != null ? money(price) : '?'}`;
+    if (dep > ret || dep === ret && !p.oneway || price == null && empty.has(key)) return el('span', { class: 'empty' }, dep < ret || p.oneway ? '–' : '');
+    return el('button', { type: 'button', disabled: now || state.data.past, 'aria-current': now ? 'date' : null, class: [price == null ? 'unknown' : price <= limits[0] ? 'c1' : price <= limits[1] ? 'c2' : 'c3', price === low ? 'lowest' : '', now ? 'now' : ''].join(' '),
+      title: text, 'aria-label': text, onclick: () => searchDays(dep, ret) }, price != null ? moneyShort(price) : '?');
+  };
+  note.textContent = p.oneway ? '' : t('near_dates_sub');
+  const head = day => [dateText(day, { weekday: 'short' }), el('b', {}, dayShort(day))];
+  box.replaceChildren(el('div', { class: 'price-grid near', style: `grid-template-columns: max-content repeat(${deps.length}, minmax(52px, 1fr))` },
+    el('span'), deps.map(day => el('span', { class: 'day' + (day === p.date_from ? ' on' : '') }, head(day))),
+    rets.map(ret => [ret ? el('span', { class: 'side' + (ret === p.date_to ? ' on' : '') }, el('span', {}, dayText(ret))) : el('span'), deps.map(dep => cell(dep, ret || dep))])));
 }
 
 /* Najlacnejší let každej dvojice odlet a návrat, overená cena má prednosť. */
