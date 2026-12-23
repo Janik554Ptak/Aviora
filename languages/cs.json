@@ -388,6 +388,17 @@
   "e_kiwi_refused": "Kiwi odmítlo požadavek.",
   "e_unexpected": "Neočekávaná chyba: {0}",
 
+  "upd_title": "Nová verze {0}",
+  "upd_text": "Máš verzi {0}. Hledání, oblíbené i nastavení ti zůstanou. Aplikace se zavře a sama znovu otevře.",
+  "upd_now": "Aktualizovat",
+  "upd_later": "Později",
+  "upd_check": "Zkontrolovat aktualizace",
+  "upd_latest": "Máš nejnovější verzi.",
+  "upd_loading": "Stahuji… {0} %",
+  "upd_installing": "Instaluji, aplikace se za chvíli znovu otevře.",
+  "e_update_check": "Novou verzi se nepodařilo zjistit. Zkontroluj internet a zkus to znovu.",
+  "e_update": "Aktualizace se nepodařila. Zkus to znovu.",
+
   "tray_open": "Otevřít Aviora",
   "tray_quit": "Ukončit hlídání",
   "tray_tip": "Aviora hlídá tvé oblíbené lety",
