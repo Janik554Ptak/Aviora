@@ -530,7 +530,7 @@
   "ac_logout_all": "Log ud overalt",
   "ac_wipe": "Fjern også mine søgninger og favoritter fra denne computer",
   "ac_delete": "Slet konto",
-  "ac_delete_text": "Kontoen og alt, der er gemt på den, slettes. Det kan ikke fortrydes. Det, der er på denne computer, bliver.",
+  "ac_delete_text": "Kontoen og alt, der er gemt på den, slettes. Det kan ikke fortrydes.",
   "ac_deleted": "Kontoen er slettet.",
   "ac_page_ok": "Færdig. Du kan lukke denne side og vende tilbage til Aviora.",
   "ac_page_bad": "Det lykkedes ikke. Vend tilbage til Aviora, og prøv igen.",
