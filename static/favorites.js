@@ -152,13 +152,13 @@ function renderFavorite() {
     cheaper ? el('p', { class: 'hint' }, t('fav_cheaper', euro(cheaper.lowest), oneName((cheaper.lowest_flight || {}).airlines) || '', clock((cheaper.lowest_flight || {}).out_dep))) : null,
     el('div', { class: 'fav-flight' }, legRow(Object.assign({}, f, { airlines: oneName(f.airlines), out_airlines: oneName(f.out_airlines) }), 'out_'), legRow(Object.assign({}, f, { airlines: oneName(f.airlines), in_airlines: oneName(f.in_airlines) }), 'in_'),
       el('p', { class: 'hint' }, [oneName(f.airlines), bagText(f)].filter(Boolean).join(' · '))),
-    el('h4', {}, t('past_prices')), v.prices.filter(x => x.source === 'kiwi').length > 2 ? chart : null, el('div', { class: 'fav-scroll' }, table),
-    el('div', { class: 'fav-fields' }, el('div', { class: 'field' }, el('label', { for: 'fav-target' }, t('target')), target), el('div', { class: 'field' }, el('label', { for: 'fav-note' }, t('note')), note)),
     el('div', { class: 'links' },
       v.past ? null : el('button', { type: 'button', class: 'primary', disabled: busy, onclick: () => checkFavorite(v.id) }, t('check_now')),
       v.past ? null : el('button', { type: 'button', disabled: busy, onclick: () => verifyFavorite(v.id) }, t('verify_sky')),
       el('a', { class: 'button', href: `/api/favorites/${v.id}/skyscanner`, target: '_blank', rel: 'noopener' }, t('open_sky')),
-      kiwiUrl ? el('a', { class: 'button', href: kiwiUrl, target: '_blank', rel: 'noopener' }, t('open_kiwi')) : null)].filter(Boolean));
+      kiwiUrl ? el('a', { class: 'button', href: kiwiUrl, target: '_blank', rel: 'noopener' }, t('open_kiwi')) : null),
+    el('h4', {}, t('past_prices')), v.prices.filter(x => x.source === 'kiwi').length > 2 ? chart : null, el('div', { class: 'fav-scroll' }, table),
+    el('div', { class: 'fav-fields' }, el('div', { class: 'field' }, el('label', { for: 'fav-target' }, t('target')), target), el('div', { class: 'field' }, el('label', { for: 'fav-note' }, t('note')), note))].filter(Boolean));
   if (chart.isConnected) drawTrend(chart, v.prices.filter(x => x.source === 'kiwi' && x.value != null));
 }
 
