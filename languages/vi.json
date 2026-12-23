@@ -267,13 +267,16 @@
   "no_times": "Không rõ thời gian đi của các chuyến này.",
 
   "k_low": "Giá thấp nhất",
-  "k_avg": "Trung bình trên Kiwi",
   "k_checked": "Lịch bay đã xác minh",
   "k_diff": "Skyscanner trung bình rẻ hơn Kiwi {0}%",
   "k_diff_up": "Skyscanner trung bình đắt hơn Kiwi {0}%",
   "k_nodiff": "Xác minh vài lịch bay để thấy chênh lệch",
-  "k_avg_sub": "của giá thấp nhất mỗi ngày khởi hành",
 
+  "g_scatter": "Giá và thời gian di chuyển",
+  "g_scatter_sub": "Không chuyến bay nào khác tốt hơn các chấm đậm cả về giá lẫn thời gian. Nhấp vào một chấm để mở chuyến bay.",
+  "g_grid": "Giá theo ngày đi và số đêm",
+  "k_usual": "Giá thông thường",
+  "k_usual_sub": "một nửa số ngày đi nằm trong khoảng này",
   "g_line": "Giá thấp nhất theo ngày khởi hành",
   "g_line_aria": "Giá thấp nhất theo ngày khởi hành. Dùng phím mũi tên để đổi ngày, Enter để mở.",
   "g_cal": "Lịch giá",
