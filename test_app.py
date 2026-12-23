@@ -8,7 +8,7 @@ from datetime import date, timedelta
 from unittest import mock
 
 os.environ["LETENKY_DATA"] = tempfile.mkdtemp()
-import db
+from database import db
 from desktop import system
 import kiwi
 import places

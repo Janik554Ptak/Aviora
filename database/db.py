@@ -9,7 +9,7 @@ from datetime import datetime, timedelta
 
 # Nainštalovaná appka má údaje v profile používateľa, aby prežili aktualizáciu aj odinštalovanie.
 DATA_DIR = os.environ.get("LETENKY_DATA") or (os.path.join(os.environ["LOCALAPPDATA"], "Aviora") if getattr(sys, "frozen", False)
-                                              else os.path.join(os.path.dirname(os.path.abspath(__file__)), "data"))
+                                              else os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data"))
 _write_lock = threading.RLock()
 
 # jobs: jedna požiadavka na Kiwi. ret_to je vyplnené len pri rýchlom prechode (rough), ktorý berie viac návratov naraz.

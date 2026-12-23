@@ -8,7 +8,7 @@ import threading
 import time
 from ctypes import wintypes
 
-import db
+from database import db
 
 FROZEN = getattr(sys, "frozen", False)  # nainštalovaná appka, nie spustenie z Pythonu
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

@@ -18,7 +18,7 @@ import logging
 import threading
 from logging.handlers import RotatingFileHandler
 
-import db
+from database import db
 from desktop import system
 
 SHOW_ANYWAY = 25  # ak by stránka nenahlásila, že je hotová, okno sa ukáže po toľkých sekundách

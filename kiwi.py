@@ -9,7 +9,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 
-import db
+from database import db
 import places
 
 URL = "https://mcp.kiwi.com"

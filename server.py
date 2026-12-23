@@ -14,7 +14,7 @@ for _kind, _ending in (("text/javascript", ".js"), ("text/css", ".css"), ("image
 from flask import Flask, abort, jsonify, make_response, redirect, request
 from werkzeug.exceptions import HTTPException
 
-import db
+from database import db
 import dayprices
 import kiwi
 import places

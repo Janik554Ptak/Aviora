@@ -9,7 +9,7 @@ import time
 from collections import deque
 from datetime import date, datetime, timedelta
 
-import db
+from database import db
 import kiwi
 import places
 

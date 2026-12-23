@@ -3,7 +3,7 @@
 Stránka si zmenu okna pýta cez /api/window v server.py, k objektom Pythonu prístup nemá. Okno je
 Windows Forms, preto sa mení priamo cez jeho vlastnosti. Všetky rozmery sú v skutočných bodoch obrazovky.
 """
-import db
+from database import db
 
 SIZE, SMALL, SMALLEST = (1360, 900), (430, 780), (380, 520)
 EDGE = 60  # toľko bodov okna musí ostať na obrazovke, aby sa nedalo stratiť
