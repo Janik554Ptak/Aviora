@@ -33,6 +33,7 @@ READ_PAGE = r"""
   return JSON.stringify({
     ready: /Výsledky \([\d\s\u00a0]+\)/.test(text) || (!!filtered && !loading),
     loading: loading,
+    prices: (text.match(/\d[\s\u00a0]*€/g) || []).length,
     empty: /nenašli sme|Žiadne lety|0 výsledkov/i.test(text) || (!!filtered && !loading && +filtered[1].replace(/\D/g, '') === 0),
     cards: cards
   });
@@ -40,6 +41,7 @@ READ_PAGE = r"""
 """
 LOADING_LIMIT = 75   # po toľkých sekundách sa zoberú aj neúplné výsledky (označia sa)
 TOTAL_LIMIT = 240    # čas aj na prípadnú kontrolu „nie som robot“
+CHANGED_AFTER = 12   # toľkokrát po sebe (asi 20 sekúnd) sú na stránke ceny, ale letom sa nedá rozumieť: Skyscanner ju zmenil
 
 
 def build_url(params, dep, ret, origin_airport=None, dest_airport=None):
@@ -47,10 +49,12 @@ def build_url(params, dep, ret, origin_airport=None, dest_airport=None):
     dest = places.sky_code(params["dest"], dest_airport)
     if not origin or not dest:
         return None
-    short = lambda iso: iso[2:].replace("-", "")
+    days = "/".join(d[2:].replace("-", "") for d in ([dep] if params.get("oneway") else [dep, ret]))
     ages = [str(a) for a in params.get("child_ages") or [8] * params["children"]] + ["1"] * params["infants"]
-    url = "https://www.skyscanner.sk/transport/flights/%s/%s/%s/%s/?adultsv2=%d&cabinclass=%s&currency=EUR&sortby=cheapest" % (
-        origin, dest, short(dep), short(ret), params["adults"], params["cabin"])
+    url = "https://www.skyscanner.sk/transport/flights/%s/%s/%s/?adultsv2=%d&cabinclass=%s&currency=EUR&sortby=cheapest" % (
+        origin, dest, days, params["adults"], params["cabin"])
+    if params.get("oneway"):
+        url += "&rtn=0"
     if ages:
         url += "&childrenv2=" + "%7C".join(ages)
     kind = kiwi.kinds(params)
@@ -83,20 +87,22 @@ def _leg(lines, day):
 
 
 def parse_card(item, dep, ret, url):
+    """ret = None: cesta iba tam."""
     lines = [l.strip() for l in item["a11y"].replace("\u00a0", " ").splitlines() if l.strip()]
     price = float(re.search(r"Celková cena ([\d ]+(?:,\d+)?) €", lines[0]).group(1).replace(" ", "").replace(",", "."))
-    out_at = next(i for i, l in enumerate(lines) if l.startswith("Odlet so spol"))
-    in_at = next(i for i, l in enumerate(lines) if l.startswith("Prílet so spol"))
-    out, back = _leg(lines[out_at:out_at + 3], dep), _leg(lines[in_at:in_at + 3], ret)
-    flight = {"price": price, "url": url, "airlines": ", ".join(dict.fromkeys(
-        (out["airlines"] + ", " + back["airlines"]).split(", ")))}
-    for prefix, leg in (("out_", out), ("in_", back)):
+    parts = [("out_", "Odlet so spol", dep), ("in_", "Prílet so spol", ret)] if ret else [("out_", "Let so spol", dep)]
+    legs = []
+    for prefix, start, day in parts:
+        at = next(i for i, l in enumerate(lines) if l.startswith(start))
+        legs.append((prefix, _leg(lines[at:at + 3], day)))
+    flight = {"price": price, "url": url, "airlines": ", ".join(dict.fromkeys(", ".join(leg["airlines"] for _, leg in legs).split(", ")))}
+    for prefix, leg in legs:
         flight.update({prefix + k: v for k, v in leg.items()})
     codes = re.findall(r"^[ ,]*([A-Z]{3})[ ,]*$", item["card"], re.M)
-    if len(codes) == out["stops"] + back["stops"] + 4:
-        a, b = codes[:out["stops"] + 2], codes[out["stops"] + 2:]
-        flight.update(out_from=a[0], out_to=a[-1], out_via=", ".join(a[1:-1]),
-                      in_from=b[0], in_to=b[-1], in_via=", ".join(b[1:-1]))
+    if len(codes) == sum(leg["stops"] + 2 for _, leg in legs):
+        for prefix, leg in legs:
+            stops, codes = codes[:leg["stops"] + 2], codes[leg["stops"] + 2:]
+            flight.update({prefix + "from": stops[0], prefix + "to": stops[-1], prefix + "via": ", ".join(stops[1:-1])})
     return flight
 
 
@@ -159,7 +165,7 @@ class Verifier(threading.Thread):
         window = webview.create_window("Aviora – Skyscanner", url, width=1100, height=820)
         closed = threading.Event()
         window.events.closed += closed.set
-        started, empty_reads = time.time(), 0
+        started, empty_reads, strange = time.time(), 0, 0
         try:
             while time.time() - started < TOTAL_LIMIT:
                 if closed.wait(1.5):
@@ -178,6 +184,10 @@ class Verifier(threading.Thread):
                     empty_reads += page["empty"]
                     if empty_reads >= 3:  # nula sa môže na chvíľu ukázať aj počas načítavania
                         raise VerifyError("empty")
+                # Ceny na stránke sú, ale žiadny let sa nedá prečítať. Čakať ďalej nemá zmysel.
+                strange = strange + 1 if not page["loading"] and not page["empty"] and page["prices"] >= 5 else 0
+                if strange >= CHANGED_AFTER:
+                    raise VerifyError("changed")
             raise VerifyError("timeout")
         finally:
             if not closed.is_set():

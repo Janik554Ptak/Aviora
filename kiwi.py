@@ -7,7 +7,7 @@ import time
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date
+from datetime import date, timedelta
 
 import db
 import places
@@ -95,11 +95,11 @@ def _leg(prefix, leg):
 
 def to_flight(item):
     out_names, out = _leg("out_", item["outbound"])
-    in_names, back = _leg("in_", item["inbound"])
-    bags = item.get("baggage") or {}
+    in_names, back = _leg("in_", item["inbound"]) if item.get("inbound") else ([], {})  # cesta iba tam návrat nemá
+    bags, url = item.get("baggage") or {}, item.get("bookingUrl")
     return dict(out, **back, price=item["price"], airlines=", ".join(dict.fromkeys(out_names + in_names)),
-                cabin_bags=bags.get("cabinBag"), checked_bags=bags.get("checkedBag"), url=item.get("bookingUrl"),
-                codes=_codes(item["outbound"]["segments"] + item["inbound"]["segments"]))
+                cabin_bags=bags.get("cabinBag"), checked_bags=bags.get("checkedBag"), url=url if str(url).startswith("https://") else None,
+                codes=_codes(item["outbound"]["segments"] + (item.get("inbound") or {}).get("segments", [])))
 
 
 def usual(f):
@@ -108,12 +108,17 @@ def usual(f):
 
 
 def is_direct(f):
-    return f.get("out_stops") == 0 and f.get("in_stops") == 0
+    return f.get("out_stops") == 0 and not f.get("in_stops")
 
 
 def kinds(params):
     """Aké lety sa hľadajú: direct (iba priame), via (iba s prestupom) alebo both. Staršie hľadania to nemajú uložené."""
     return params.get("kinds") or ("direct" if params.get("max_stops") == 0 else "both")
+
+
+def places_search(params):
+    """Hľadanie „Kamkoľvek“."""
+    return params["dest"]["type"] == "anywhere"
 
 
 def _format(iso):
@@ -131,41 +136,62 @@ def _common(params):
 
 
 def _flights(args):
-    return [to_flight(i) for i in _call(args) if i.get("price") and i.get("outbound") and i.get("inbound")]
+    back = "returnDate" in args or "nights_in_dst_from" in args
+    return [to_flight(i) for i in _call(args) if i.get("price") and i.get("outbound") and (i.get("inbound") or not back)]
 
 
-def quick(params, origin, first, last):
+def quick(params, origin, first, last, dest=None):
     """Najlacnejšie lety pre niekoľko dní odletu naraz. Drahší deň v odpovedi môže chýbať."""
-    later = places.arrives_later(params["origin"], params["dest"])  # Kiwi počíta noci od príletu, appka dni od odletu
-    flights = _flights(dict(_common(params), flyFrom=origin, flyTo=params["dest"]["kiwi"], departureDate=first.strftime("%d/%m/%Y"), departureDateTo=last.strftime("%d/%m/%Y"),
-                            nights_in_dst_from=max(0, params["nights"] - later), nights_in_dst_to=max(0, params["nights_to"] - later)))
-    stay = lambda f: (date.fromisoformat(f["in_dep"][:10]) - date.fromisoformat(f["out_dep"][:10])).days
-    return [f for f in flights if params["nights"] <= stay(f) <= params["nights_to"] and not (kinds(params) == "via" and is_direct(f))]
+    args = dict(_common(params), flyFrom=origin, flyTo=dest or params["dest"]["kiwi"], departureDate=first.strftime("%d/%m/%Y"), departureDateTo=last.strftime("%d/%m/%Y"))
+    if params.get("days"):  # Kiwi počíta dni od nedele, appka od pondelka
+        args["fly_days"] = ",".join(str((d + 1) % 7) for d in params["days"])
+    if not params.get("oneway"):
+        later = places.arrives_later(params["origin"], params["dest"])  # Kiwi počíta noci od príletu, appka dni od odletu
+        args.update(nights_in_dst_from=max(0, params["nights"] - later), nights_in_dst_to=max(0, params["nights_to"] - later))
+    stay = lambda f: (date.fromisoformat(f["in_dep"][:10]) - date.fromisoformat(f["out_dep"][:10])).days if f.get("in_dep") else 0
+    return [f for f in _flights(args) if params["nights"] <= stay(f) <= params["nights_to"] and not (kinds(params) == "via" and is_direct(f))]
 
 
 def search(params, origin, dep, ret, ret_to=None, dest=None, **more):
     """Lety pre deň odletu a návratu. S ret_to vráti výber z viacerých návratov, ten však najnižšiu cenu môže minúť."""
-    args = dict(_common(params), flyFrom=origin, flyTo=dest or params["dest"]["kiwi"], departureDate=_format(dep), returnDate=_format(ret), **more)
-    if ret_to and ret_to != ret:
-        args["returnDateTo"] = _format(ret_to)
+    args = dict(_common(params), flyFrom=origin, flyTo=dest or params["dest"]["kiwi"], departureDate=_format(dep), **more)
+    if not params.get("oneway"):
+        args["returnDate"] = _format(ret)
+        if ret_to and ret_to != ret:
+            args["returnDateTo"] = _format(ret_to)
     return _flights(args)
+
+
+def _patiently(ask):
+    """Po chybe to skúsi ešte dvakrát, s prestávkou."""
+    for wait in RETRY_WAITS + (None,):
+        try:
+            return ask()
+        except KiwiError:
+            if wait is None:
+                raise
+            time.sleep(wait)
 
 
 def fetch(params, origin, dep, ret, ret_to=None, **more):
     """Hľadanie s opakovaním po chybe. Ak sú pri krajine len návraty z iných miest, skúsi ešte najlacnejšie mesto."""
-    def attempt(**extra):
-        for wait in RETRY_WAITS + (None,):
-            try:
-                return search(params, extra.pop("origin", origin), dep, ret, ret_to, **more, **extra)
-            except KiwiError:
-                if wait is None:
-                    raise
-                time.sleep(wait)
-    flights = attempt()
+    flights = _patiently(lambda: search(params, origin, dep, ret, ret_to, **more))
     if flights and not any(usual(f) for f in flights):
         time.sleep(PAUSE)
-        flights += attempt(origin=flights[0]["out_from"], dest=flights[0]["out_to"])
+        flights += _patiently(lambda: search(params, flights[0]["out_from"], dep, ret, ret_to, dest=flights[0]["out_to"], **more))
     return flights
+
+
+def fetch_country(params, country, first, last):
+    """Kamkoľvek: najlacnejšie lety do jednej krajiny za celé obdobie."""
+    first = max(date.fromisoformat(first), date.today() + timedelta(1))
+    last = date.fromisoformat(last)
+    until = last - timedelta(params["nights"])
+    if until < first:
+        return []
+    origins = ",".join(p["kiwi"] for p in [params["origin"]] + params.get("nearby", []))
+    flights = _patiently(lambda: quick(params, origins, first, until, dest=country))
+    return [f for f in flights if (f.get("in_dep") or f["out_dep"])[:10] <= last.isoformat()]
 
 
 def fetch_kinds(params, origin, dep, ret, ret_to=None, both=True):
@@ -212,7 +238,7 @@ class Worker(threading.Thread):
 
     def run(self):
         self.lock_file = self.wait_for_turn()
-        db.stop_interrupted()
+        db.resume_interrupted()
         rechecked = time.time()
         while True:
             self.check_favorites()
@@ -233,6 +259,7 @@ class Worker(threading.Thread):
         if not db.set_status(search_id, "running", only_from=("queued",)):
             return
         params = db.get_search(search_id)["params"]
+        db.skip_past(search_id)
         failed_in_row, times, width = 0, [], AT_ONCE
         with ThreadPoolExecutor(AT_ONCE) as pool:
             while db.get_status(search_id) == "running":
@@ -256,7 +283,9 @@ class Worker(threading.Thread):
     def do(self, params, job):
         """Načíta a uloží jeden termín. Vráti chybu, ak sa to nepodarilo."""
         try:
-            if job["rough"]:
+            if job["rough"] == 2:
+                flights = fetch_country(params, job["origin"], job["dep"], job["ret"])
+            elif job["rough"]:
                 flights = fetch(params, job["origin"], job["dep"], job["ret"], job["ret_to"])
             else:
                 flights = fetch_kinds(params, job["origin"], job["dep"], job["ret"])
@@ -271,12 +300,16 @@ class Worker(threading.Thread):
         if job["rough"]:
             origins = [p["kiwi"] for p in [params["origin"]] + params.get("nearby", [])]
             of = lambda f: next((o for o in origins if f["out_from"] in places.codes_of(o)), origins[0])
-            db.save_rough(job["search_id"], job["dep"], [dict(f, ret=f["in_dep"][:10], origin=of(f)) for f in flights])
+            flights = [dict(f, dep=f["out_dep"][:10], ret=(f.get("in_dep") or f["out_dep"])[:10], origin=of(f)) for f in flights]
+            if job["rough"] == 2:
+                db.save_places(job["search_id"], places.codes_of(job["origin"]), flights)
+            else:
+                db.save_rough(job["search_id"], job["dep"], flights)
             return
         lowest = min((f["price"] for f in flights if usual(f)), default=None)
         if params.get("jobs", 0) > 400:  # pri tisícoch letov stačia z každého termínu najlacnejšie, najrýchlejší a oba druhy
             normal = [f for f in flights if usual(f)]
-            keep = flights[:5] + [min(normal, key=lambda f: f["out_min"] + f["in_min"], default=None)]
+            keep = flights[:5] + [min(normal, key=lambda f: f["out_min"] + (f.get("in_min") or 0), default=None)]
             keep += [min((f for f in normal if is_direct(f) == direct), key=lambda f: f["price"], default=None) for direct in (True, False)]
             flights = [f for i, f in enumerate(keep) if f and f not in keep[:i]]
         db.save_flights(job["search_id"], job["dep"], job["ret"], job["origin"], "kiwi", flights, lowest=lowest)
@@ -308,11 +341,15 @@ class Worker(threading.Thread):
         origin = saved.get("origin") or fav["params"]["origin"]["kiwi"]
         flights = [f for f in fetch(fav["params"], origin, fav["dep"], fav["ret"]) if usual(f)]
         same = next((f for f in flights if same_flight(f, saved)), None)
-        if same is None and saved.get("out_dep") and saved.get("in_dep"):
+        if same is None and saved.get("out_dep"):
             # Kiwi vracia len 15 letov, drahší sa medzi ne nemusel zmestiť. Hľadá sa teda ešte podľa hodiny odletu.
             time.sleep(PAUSE)
-            out, back = int(saved["out_dep"][11:13]), int(saved["in_dep"][11:13])
-            narrow = fetch(fav["params"], saved.get("out_from") or origin, fav["dep"], fav["ret"], dtime_from=out, dtime_to=min(out + 1, 23), ret_dtime_from=back, ret_dtime_to=min(back + 1, 23))
+            out = int(saved["out_dep"][11:13])
+            when = dict(dtime_from=out, dtime_to=min(out + 1, 23))
+            if saved.get("in_dep"):
+                back = int(saved["in_dep"][11:13])
+                when.update(ret_dtime_from=back, ret_dtime_to=min(back + 1, 23))
+            narrow = fetch(fav["params"], saved.get("out_from") or origin, fav["dep"], fav["ret"], **when)
             same = next((f for f in narrow if same_flight(f, saved)), None)
         lowest = min(flights + ([same] if same else []), key=lambda f: f["price"], default=None)
         db.add_favorite_price(fav["id"], "kiwi", same and same["price"], lowest and lowest["price"], lowest)

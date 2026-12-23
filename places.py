@@ -103,6 +103,12 @@ ALIASES = {  # ďalšie zaužívané mená: kód krajiny, anglický názov mesta
     "HRG": "egypt hurgada, hurgada", "SGN": "saigon", "CGN": "koln, cologne",
 }
 HOME = {"SK": 1.0, "AT": .5, "CZ": .5, "HU": .4, "PL": .3}  # pri odlete sa uprednostnia letiská v okolí
+ANYWHERE = (  # „Kamkoľvek“: názov, anglický názov, názov pre Kiwi, popis, anglický popis, iné mená
+    ("Kamkoľvek", "Anywhere", "anywhere", "najlacnejšie miesta po celom svete", "the cheapest places in the world", "hocikam, hockam, vsade, svet, everywhere, world"),
+    ("Kamkoľvek v Európe", "Anywhere in Europe", "Europe", "najlacnejšie európske miesta, rýchlejšie", "the cheapest places in Europe, faster", "europa, europe"),
+)
+EUROPE = set("AL AT BA BE BG CH CY CZ DE DK EE ES FI FO FR GB GI GR HR HU IE IS IT LT LU LV MD ME MK MT NL NO PL PT RO RS SE SI SK XK".split())
+WORLD = 8e6  # „Kamkoľvek“ prejde krajiny s aspoň toľkými cestujúcimi za rok
 COUNTRY_SIZE = 7.6  # krajina je v poradí ako letisko so 40 miliónmi cestujúcich
 _ISOLATE = {"ł": "l", "ø": "o", "đ": "d", "ð": "d", "þ": "th", "æ": "ae", "œ": "oe", "ß": "ss", "ı": "i", "’": "'"}
 
@@ -132,6 +138,9 @@ def _build():
     size = lambda codes: math.log10(sum(rows[c][8] for c in codes if c in rows) or 1000)
     alias = lambda key: [a.strip() for a in ALIASES.get(key, "").split(",")]
 
+    for name, english, kiwi, detail, detail_en, other in ANYWHERE:
+        entries.append(Entry({"type": "anywhere", "kiwi": kiwi, "sky": None, "label": name, "label_en": english, "detail": detail, "detail_en": detail_en},
+                             _names(name, english), _names(*other.split(",")), [], 4, None, frozenset()))
     for code, name in COUNTRIES.items():
         english = COUNTRIES_EN[code]
         codes = frozenset(r[0] for r in rows.values() if r[1] == code)
@@ -173,7 +182,8 @@ BY_KEY = {(e.place["type"], e.place["kiwi"]): e for e in ENTRIES}
 
 def known(place):
     """Úplný záznam miesta podľa typu a kódu, alebo None."""
-    entry = BY_KEY.get((place.get("type"), place.get("kiwi"))) if isinstance(place, dict) else None
+    key = (place.get("type"), place.get("kiwi")) if isinstance(place, dict) else (None, None)
+    entry = BY_KEY.get(key) if all(isinstance(k, str) for k in key) else None
     return entry.place if entry else None
 
 
@@ -187,6 +197,8 @@ def overlap(a, b):
     a, b = BY_KEY[(a["type"], a["kiwi"])], BY_KEY[(b["type"], b["kiwi"])]
     if a is b:
         return True
+    if not a.codes or not b.codes:  # Kamkoľvek
+        return False
     return "country" not in (a.place["type"], b.place["type"]) and (a.codes <= b.codes or b.codes <= a.codes)
 
 
@@ -215,11 +227,11 @@ def _match(entry, q, typed):
 def find(query, origin=False, limit=8):
     """Miesta zoradené podľa toho, čo človek najskôr myslel. weak = iba vzdialená zhoda alebo preklep."""
     q, typed = plain(query), " ".join(query.lower().split())
-    if not q:
-        return []
+    if not q:  # prázdne pole „Kam“ ponúkne hľadanie bez cieľa
+        return [] if origin else [dict(e.place, weak=True, child=False) for e in ENTRIES if e.place["type"] == "anywhere"]
     hits = []
     for e in ENTRIES:
-        score = _match(e, q, typed)
+        score = None if origin and e.place["type"] == "anywhere" else _match(e, q, typed)
         if score is not None:
             hits.append((score + e.size + HOME.get(e.country, 0) * (2.5 if origin else 1), score, e))
     if not hits and len(q) >= 4:  # preklep, napríklad „barcelna“
@@ -260,11 +272,33 @@ def nearby(place, limit=5, km=280):
     return [dict(BY_KEY[("airport", code)].place, km=far) for far, code in sorted(o[1:] for o in sorted(out)[:limit])]
 
 
+def spot(place):
+    """Poloha a veľkosť najväčšieho letiska miesta."""
+    known_codes = [c for c in BY_KEY[(place["type"], place["kiwi"])].codes if c in WHERE]
+    return WHERE[max(known_codes, key=lambda c: WHERE[c][2])] if known_codes else None
+
+
+def countries(dest, origin):
+    """Krajiny, ktoré prejde hľadanie „Kamkoľvek“, od najbližšej. Krajina odletu sa vynechá."""
+    home, here, out = BY_KEY[(origin["type"], origin["kiwi"])].country, spot(origin), []
+    for e in ENTRIES:
+        if e.place["type"] != "country" or e.country == home or not spot(e.place):
+            continue
+        if e.country in EUROPE or dest["kiwi"] != "Europe" and sum(WHERE[c][2] for c in e.codes) >= WORLD:
+            lat, lon, _ = spot(e.place)
+            across = math.cos(math.radians(lat - here[0])) - math.cos(math.radians(lat)) * math.cos(math.radians(here[0])) * (1 - math.cos(math.radians(lon - here[1])))
+            out.append((-across, e.country))
+    return [code for _, code in sorted(out)]
+
+
+def of_airport(code):
+    """Miesto na nové hľadanie podľa letiska: mesto s viacerými letiskami alebo samotné letisko. Pri neznámom None."""
+    entry = BY_KEY.get(("city", METRO_OF[code][2])) if code in METRO_OF else BY_KEY.get(("airport", code))
+    return entry and dict(entry.place, country=COUNTRIES.get(entry.country, ""), country_en=COUNTRIES_EN.get(entry.country, ""))
+
+
 def arrives_later(origin, dest):
     """1, ak sa pri lete na východ zvyčajne pristáva až na druhý deň, inak 0."""
-    def spot(place):
-        known_codes = [c for c in BY_KEY[(place["type"], place["kiwi"])].codes if c in WHERE]
-        return WHERE[max(known_codes, key=lambda c: WHERE[c][2])] if known_codes else None
     a, b = spot(origin), spot(dest)
     return int(bool(a and b) and 45 < (b[1] - a[1] + 360) % 360 < 200)
 
