@@ -58,6 +58,11 @@
 .card-price { border-left: 1px solid var(--line); padding: 16px 18px; display: grid; gap: 4px; align-content: center; justify-items: stretch; }
 .card-price > strong { font-size: 27px; font-weight: 600; line-height: 1.2; }
 .card-price .button, .card-price .primary { margin-top: 6px; }
+.buy { display: flex; gap: 6px; }
+.buy:empty { display: none; }
+.card-price .buy .button { flex: 1; margin-top: 0; padding: 4px 6px; font-size: 14px; }
+.near-box summary { cursor: pointer; font-weight: 600; }
+.near-box .hint { margin: 8px 0 12px; }
 .state { display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; position: relative; padding-right: 30px; }
 .heart { border: 0; background: none; padding: 4px; line-height: 0; color: var(--ink-2); border-radius: 50%; }
 .heart:hover { color: var(--heart); background: var(--wash); }
