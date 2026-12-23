@@ -113,7 +113,7 @@
   "when_exact": "Pontos dátumok",
   "exact_hint": "Kattints az indulás napjára, majd a visszaút napjára.",
   "cal_back": "A teljes út hozzávetőleges ára, ha ezen a napon térsz vissza, indulás: {0}.",
-  "note_bags": "Az árak tartalmazzák a poggyászt. A Skyscanner anélkül mutatja őket, ezért itt nem ellenőrizhetők.",
+  "note_bags": "Az árak tartalmazzák a poggyászt. A Skyscanner ellenőrzése ugyanazzal a poggyásszal történik.",
   "near_dates": "A környező napok árai",
   "near_dates_sub": "Az oszlop az indulás, a sor a visszaút napja. Kattints egy árra, és megkeressük az összes járatot azokra a napokra.",
   "load_more": "További járatok betöltése",
