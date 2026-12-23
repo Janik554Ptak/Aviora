@@ -20,7 +20,7 @@ function renderSimple() {
   const open = dates.filter(f => f.source === 'kiwi' && !f.open_jaw), next = open.slice(0, 3), checked = dates.find(f => f.source === 'skyscanner');
   const better = checked ? open.filter(f => f.price - f.fare * gapOf(f).typical < checked.price).length : 0;
   $('price-note').textContent = (n > 1 ? t('note_all') + ' ' : '') + (isPlaces() ? t('note_places') : withBags() ? t('note_bags') : better ? t('note_better', better) : t('note_kiwi'));
-  $('verify-top').hidden = !SETTINGS.desktop || isPlaces() || withBags() || !next.length || isBusy(state.data);
+  $('verify-top').hidden = !SETTINGS.desktop || isPlaces() || !next.length || isBusy(state.data);
   $('verify-top').textContent = t((checked ? 'verify_next' : 'verify_top') + (next.length === 1 ? '_one' : ''), next.length);
   $('verify-top').disabled = next.some(working);
   $('verify-top').onclick = async () => { for (const f of next) await verify(f); };
@@ -40,7 +40,7 @@ function renderSimple() {
 }
 
 const skeleton = () => el('div', { class: 'flight-card skeleton', 'aria-hidden': 'true' }, el('div', { class: 'card-main' }, el('i', { class: 'w40' }), el('i'), el('i')), el('div', { class: 'card-price' }, el('i', { class: 'w40' }), el('i')));
-const bagText = f => f.source !== 'kiwi' ? null : [f.cabin_bags ? t('bag_cabin', f.cabin_bags) : null, f.checked_bags ? t('bag_checked', f.checked_bags) : null].filter(Boolean).join(', ') || t('bag_small');
+const bagText = f => [f.cabin_bags ? t('bag_cabin', f.cabin_bags) : null, f.checked_bags ? t('bag_checked', f.checked_bags) : null].filter(Boolean).join(', ') || (f.source === 'kiwi' ? t('bag_small') : null);
 const datesOf = (dep, ret, oneway) => oneway ? `${dayText(dep)} ${dep.slice(0, 4)}` : `${dayText(dep)} – ${dayText(ret)} ${ret.slice(0, 4)}`;
 const datesText = f => datesOf(f.dep, f.ret, isOneway());
 const isRange = () => state.data.params.nights_to > state.data.params.nights;
@@ -70,9 +70,9 @@ function card(f) {
     el('div', { class: 'card-price' },
       el('div', { class: 'state' }, badge(f), heart(f)),
       el('strong', {}, money(f.price)), rideText(f), n > 1 ? el('small', {}, t('total_for', n)) : null, otherPrice(f),
-      isPlaces() ? thereButton(f, true) : verified ? link(skyUrl(f), '', t('open_sky'), true) : withBags() ? link(kiwiUrl, '', t('open_kiwi'), true)
+      isPlaces() ? thereButton(f, true) : verified ? link(skyUrl(f), '', t('open_sky'), true)
         : el('button', { type: 'button', class: 'primary', disabled: working(f), title: t('verify_tip'), onclick: () => verify(f) }, t('verify')),
-      el('div', { class: 'buy' }, verified || f.open_jaw ? null : link(skyUrl(f), 'Skyscanner', t('open_sky')), withBags() && !isPlaces() ? null : link(kiwiUrl, 'Kiwi', t('open_kiwi'))),
+      el('div', { class: 'buy' }, verified || f.open_jaw ? null : link(skyUrl(f), 'Skyscanner', t('open_sky')), link(kiwiUrl, 'Kiwi', t('open_kiwi'))),
       el('div', { class: 'card-links' }, el('button', { type: 'button', class: 'link', 'aria-expanded': String(open), onclick: () => { state.open = open ? null : f.id; renderSimple(); } }, t(open ? 'hide_details' : 'details')), compareButton(f))),
     open ? el('div', { class: 'card-details' }, details(f, true)) : null);
 }
