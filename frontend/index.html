@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="/static/css/results.css">
 <link rel="stylesheet" href="/static/css/table.css">
 <link rel="stylesheet" href="/static/css/favorites.css">
+<link rel="stylesheet" href="/static/css/compare.css">
 <link rel="stylesheet" href="/static/css/charts.css">
 <link rel="stylesheet" href="/static/css/window.css">
 <link rel="stylesheet" href="/static/css/dialogs.css">
@@ -33,6 +34,10 @@
   <symbol id="i-max" viewBox="0 0 24 24"><rect x="6.500" y="6.500" width="11" height="11" rx="1"/></symbol>
   <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M10 4v6H4M14 20v-6h6M10 10 4 4M14 14l6 6"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></symbol>
+  <symbol id="i-bin" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4.500h4V7M7 7l1 12.500h8L17 7M10.500 10.500v5.500M13.500 10.500v5.500"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15zM10 20.500h4"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.500v13l10.500-6.500z"/></symbol>
+  <symbol id="i-compare" viewBox="0 0 24 24"><rect x="4" y="5" width="6.500" height="14" rx="1.500"/><rect x="13.500" y="5" width="6.500" height="14" rx="1.500"/></symbol>
   <symbol id="i-pen" viewBox="0 0 24 24"><path d="m4 20 1-4.5L16 4.5l3.5 3.5L8.500 19z"/></symbol>
 </svg>
 
@@ -106,6 +111,7 @@
   </section>
   <section id="favorites-view" class="section" hidden>
     <div class="section-head"><div class="titled"><button type="button" class="round back" data-back data-t-label="back"><svg><use href="#i-left"/></svg></button><h2 data-t="favorites"></h2></div><button type="button" id="check-all" data-t="check_all"></button></div>
+    <div class="section" id="route-section" hidden><h3 data-t="watched"></h3><div class="fav-list" id="route-list"></div></div>
     <div class="fav-list" id="fav-list"></div>
   </section>
 
@@ -143,6 +149,7 @@
         <div class="filter"><label for="f-hours"><span data-t="f_hours"></span><b id="f-hours-text"></b></label><input type="range" id="f-hours"></div>
         <div class="filter"><h4 data-t="bags"></h4><div class="choices slim" id="f-bags"></div></div>
         <div class="filter"><h4 data-t="f_time"></h4><div class="choices slim times" id="f-times"></div></div>
+        <div class="filter" id="f-back-box"><h4 data-t="f_back"></h4><div class="choices slim times" id="f-back"></div></div>
         <div class="filter"><label class="tick"><input type="checkbox" id="f-verified"><span data-t="f_verified"></span></label>
           <label class="tick" id="jaw-label"><input type="checkbox" id="f-jaw"><span><span data-t="f_jaw"></span><small data-t="f_jaw_hint"></small></span></label></div>
         <div class="filter"><h4 data-t="f_airlines"></h4><div class="airlines" id="f-airlines"></div></div>
@@ -172,17 +179,43 @@
 
 <dialog id="settings" aria-labelledby="settings-title">
   <div class="dialog-head"><h3 id="settings-title" data-t="settings"></h3><button type="button" data-dismiss data-t="close"></button></div>
+  <div class="view-tabs settings-tabs" id="settings-tabs" role="tablist" data-t-label="settings">
+    <button type="button" role="tab" data-part="general" aria-controls="part-general" data-t="set_general"></button>
+    <button type="button" role="tab" data-part="alerts" aria-controls="part-alerts" data-t="set_alerts"></button>
+    <button type="button" role="tab" data-part="privacy" aria-controls="part-privacy" data-t="forget"></button>
+    <button type="button" role="tab" data-part="about" aria-controls="part-about" data-t="set_about"></button>
+  </div>
+  <div class="settings-part" id="part-general" role="tabpanel">
   <div class="setting"><h4 data-t="theme"></h4><div class="choices" id="s-theme"></div></div>
   <div class="setting"><h4 data-t="win"></h4><div class="choices" id="s-window"></div><p class="hint" id="s-window-hint"></p></div>
   <div class="setting"><h4 id="s-lang-name" data-t="language"></h4><div class="dropdown" id="s-lang"></div></div>
   <div class="setting"><h4 id="s-currency-name" data-t="currency"></h4><div class="dropdown" id="s-currency"></div><p class="hint" id="s-rate"></p></div>
-  <div class="setting"><h4 data-t="sound"></h4><p class="hint" data-t="sound_hint"></p><div class="choices sounds" id="s-sound"></div>
+  </div>
+  <div class="settings-part" id="part-alerts" role="tabpanel">
+  <div class="setting"><h4 id="s-sound-name" data-t="sound"></h4><div class="sound-line"><div class="dropdown" id="s-sound"></div><button type="button" id="play-sound" data-t-label="sound_play"><svg><use href="#i-play"/></svg></button></div>
     <label class="volume" for="s-volume"><span data-t="volume"></span><input type="range" id="s-volume" min="0" max="100" step="5"><b id="s-volume-text"></b></label></div>
   <div class="setting" id="set-tray"><h4 data-t="tray_keep"></h4><div class="choices" id="s-tray"></div><p class="hint" data-t="tray_keep_hint"></p></div>
   <div class="setting" id="set-background"><h4 data-t="bg"></h4><div class="choices" id="s-background"></div><p class="hint" data-t="bg_hint"></p></div>
+  </div>
+  <div class="settings-part" id="part-privacy" role="tabpanel">
   <div class="setting"><h4 data-t="near"></h4><div class="choices" id="s-near"></div><p class="hint" data-t="near_hint"></p></div>
-  <div class="setting" id="set-forget"><h4 data-t="forget"></h4><p class="hint" data-t="forget_hint"></p><div><button type="button" id="forget" data-t="forget_btn"></button></div></div>
-  <div class="setting"><div class="update-line"><p class="hint" id="version"></p><button type="button" class="link" id="show-news" data-t="news"></button></div><div class="update-line" id="set-update"><button type="button" id="check-update" data-t="upd_check"></button><span class="hint" id="update-state" role="status"></span></div></div>
+  <div class="setting" id="set-forget"><h4>Skyscanner</h4><p class="hint" data-t="forget_hint"></p><div><button type="button" id="forget" data-t="forget_btn"></button></div></div>
+  </div>
+  <div class="settings-part" id="part-about" role="tabpanel">
+  <div class="setting"><div class="update-line"><p id="version"></p><button type="button" class="link" id="show-news" data-t="news"></button></div><div class="update-line" id="set-update"><button type="button" id="check-update" data-t="upd_check"></button><span class="hint" id="update-state" role="status"></span></div></div>
+  </div>
+</dialog>
+<dialog id="watch" aria-labelledby="watch-title"><form method="dialog" id="watch-form" novalidate>
+  <div><h3 id="watch-title" data-t="watch"></h3><p id="watch-name"></p></div>
+  <p class="hint" data-t="watch_hint"></p>
+  <div class="field"><label for="watch-target" id="watch-label"></label><input id="watch-target" type="number" min="1" inputmode="numeric"><small id="watch-now"></small></div>
+  <label class="tick" id="watch-bg"><input type="checkbox" id="watch-bg-on"><span><span data-t="bg"></span><small data-t="bg_hint"></small></span></label>
+  <p class="form-error" id="watch-error" role="alert" hidden></p>
+  <div class="dialog-end"><button class="primary" type="submit" id="watch-save" data-t="save"></button><button type="button" id="watch-stop" data-t="watch_stop"></button><button type="button" data-dismiss data-t="close"></button></div>
+</form></dialog>
+<dialog id="compare" aria-labelledby="compare-title">
+  <div class="dialog-head"><h3 id="compare-title" data-t="compare_title"></h3><button type="button" data-dismiss data-t="close"></button></div>
+  <table class="compare-table" id="compare-table"></table>
 </dialog>
 <dialog id="fav" aria-labelledby="fav-title">
   <div class="dialog-head"><h3 id="fav-title"></h3><button type="button" data-dismiss data-t="close"></button></div>
@@ -212,6 +245,7 @@
 </dialog>
 <div id="last" hidden><i id="last-bar"></i><div><strong id="last-name"></strong><span id="last-state" role="status"></span></div>
   <button type="button" class="primary" id="last-open"></button><button type="button" class="round" id="last-close" data-t-label="close"><svg><use href="#i-close"/></svg></button></div>
+<div id="compare-bar" hidden><div id="compare-picks"></div><button type="button" class="primary" id="compare-open" data-t="compare"></button><button type="button" class="round" id="compare-clear" data-t-label="close"><svg><use href="#i-close"/></svg></button></div>
 <div id="toast" role="status" hidden></div>
 
 <script type="application/json" id="settings-data">/*SETTINGS*/{}</script>
@@ -228,10 +262,12 @@
 <script src="/static/js/results.js"></script>
 <script src="/static/js/verify.js"></script>
 <script src="/static/js/cards.js"></script>
+<script src="/static/js/compare.js"></script>
 <script src="/static/js/filters.js"></script>
 <script src="/static/js/table.js"></script>
 <script src="/static/js/chart-view.js"></script>
 <script src="/static/js/favorites.js"></script>
+<script src="/static/js/routes.js"></script>
 <script src="/static/js/queue.js"></script>
 <script src="/static/js/window.js"></script>
 <script src="/static/js/settings.js"></script>
