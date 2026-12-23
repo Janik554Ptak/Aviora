@@ -388,6 +388,17 @@
   "e_kiwi_refused": "Kiwi ha rebutjat la sol·licitud.",
   "e_unexpected": "Error inesperat: {0}",
 
+  "upd_title": "Nova versió {0}",
+  "upd_text": "Tens la versió {0}. Les teves cerques, preferits i configuració es conserven. L’aplicació es tanca i es torna a obrir sola.",
+  "upd_now": "Actualitza",
+  "upd_later": "Més tard",
+  "upd_check": "Cerca actualitzacions",
+  "upd_latest": "Tens l’última versió.",
+  "upd_loading": "S’està baixant… {0}%",
+  "upd_installing": "S’està instal·lant, l’aplicació es tornarà a obrir de seguida.",
+  "e_update_check": "No s’ha pogut comprovar si hi ha una versió nova. Revisa la connexió i torna-ho a provar.",
+  "e_update": "L’actualització no ha funcionat. Torna-ho a provar.",
+
   "tray_open": "Obre Aviora",
   "tray_quit": "Deixa de vigilar",
   "tray_tip": "Aviora vigila els teus vols preferits",
