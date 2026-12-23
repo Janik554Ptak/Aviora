@@ -113,7 +113,7 @@
   "when_exact": "Tikslios datos",
   "exact_hint": "Spustelėk išvykimo dieną, tada grįžimo dieną.",
   "cal_back": "Apytikslė visos kelionės kaina grįžtant tą dieną, išvykimas {0}.",
-  "note_bags": "Kainos yra su bagažu. „Skyscanner“ jas rodo be bagažo, todėl čia jų patikrinti negalima.",
+  "note_bags": "Kainos yra su bagažu. „Skyscanner“ tikrinamas su tuo pačiu bagažu.",
   "near_dates": "Gretimų dienų kainos",
   "near_dates_sub": "Stulpelis yra išvykimo diena, eilutė – grįžimo diena. Spustelėk kainą ir rasi visus tų dienų skrydžius.",
   "load_more": "Įkelti daugiau skrydžių",
