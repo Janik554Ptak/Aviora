@@ -399,6 +399,13 @@
   "e_update_check": "Novu verziju nije bilo moguće provjeriti. Provjeri internet i pokušaj ponovno.",
   "e_update": "Ažuriranje nije uspjelo. Pokušaj ponovno.",
 
+  "near": "Zračne luke u tvojoj blizini",
+  "near_hint": "Aviora ih predlaže prema približnom mjestu tvoje internetske veze. Točnu lokaciju ne utvrđuje. Mjesto procjenjuje usluga GeoJS i sprema se samo na ovom računalu.",
+  "near_note": "Udaljenosti su približno od tebe.",
+
+  "back_search": "Natrag na pretragu",
+  "show_results": "Prikaži rezultate",
+
   "tray_open": "Otvori Aviora",
   "tray_quit": "Zaustavi praćenje",
   "tray_tip": "Aviora prati tvoje omiljene letove",
