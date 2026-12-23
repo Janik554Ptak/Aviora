@@ -88,7 +88,7 @@ function renderForm() {
 
   $('steppers').replaceChildren(...[stepper('adults', t('adults'), '', 1, 9), stepper('children', t('children'), t('children_age'), 0, 8), ageSelects(), stepper('infants', t('infants'), t('infants_age'), 0, 4)].filter(Boolean));
   choices($('cabins'), CABINS.map(c => [c, t(c)]), form.cabin, c => { form.cabin = c; renderForm(); });
-  $('who-text').textContent = `${t('n_people', persons(form))}, ${t(form.cabin).toLowerCase()}`;
+  $('who-text').textContent = `${t('n_people', persons(form))}, ${lower(t(form.cabin))}`;
   // Priame, s prestupom alebo oboje. Aspoň jedno musí byť zapnuté.
   choices($('kinds'), [['direct', t('kind_direct')], ['via', t('kind_via')]], new Set(['direct', 'via'].filter(k => form[k])), k => {
     form[k] = !form[k];
@@ -99,7 +99,7 @@ function renderForm() {
   choices($('stops'), [[null, t('stops_any')], [1, t('stops_1')], [2, t('stops_2')]], form.max_stops, s => { form.max_stops = s; renderForm(); });
   $('self-transfer').checked = form.self_transfer;
   $('self-transfer').parentElement.title = t('self_transfer_hint');
-  for (const key of ['origin', 'dest']) if (form[key]) $(key).value = placeName(form[key]);
+  for (const key of ['origin', 'dest']) if (form[key]) $(key).value = form[key].label;
   renderStay(); renderNearby(); renderEstimate(); paintPrices(); askPrices();
 }
 function renderEstimate() {
@@ -151,8 +151,8 @@ async function submitForm(e) {
 function setupForm() {
   setupPlace('origin'); setupPlace('dest'); setupPlace('extra'); setupPops();
   try { form.origin = JSON.parse(localStorage.getItem('origin')); } catch (e) { /* poškodený záznam sa ignoruje */ }
-  if (form.origin) api(`/place?type=${form.origin.type}&kiwi=${encodeURIComponent(form.origin.kiwi)}`).then(p => {  // názov z minula nemusí mať oba jazyky
-    if (p && form.origin && p.kiwi === form.origin.kiwi) { form.origin = p; $('origin').value = placeName(p); }
+  if (form.origin) api(`/place?type=${form.origin.type}&kiwi=${encodeURIComponent(form.origin.kiwi)}`).then(p => {  // názov z minula môže byť v inom jazyku
+    if (p && form.origin && p.kiwi === form.origin.kiwi) { form.origin = p; $('origin').value = p.label; }
   }).catch(() => {});
   $('form').addEventListener('submit', submitForm);
   for (const [id, key] of [['nights', 'nights'], ['nights-to', 'nights_to']]) {
@@ -171,7 +171,7 @@ function setupForm() {
   $('swap').addEventListener('click', () => {
     if (anywhere(form.dest)) return toast(t('e_pick_origin'));  // odkiaľkoľvek sa hľadať nedá
     [form.origin, form.dest] = [form.dest, form.origin];
-    for (const key of ['origin', 'dest']) $(key).value = form[key] ? placeName(form[key]) : '';
+    for (const key of ['origin', 'dest']) $(key).value = form[key] ? form[key].label : '';
     originChanged();
   });
   renderForm();
