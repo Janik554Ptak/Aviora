@@ -32,11 +32,11 @@ async function api(path, options = {}) {
   return data;
 }
 
-function toast(text) {
+function toast(text, wait = 6000) {
   $('toast').textContent = text;
   $('toast').hidden = false;
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => { $('toast').hidden = true; }, 6000);
+  toast.timer = setTimeout(() => { $('toast').hidden = true; }, wait);
 }
 $('toast').addEventListener('click', () => { $('toast').hidden = true; });
 
