@@ -11,7 +11,7 @@ info = VSVersionInfo(
                                                    StringStruct("ProductVersion", version), StringStruct("OriginalFilename", "Aviora.exe")])]),
           VarFileInfo([VarStruct("Translation", [0x41B, 1200])])])
 a = Analysis([os.path.join(root, "main.py")], pathex=[root],
-             datas=[(os.path.join(root, "airports.json"), "."), (os.path.join(root, "static"), "static")],
+             datas=[(os.path.join(root, "places", "airports.json"), "places"), (os.path.join(root, "static"), "static")],
              hiddenimports=["server", "desktop.window", "desktop.splash", "webview.platforms.winforms", "clr"],
              excludes=["tkinter", "unittest", "pydoc", "test_app", "PIL", "numpy", "setuptools", "pip", "webview.platforms.qt", "webview.platforms.gtk", "webview.platforms.cocoa"])
 exe = EXE(PYZ(a.pure), a.scripts, exclude_binaries=True, name="Aviora", icon=os.path.join(root, "static", "aviora.ico"), version=info, console=False, upx=False)
