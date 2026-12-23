@@ -388,6 +388,17 @@
   "e_kiwi_refused": "Kiwi weigerde het verzoek.",
   "e_unexpected": "Onverwachte fout: {0}",
 
+  "upd_title": "Nieuwe versie {0}",
+  "upd_text": "Je hebt versie {0}. Je zoekopdrachten, favorieten en instellingen blijven bewaard. De app sluit en gaat vanzelf weer open.",
+  "upd_now": "Bijwerken",
+  "upd_later": "Later",
+  "upd_check": "Zoeken naar updates",
+  "upd_latest": "Je hebt de nieuwste versie.",
+  "upd_loading": "Downloaden… {0}%",
+  "upd_installing": "Installeren, de app gaat zo weer open.",
+  "e_update_check": "Controleren op een nieuwe versie is niet gelukt. Controleer je internet en probeer het opnieuw.",
+  "e_update": "De update is niet gelukt. Probeer het opnieuw.",
+
   "tray_open": "Aviora openen",
   "tray_quit": "Stoppen met volgen",
   "tray_tip": "Aviora volgt je favoriete vluchten",
