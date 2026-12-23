@@ -1,0 +1,91 @@
+/* Spoločné pomôcky: prvky stránky, volanie servera, formátovanie. */
+const $ = id => document.getElementById(id);
+const SECONDS_PER_DATE = 1.2;  // namerané: 64 termínov za 77 sekúnd
+
+function el(tag, props, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+    else if (k === 'class') node.className = v;
+    else node.setAttribute(k, v === true ? '' : v);
+  }
+  node.append(...children.flat(3).filter(c => c != null && c !== false));
+  return node;
+}
+
+/* Skupina tlačidiel, z ktorých je zvolené jedno (alebo viac, ak je value množina). */
+function choices(box, options, value, onPick) {
+  box.replaceChildren(...options.map(([key, label]) => el('button', { type: 'button', 'aria-pressed': String(value instanceof Set ? value.has(key) : value === key), onclick: () => onPick(key) }, label)));
+}
+
+async function api(path, options = {}) {
+  let res, data;
+  try {
+    res = await fetch('/api' + path, {
+      method: options.method || 'GET',
+      headers: { 'X-Letenky': '1', ...(options.body ? { 'Content-Type': 'application/json' } : {}) },
+      body: options.body ? JSON.stringify(options.body) : undefined,
+    });
+    data = await res.json();
+  } catch (e) { throw new Error(t('e_offline')); }
+  if (!res.ok) throw new Error(errorText(data.error || 'bad_request', data.args));
+  return data;
+}
+
+function toast(text) {
+  $('toast').textContent = text;
+  $('toast').hidden = false;
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => { $('toast').hidden = true; }, 6000);
+}
+
+const euro = v => SETTINGS.lang === 'en' ? '€' + Math.round(v).toLocaleString('en-GB') : Math.round(v).toLocaleString('sk-SK') + ' €';
+const pad = n => String(n).padStart(2, '0');
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseDay = s => new Date(s.slice(0, 10) + 'T12:00');
+const addDays = (s, n) => { const d = parseDay(s); d.setDate(d.getDate() + n); return iso(d); };
+const daysBetween = (a, b) => Math.round((parseDay(b) - parseDay(a)) / 864e5);
+const dateText = (s, opts) => parseDay(s).toLocaleDateString(LOCALE(), opts);
+const monthStyle = () => SETTINGS.lang === 'en' ? 'short' : 'numeric';
+const dayText = s => dateText(s, { weekday: 'short', day: 'numeric', month: monthStyle() });
+const dayShort = s => dateText(s, { day: 'numeric', month: monthStyle() });
+const dayFull = s => dateText(s, { day: 'numeric', month: monthStyle(), year: 'numeric' });
+const monthName = s => { const m = dateText(s, { month: 'long' }); return m[0].toUpperCase() + m.slice(1); };
+const clock = s => s ? (SETTINGS.lang === 'en' ? s.slice(11, 16) : s.slice(11, 16).replace(/^0/, '')) : '';
+const hours = m => m == null ? '–' : `${Math.floor(m / 60)} h${m % 60 ? ' ' + m % 60 + ' min' : ''}`;
+const stopsText = n => n == null ? '–' : n === 0 ? t('direct') : t('n_stops', n);
+const placeName = p => (SETTINGS.lang === 'en' && p.label_en) || p.label;
+const placeDetail = p => (SETTINGS.lang === 'en' && p.detail_en) || p.detail;
+const searchName = p => `${placeName(p.origin)} – ${placeName(p.dest)}`;
+const persons = p => p.adults + p.children + p.infants;
+
+function duration(seconds) {
+  if (seconds < 60) return t('under_minute');
+  return t('about_min', (Math.round(seconds / 30) / 2).toLocaleString(LOCALE()));
+}
+function ago(at) {
+  const min = Math.max(0, Math.round((Date.now() - new Date(at)) / 60000));
+  if (min < 1) return t('now');
+  if (min < 60) return t('min_ago', min);
+  if (min < 48 * 60) return t('h_ago', Math.round(min / 60));
+  return t('days_ago', Math.round(min / 1440));
+}
+
+/* Logá aeroliniek sú z verejného servera Kiwi. Ktorú nepoznáme, dostane iniciálky. */
+const AIRLINE_CODES = {
+  'Aegean Airlines': 'A3', 'Aer Lingus': 'EI', 'airBaltic': 'BT', 'Air Baltic': 'BT', 'Air Canada': 'AC', 'Air China': 'CA', 'Air Europa': 'UX', 'Air France': 'AF', 'Air India': 'AI',
+  'All Nippon Airways': 'NH', 'ANA (All Nippon Airways)': 'NH', 'American Airlines': 'AA', 'Asiana Airlines': 'OZ', 'Austrian Airlines': 'OS', 'British Airways': 'BA', 'Brussels Airlines': 'SN',
+  'Cathay Pacific': 'CX', 'China Airlines': 'CI', 'China Eastern Airlines': 'MU', 'China Eastern': 'MU', 'China Southern Airlines': 'CZ', 'China Southern': 'CZ', 'Condor': 'DE', 'Delta Air Lines': 'DL', 'Delta': 'DL', 'easyJet': 'U2',
+  'Emirates': 'EK', 'Ethiopian Airlines': 'ET', 'Etihad Airways': 'EY', 'Eurowings': 'EW', 'EVA Air': 'BR', 'Finnair': 'AY', 'flydubai': 'FZ', 'Hainan Airlines': 'HU', 'Hong Kong Airlines': 'HX', 'Iberia': 'IB', 'IndiGo': '6E',
+  'ITA Airways': 'AZ', 'Japan Airlines': 'JL', 'KLM Royal Dutch Airlines': 'KL', 'KLM': 'KL', 'Korean Air': 'KE', 'LOT Polish Airlines': 'LO', 'LOT': 'LO', 'Lufthansa': 'LH', 'Malaysia Airlines': 'MH', 'Norwegian': 'DY', 'Oman Air': 'WY', 'Peach': 'MM', 'Pegasus': 'PC', 'Pegasus Airlines': 'PC',
+  'Qantas': 'QF', 'Qatar Airways': 'QR', 'Ryanair': 'FR', 'SAS': 'SK', 'Scandinavian Airlines': 'SK', 'Saudia': 'SV', 'Scoot': 'TR', 'Shenzhen Airlines': 'ZH', 'Sichuan Airlines': '3U', 'Singapore Airlines': 'SQ', 'STARLUX Airlines': 'JX', 'Starlux Airlines': 'JX',
+  'Swiss International Air Lines': 'LX', 'SWISS': 'LX', 'TAP Air Portugal': 'TP', 'TAP Portugal': 'TP', 'Thai Airways': 'TG', 'THAI': 'TG', 'Turkish Airlines': 'TK', 'United Airlines': 'UA', 'United': 'UA', 'Vietnam Airlines': 'VN', 'Virgin Atlantic': 'VS', 'Volotea': 'V7', 'Vueling': 'VY', 'Vueling Airlines': 'VY', 'Wizz Air': 'W6', 'Wizz Air Malta': 'W4', 'XiamenAir': 'MF', 'ZIPAIR': 'ZG',
+};
+function airlineLogo(names) {
+  const name = (names || '').split(', ')[0];
+  const initials = () => el('span', { class: 'mono', 'aria-hidden': 'true' }, name.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase() || '–');
+  const code = AIRLINE_CODES[name];
+  const box = el('span', { class: 'airline-logo' }, code ? el('img', { src: `https://images.kiwi.com/airlines/64/${code}.png`, alt: '', loading: 'lazy', width: 32, height: 32, onerror: () => box.replaceChildren(initials()) }) : initials());
+  return box;
+}
