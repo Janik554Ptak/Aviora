@@ -30,6 +30,7 @@ BEFORE, AFTER = (2, 3), (1, 2)  # hodiny pred odletom a po prílete, keď je zas
 LONGEST = 14        # najviac toľko hodín čakania
 HOUR_PRICE, CITY_PRICE = 1.5, 6  # o koľko eur musí byť spoj lacnejší, aby sa oplatilo ísť o hodinu dlhšie alebo vystúpiť v meste
 FUEL = .12          # eur na kilometer
+FAR = 1500          # ďalej než toľko km vzdušnou čiarou autom na letisko nikto nejde
 AIR_LINE = 1.25     # cesta býva o toľko dlhšia než vzdušnou čiarou
 TOP = 12            # pre toľko najlacnejších letov sa spoje zistia presne
 AT_ONCE = 2         # toľko dní sa hľadá naraz
@@ -269,8 +270,11 @@ class Rides(threading.Thread):
 
     # ---------- cena cesty pre lety ----------
     def car(self, home, code):
-        km = self.get(home, code, "car")
-        return km if km is not None else round(places.distance([home["lat"], home["lon"]], places.airport(code)["at"]) * AIR_LINE)
+        """Kilometre autom, alebo None, keď sa tam autom ísť nedá. Cestu cez more mapa skráti na najbližší breh, preto vyjde kratšia než vzdušnou čiarou."""
+        km, air = self.get(home, code, "car"), places.distance([home["lat"], home["lon"]], places.airport(code)["at"])
+        if air > FAR or km is not None and km < .9 * air:
+            return None
+        return km if km is not None else round(air * AIR_LINE)
 
     @staticmethod
     def legs(flight, oneway, fallback):
@@ -295,7 +299,7 @@ class Rides(threading.Thread):
         for leg in {leg for pair in mine.values() for leg in pair}:
             code = leg[0]
             if code not in cars:
-                cars[code] = None if places.distance(here, places.airport(code)["at"]) <= NO_RIDE else self.car(home, code) * FUEL
+                cars[code] = None if places.distance(here, places.airport(code)["at"]) <= NO_RIDE else (self.car(home, code) or 0) * FUEL
             legs[leg] = [{"price": 0}] if cars[code] is None else self.leg(home, *leg)
             if legs[leg]:
                 found.setdefault(leg[:2], []).append(legs[leg][0]["price"])
@@ -337,5 +341,5 @@ class Rides(threading.Thread):
             for o in fitting(offers, at, way == "there"):
                 best.setdefault(o["by"], dict(o, price=round(o["price"] * people, 2)))
             km = self.car(home, code)
-            out[way] = {"offers": list(best.values()), "km": km, "fuel": round(km * FUEL)}
+            out[way] = {"offers": list(best.values()), "km": km, "fuel": km and round(km * FUEL)}
         return dict(out, left=left)
