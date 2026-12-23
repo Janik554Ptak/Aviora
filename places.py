@@ -42,6 +42,7 @@ METROS = [
     ("Jakarta", "Jakarta", "ID", None, "CGK Soekarno-Hatta, HLP Halim"),
     ("Kuala Lumpur", "Kuala Lumpur", "MY", None, "KUL, SZB Subang"),
     ("Tchaj-pej", "Taipei", "TW", None, "TPE Taoyuan, TSA Songshan"),
+    ("Moskva", "Moscow", "RU", None, "SVO Šeremeťjevo, DME Domodedovo, VKO Vnukovo, ZIA Žukovskij"),
 ]
 REGIONS = [
     # názov, anglický názov (rozumie mu aj Kiwi, kde nie je hviezdička), krajina, letiská
@@ -66,20 +67,21 @@ REGIONS = [
 
 # Názvy, ktoré sa v slovenčine alebo v bežnej reči líšia od údajov z Wikidata.
 CITY_SK = {
-    "FRA": "Frankfurt", "CGN": "Kolín nad Rýnom", "SKG": "Solún", "KEF": "Reykjavík", "DEL": "Dillí", "DPS": "Bali (Denpasar)",
-    "MLE": "Malé (Maldivy)", "OKA": "Okinawa", "CTS": "Sapporo", "PMI": "Malorka", "TFS": "Tenerife juh", "TFN": "Tenerife sever",
-    "LPA": "Gran Canaria", "ACE": "Lanzarote", "FUE": "Fuerteventura", "FNC": "Madeira (Funchal)", "ZNZ": "Zanzibar", "DFW": "Dallas",
+    "FRA": "Frankfurt", "CGN": "Kolín nad Rýnom", "SKG": "Solún", "KEF": "Reykjavík", "DEL": "Dillí", "DPS": "Bali Denpasar",
+    "MLE": "Maldivy Malé", "OKA": "Okinawa", "CTS": "Sapporo", "PMI": "Malorka", "TFS": "Tenerife juh", "TFN": "Tenerife sever",
+    "LPA": "Gran Canaria", "ACE": "Lanzarote", "FUE": "Fuerteventura", "FNC": "Madeira Funchal", "ZNZ": "Zanzibar", "DFW": "Dallas",
     "GOI": "Goa", "GOX": "Goa Mopa", "NCE": "Nice", "GDN": "Gdansk", "WRO": "Vroclav", "KLU": "Klagenfurt", "HRG": "Hurghada", "RMF": "Marsa Alam",
-    "SSH": "Šarm aš-Šajch", "CFU": "Korfu", "RHO": "Rodos", "KGS": "Kos", "HER": "Kréta (Heraklion)", "CHQ": "Kréta (Chania)", "USM": "Ko Samui",
-    "HKT": "Phuket", "KBV": "Krabi", "PQC": "Phu Quoc", "MRU": "Maurícius", "SEZ": "Seychely (Mahé)", "PUJ": "Punta Cana", "MLA": "Malta",
+    "SSH": "Šarm aš-Šajch", "CFU": "Korfu", "RHO": "Rodos", "KGS": "Kos", "HER": "Kréta Heraklion", "CHQ": "Kréta Chania", "USM": "Ko Samui",
+    "HKT": "Phuket", "KBV": "Krabi", "PQC": "Phu Quoc", "MRU": "Maurícius", "SEZ": "Seychely Mahé", "PUJ": "Punta Cana", "MLA": "Malta",
+    "XCR": "Paríž Vatry", "IBR": "Ibaraki", "HHN": "Frankfurt Hahn", "NRN": "Weeze",
 }
 CITY_EN = {
-    "FRA": "Frankfurt", "KEF": "Reykjavik", "DEL": "Delhi", "DPS": "Bali (Denpasar)", "MLE": "Malé (Maldives)", "OKA": "Okinawa", "CTS": "Sapporo",
+    "FRA": "Frankfurt", "KEF": "Reykjavik", "DEL": "Delhi", "DPS": "Bali Denpasar", "MLE": "Maldives Malé", "OKA": "Okinawa", "CTS": "Sapporo",
     "PMI": "Mallorca", "TFS": "Tenerife South", "TFN": "Tenerife North", "LPA": "Gran Canaria", "ACE": "Lanzarote", "FUE": "Fuerteventura",
-    "FNC": "Madeira (Funchal)", "ZNZ": "Zanzibar", "DFW": "Dallas", "GOI": "Goa", "GOX": "Goa Mopa", "KRK": "Krakow", "KLU": "Klagenfurt",
-    "HRG": "Hurghada", "RMF": "Marsa Alam", "SSH": "Sharm El Sheikh", "CFU": "Corfu", "RHO": "Rhodes", "KGS": "Kos", "HER": "Crete (Heraklion)",
-    "CHQ": "Crete (Chania)", "USM": "Koh Samui", "HKT": "Phuket", "KBV": "Krabi", "PQC": "Phu Quoc", "MRU": "Mauritius", "SEZ": "Seychelles (Mahé)",
-    "PUJ": "Punta Cana", "MLA": "Malta",
+    "FNC": "Madeira Funchal", "ZNZ": "Zanzibar", "DFW": "Dallas", "GOI": "Goa", "GOX": "Goa Mopa", "KRK": "Krakow", "KLU": "Klagenfurt",
+    "HRG": "Hurghada", "RMF": "Marsa Alam", "SSH": "Sharm El Sheikh", "CFU": "Corfu", "RHO": "Rhodes", "KGS": "Kos", "HER": "Crete Heraklion",
+    "CHQ": "Crete Chania", "USM": "Koh Samui", "HKT": "Phuket", "KBV": "Krabi", "PQC": "Phu Quoc", "MRU": "Mauritius", "SEZ": "Seychelles Mahé",
+    "PUJ": "Punta Cana", "MLA": "Malta", "XCR": "Paris Vatry", "IBR": "Ibaraki", "HHN": "Frankfurt Hahn", "NRN": "Weeze",
 }
 ALIASES = {  # ďalšie zaužívané mená: kód krajiny, anglický názov mesta alebo kód letiska
     "US": "usa, amerika, america, spojene staty americke, united states of america", "GB": "uk, velka britania, great britain, britania",
@@ -105,9 +107,10 @@ def _names(*texts):
 
 
 class Entry:
-    """Miesto a to, podľa čoho sa hľadá. main sú názvy, other vedľajšie zhody (názov letiska)."""
-    def __init__(self, place, main, other, size, country, codes):
-        self.place, self.main, self.other, self.size, self.country, self.codes = place, main, other, size, country, codes
+    """Miesto a to, podľa čoho sa hľadá: main sú názvy, alias iné jazyky a skratky, other názov letiska."""
+    def __init__(self, place, main, alias, other, size, country, codes):
+        self.place, self.main, self.alias, self.other = place, main, [a for a in alias if a not in main], other
+        self.size, self.country, self.codes = size, country, codes
         self.accented = [place["label"].lower(), place["label_en"].lower()]
 
 
@@ -123,7 +126,7 @@ def _build():
         codes = frozenset(r[0] for r in rows.values() if r[1] == code)
         entries.append(Entry({"type": "country", "kiwi": code, "sky": None, "label": name, "label_en": english,
                               "detail": "krajina, všetky letiská", "detail_en": "country, all airports"},
-                             _names(name, english, *alias(code)), [], COUNTRY_SIZE if len(codes) > 2 else size(codes) - .2, code, codes))
+                             _names(name, english), _names(*alias(code)), [], COUNTRY_SIZE if len(codes) > 2 else size(codes) - .2, code, codes))
     for name, english, country, codes in REGIONS:
         codes = [c for c in codes.split() if c in rows]
         kiwi = ",".join(codes) if english.endswith("*") else english
@@ -131,7 +134,7 @@ def _build():
         entries.append(Entry({"type": "region", "kiwi": kiwi, "sky": None, "label": name, "label_en": english,
                               "detail": "%s, všetky letiská (%s)" % (COUNTRIES[country], ", ".join(codes)),
                               "detail_en": "%s, all airports (%s)" % (COUNTRIES_EN[country], ", ".join(codes))},
-                             _names(name, english), [], size(codes) + .3, country, frozenset(codes)))
+                             _names(name, english), [], [], size(codes) + .3, country, frozenset(codes)))
     for name, english, country, sky, parts in METROS:
         codes = []
         for part in parts.split(", "):
@@ -141,7 +144,7 @@ def _build():
         entries.append(Entry({"type": "city", "kiwi": english, "sky": sky, "label": name, "label_en": english,
                               "detail": "%s, všetky letiská (%s)" % (COUNTRIES[country], ", ".join(codes)),
                               "detail_en": "%s, all airports (%s)" % (COUNTRIES_EN[country], ", ".join(codes))},
-                             _names(name, english, *alias(english), *(rows[codes[0]][9] if codes[0] in rows else [])), [], size(codes) + .3, country, frozenset(codes)))
+                             _names(name, english), _names(*alias(english), *(rows[codes[0]][9] if codes[0] in rows else [])), [], size(codes) + .3, country, frozenset(codes)))
     for code, country, sk, en, airport_sk, airport_en, lat, lon, pax, other in rows.values():
         metro = metro_of.get(code)
         city, english = (metro[0], metro[2]) if metro else (CITY_SK.get(code, sk), CITY_EN.get(code, en))
@@ -149,7 +152,7 @@ def _build():
         entries.append(Entry({"type": "airport", "kiwi": code, "sky": code.lower(), "label": "%s%s (%s)" % (city, nick, code), "label_en": "%s%s (%s)" % (english, nick, code),
                               "detail": "%s, %s" % (airport_sk or airport_en, COUNTRIES.get(country, country)),
                               "detail_en": "%s, %s" % (airport_en, COUNTRIES_EN.get(country, country))},
-                             _names(city + nick, english + nick, sk, en, *other, *alias(code)), _names(airport_sk, airport_en, nick), math.log10(pax), country, frozenset([code])))
+                             _names(city + nick, english + nick, sk, en), _names(*other, *alias(code)), _names(airport_sk, airport_en, nick), math.log10(pax), country, frozenset([code])))
     return entries, metro_of, {code: (r[6], r[7], r[8]) for code, r in rows.items()}
 
 
@@ -174,12 +177,14 @@ def overlap(a, b):
 def _match(entry, q, typed):
     """Sila zhody, alebo None. Zhoda na začiatku názvu je viac než slovo uprostred či názov letiska."""
     if q in entry.main:
+        score = 3.5
+    elif q in entry.alias:
         score = 3
     elif len(q) == 3 and entry.place["type"] == "airport" and entry.place["kiwi"].lower() == q:
         score = 2.6
     elif any(n.startswith(q) for n in entry.main):
         score = 2
-    elif len(q) >= 3 and any((" " + q) in n for n in entry.main):
+    elif len(q) >= 3 and (any((" " + q) in n for n in entry.main) or any(n.startswith(q) for n in entry.alias)):
         score = 1
     elif len(q) >= 3 and any(n.startswith(q) or (" " + q) in n for n in entry.other):
         score = 0
@@ -200,10 +205,10 @@ def find(query, origin=False, limit=8):
     for e in ENTRIES:
         score = _match(e, q, typed)
         if score is not None:
-            hits.append((score + e.size + HOME.get(e.country, 0) * (2 if origin else .5), score, e))
+            hits.append((score + e.size + HOME.get(e.country, 0) * (2.5 if origin else 1), score, e))
     if not hits and len(q) >= 4:  # preklep, napríklad „barcelna“
         for e in ENTRIES:
-            ratio = max(SequenceMatcher(None, q, n).ratio() if abs(len(n) - len(q)) < 4 and n[0] == q[0] else 0 for n in e.main)
+            ratio = max(SequenceMatcher(None, q, n).ratio() if abs(len(n) - len(q)) < 4 and n[0] == q[0] else 0 for n in e.main + e.alias)
             if ratio >= .75:
                 hits.append((ratio * 10 + e.size, 0, e))
     hits.sort(key=lambda h: (-h[0], h[2].place["label"]))
@@ -212,7 +217,7 @@ def find(query, origin=False, limit=8):
         if len(out) >= limit:
             break
         group = [e]
-        if e.place["type"] == "city":  # letiská mesta idú hneď pod ním
+        if e.place["type"] in ("city", "region") and len(e.codes) < 7:  # letiská mesta idú hneď pod ním
             group += sorted((x for x in ENTRIES if x.place["type"] == "airport" and x.codes <= e.codes), key=lambda x: -x.size)
         for x in group:
             key = (x.place["type"], x.place["kiwi"])
