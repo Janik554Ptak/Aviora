@@ -15,7 +15,7 @@ function gapOf(f) {
   return own.length < 3 ? state.data.gap : { safe: Math.min(.25, own[0]), typical: Math.min(.35, own[own.length >> 1]) };
 }
 /* Opatrný strop: koľko by tie isté dni mali na Skyscanneri stáť najviac. */
-const ceiling = f => { const { safe } = gapOf(f); return safe >= .02 && !withBags() ? Math.ceil(f.price * (1 - safe)) : null; };
+const ceiling = f => { const { safe } = gapOf(f); return safe >= .02 && !withBags() ? Math.ceil(f.fare * (1 - safe)) : null; };
 
 async function verify(f) {
   try {
