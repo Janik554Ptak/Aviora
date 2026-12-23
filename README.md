@@ -44,43 +44,63 @@ You need Python 3.9 or newer.
 
 ```powershell
 python -m venv .venv
-.venv\Scripts\pip install -r requirements.txt
-.venv\Scripts\python main.py
+.venv\Scripts\pip install -r app\requirements.txt
+.venv\Scripts\python app\main.py
 ```
 
-`python main.py --dev` starts only the server, so you can open the app in a browser at `http://127.0.0.1:5210`.
+`python app\main.py --dev` starts only the server, so you can open the app in a browser at `http://127.0.0.1:5210`.
 
 ### Tests
 
 ```powershell
-.venv\Scripts\python -m unittest test_app
+.venv\Scripts\python -m unittest
 ```
 
 The tests do not use the internet.
 
 ### Build the installer
 
-You need Python 3.13, PyInstaller and [Inno Setup](https://jrsoftware.org/isinfo.php). Raise the number in `version.py` first.
+You need Python 3.13, PyInstaller and [Inno Setup](https://jrsoftware.org/isinfo.php). Raise the number in `app/version.py` first.
 
 ```powershell
-python instalacka\postav.py <path to ISCC.exe> <work folder> <output folder>
+python installer\build.py <path to ISCC.exe> <work folder> <output folder>
 ```
 
 ## Project structure
 
-| File | Purpose |
-|---|---|
-| `main.py` | Starts the app, its window or the background mode |
-| `server.py` | Local web server and API |
-| `kiwi.py` | Kiwi search and the background worker |
-| `skyscanner.py` | Reads verified prices from Skyscanner |
-| `dayprices.py` | Prices for the calendar in the search form |
-| `places.py`, `country_names.py`, `airports.json` | Search for countries, cities and airports |
-| `db.py` | SQLite database |
-| `window.py`, `desktop.py`, `splash.py` | Window modes, Windows integration and the start animation |
-| `static/` | User interface in HTML, CSS and JavaScript, without a framework |
-| `instalacka/` | Icon and installer scripts |
-| `test_app.py` | Automated tests |
+```text
+app/               starts the app
+  main.py          window, background mode and development server
+  Spustit.bat      starts the app from source with a double click
+  requirements.txt, version.py
+
+flights/           flight prices
+  kiwi.py          Kiwi search and the background worker
+  skyscanner.py    reads verified prices from Skyscanner
+  dayprices.py     prices for the calendar in the search form
+
+places/            search for countries, cities and airports
+  places.py
+  country_names.py, airports.json
+
+database/          SQLite database
+server/            local web server and API
+
+desktop/           everything that belongs to Windows
+  window.py        window modes
+  system.py        single instance, start with Windows, notifications
+  splash.py        start animation
+
+frontend/          the page shown in the window, without a framework
+  index.html
+  css/             one file for each part of the page
+  js/              one file for each part of the page
+  img/             icons
+
+installer/         icon, PyInstaller and Inno Setup scripts
+tests/             automated tests
+docs/              screenshots
+```
 
 Comments in the code are in Slovak.
 
