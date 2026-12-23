@@ -530,7 +530,7 @@
   "ac_logout_all": "Her yerden çıkış yap",
   "ac_wipe": "Aramalarımı ve favorilerimi bu bilgisayardan da kaldır",
   "ac_delete": "Hesabı sil",
-  "ac_delete_text": "Hesap ve içinde kayıtlı her şey silinecek. Bu geri alınamaz. Bu bilgisayardakiler kalır.",
+  "ac_delete_text": "Hesap ve içinde kayıtlı her şey silinecek. Bu geri alınamaz.",
   "ac_deleted": "Hesap silindi.",
   "ac_page_ok": "Tamam. Bu sayfayı kapatıp Aviora’ya dönebilirsin.",
   "ac_page_bad": "Olmadı. Aviora’ya dön ve yeniden dene.",
