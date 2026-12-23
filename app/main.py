@@ -18,6 +18,7 @@ if sys.argv[1:2] == ["--logo"]:  # samostatný proces s logom, nič ďalšie nep
 
 import logging
 import threading
+import time
 from logging.handlers import RotatingFileHandler
 
 from database import db
@@ -58,6 +59,7 @@ def window(favorites):
         if not winforms.is_chromium:
             raise RuntimeError("Vo Windows chýba Microsoft Edge WebView2 Runtime. Stiahni ho z developer.microsoft.com/microsoft-edge/webview2 a spusti Aviora znova.\n\n"
                                "Microsoft Edge WebView2 Runtime is missing.")
+        from languages import texts
         from server import server
         from desktop.window import SIZE, SMALLEST, Frame
 
@@ -72,7 +74,7 @@ def window(favorites):
         url = "http://127.0.0.1:%d/?k=%s%s" % (http.server_port, server.KEY, "#oblubene" if favorites else "")
         dark = now["theme"] == "dark" or now["theme"] == "system" and dark_windows()
         view = webview.create_window("Aviora", url, width=SIZE[0], height=SIZE[1], min_size=SMALLEST, hidden=True, text_select=True, background_color="#0B1220" if dark else "#F1F5FA")
-        frame._attach(view, now["window"], now["theme"])
+        frame._attach(view, now["window"], now["theme"], now["tray"] == "on", texts.load(now["lang"]))
         ready, leaving = threading.Event(), threading.Event()
 
         def show():
@@ -88,23 +90,41 @@ def window(favorites):
                 if other is not view:
                     other.destroy()
 
-        def quit_all():
+        def stop_background():
             server.on_background = None
-            frame.close()
 
+        frame.on_quit = stop_background
         view.events.loaded += ready.set
         view.events.closed += close_others
         threading.Thread(target=show, daemon=True).start()
+        threading.Thread(target=tell_news, args=(server, frame), daemon=True, name="news").start()
         system.on("window-show", frame.front)
-        system.on("window-quit", quit_all)
+        system.on("window-quit", frame.quit)
         # private_mode=False: súhlas s cookies na Skyscanneri stačí potvrdiť raz.
         webview.start(private_mode=False, storage_path=os.path.join(db.DATA_DIR, "prehliadac"), icon=system.ICON)
     finally:
         logo.finish()
         logo.join(1)
-    if server.on_background and server.settings()["background"] == "on":
+    if server.on_background and server.settings()["background"] == "on" and server.settings()["tray"] == "off":
         system.release("window")
         system.spawn("--background")
+
+
+def tell_news(server, frame):
+    """Kým je okno skryté pri hodinách, Windows oznámi obľúbené lety, ktoré zlacneli."""
+    from currencies import rates
+    from languages import texts
+    seen, first = {}, True
+    while True:
+        try:
+            now = server.settings()
+            found = system.news([server.favorite_view(f, {}) for f in db.list_favorites()], seen, texts.load(now["lang"]), lambda euros: rates.money(euros, now["currency"]))
+            if found and not first and frame.hidden and now["background"] == "on":
+                frame.notify(*found, frame.favorites)
+            first = False
+        except Exception:  # nabudúce to skúsi znova
+            logging.exception("Obľúbené sa nedali skontrolovať")
+        time.sleep(5)
 
 
 def background():
