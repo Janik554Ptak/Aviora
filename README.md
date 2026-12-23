@@ -1,13 +1,15 @@
 # Aviora
 
-Aviora is a Windows desktop app that finds the cheapest flights when your dates are flexible.
+Aviora is a Windows desktop app that finds the cheapest flights, best of all when your dates are flexible.
 You pick a place, a period and how many nights you want to stay. Aviora checks every possible departure day and shows which one is the cheapest.
 
 ![Search results](docs/results.png)
 
 ## Features
 
-- **Flexible dates** – choose whole months or an exact period, a fixed stay or a range of nights, and only the weekdays you can leave on
+- **Flexible dates** – choose whole months or an exact period, a fixed stay (also ±1 or ±3 nights) or a range of nights, and only the weekdays you can leave on
+- **Exact dates** – all flights on the chosen days and the prices up to 3 days earlier and later
+- **Price with baggage** – cabin or checked baggage can be included already when searching
 - **Airports near you** – suggested by the approximate place of your internet connection, can be turned off
 - **Up to 3 departure places** – compares them side by side, for example Vienna, Budapest and London
 - **Anywhere** – no destination in mind? It finds the cheapest places in Europe or in the whole world
@@ -15,8 +17,8 @@ You pick a place, a period and how many nights you want to stay. Aviora checks e
 - **Coloured price calendar** – green days are cheap, red days are expensive
 - **Three views** – simple cards, a sortable table with filters, and charts of price by day, length of stay, travel time and airline
 - **Price check on Skyscanner** – opens the flight on Skyscanner and saves the price shown there
-- **Favourites** – saves a flight, keeps its price history and can watch it in the background with Windows notifications
-- **Keeps running next to the clock** – closing the window only hides it, one click brings you back where you left off
+- **Favourites** – saves a flight, keeps its price history and can watch it in the background
+- **Keeps running next to the clock** – closing the window only hides it, one click brings you back where you left off, and Windows tells you when a search is finished
 - **37 languages and 30 currencies**, light and dark theme, several window modes
 
 ![Charts by departure place](docs/charts.png)
