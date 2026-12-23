@@ -49,7 +49,7 @@ async function loadFavorites() {
     if (hit.length) toast(t('fav_hit', hit.length)); else if (lower.length) toast(t('fav_lower', lower.length));
     if (hit.length || lower.length) playSound();
   }
-  loadFavorites.timer = setTimeout(loadFavorites, busy || routes.some(checking) ? 1200 : 5 * 60e3);  // pomaly aj bez práce, ceny sa kontrolujú aj samy
+  loadFavorites.timer = setTimeout(loadFavorites, busy || routes.some(checking) ? 1200 : SETTINGS.desktop && routes.some(r => r.hit) ? 4000 : 5 * 60e3);  // pomaly aj bez práce, ceny sa kontrolujú aj samy
 }
 
 /* ---------- zmena ceny ---------- */
