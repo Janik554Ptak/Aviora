@@ -14,6 +14,12 @@ euros = lambda value: rates.money(value, "EUR")
 
 
 class News(unittest.TestCase):
+    def test_starting_app_hears_the_quit_signal(self):
+        busy = [True, True, True, False]
+        with mock.patch.object(system, "running", side_effect=lambda kind: kind == "window" and busy.pop(0)), mock.patch.object(system, "fire") as fire, mock.patch.object(system.time, "sleep"):
+            system.quit_all()
+        self.assertEqual([c.args[0] for c in fire.call_args_list], ["window-quit", "tray-quit"] * 3)
+
     def test_window_is_away(self):
         frame, forms = Frame(), Box(FormWindowState=Box(Minimized=1))
         form = Box(InvokeRequired=True, WindowState=0, Invoke=lambda action: self.assertIsNone(action()))  # Windows Forms od Pythonu prijme iba None
