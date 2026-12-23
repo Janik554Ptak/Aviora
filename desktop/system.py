@@ -11,8 +11,8 @@ from ctypes import wintypes
 import db
 
 FROZEN = getattr(sys, "frozen", False)  # nainštalovaná appka, nie spustenie z Pythonu
-HERE = os.path.dirname(os.path.abspath(__file__))
-ICON = os.path.join(HERE, "static", "aviora.ico")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ICON = os.path.join(ROOT, "static", "aviora.ico")
 APP_ID = "Aviora.Letenky"  # rovnaké má odkaz v ponuke Štart, preto Windows vie, že okno a upozornenia patria k nemu
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 NAME = "Aviora-" + hashlib.md5(os.path.normcase(os.path.abspath(db.DATA_DIR)).encode()).hexdigest()[:10]  # appka s inými údajmi je iná appka
@@ -76,7 +76,7 @@ def quit_all(seconds=10):
 
 # ---------- spúšťanie ----------
 def command(*args):
-    return [sys.executable] + ([] if FROZEN else [os.path.join(HERE, "main.py")]) + list(args)
+    return [sys.executable] + ([] if FROZEN else [os.path.join(ROOT, "main.py")]) + list(args)
 
 
 def spawn(*args):

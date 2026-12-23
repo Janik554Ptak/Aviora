@@ -19,7 +19,7 @@ import threading
 from logging.handlers import RotatingFileHandler
 
 import db
-import desktop
+from desktop import system
 
 SHOW_ANYWAY = 25  # ak by stránka nenahlásila, že je hotová, okno sa ukáže po toľkých sekundách
 
@@ -43,12 +43,12 @@ def dark_windows():
 
 def window(favorites):
     """Okno appky. Kým sa pripraví, na ploche je iba logo."""
-    if not desktop.claim("window"):
-        desktop.fire("window-show")
+    if not system.claim("window"):
+        system.fire("window-show")
         return
-    desktop.fire("tray-quit")  # ceny ďalej stráži okno
+    system.fire("tray-quit")  # ceny ďalej stráži okno
     import splash
-    logo = splash.LogoProcess(desktop.command("--logo"))
+    logo = splash.LogoProcess(system.command("--logo"))
     try:
         import webview
         import webview.platforms.winforms as winforms
@@ -59,13 +59,13 @@ def window(favorites):
         from window import SIZE, SMALLEST, Frame
 
         frame = Frame()
-        server.on_background = desktop.start_with_windows
+        server.on_background = system.start_with_windows
         server.start(desktop=frame)
         http = serve(5211, server)
         threading.Thread(target=http.serve_forever, daemon=True).start()
         now = server.settings()
         if now["background"] == "on":
-            desktop.start_with_windows(True)  # po presune alebo aktualizácii appky sa zmení cesta
+            system.start_with_windows(True)  # po presune alebo aktualizácii appky sa zmení cesta
         url = "http://127.0.0.1:%d/?k=%s%s" % (http.server_port, server.KEY, "#oblubene" if favorites else "")
         dark = now["theme"] == "dark" or now["theme"] == "system" and dark_windows()
         view = webview.create_window("Aviora", url, width=SIZE[0], height=SIZE[1], min_size=SMALLEST, hidden=True, text_select=True, background_color="#0B1220" if dark else "#F1F5FA")
@@ -92,24 +92,24 @@ def window(favorites):
         view.events.loaded += ready.set
         view.events.closed += close_others
         threading.Thread(target=show, daemon=True).start()
-        desktop.on("window-show", frame.front)
-        desktop.on("window-quit", quit_all)
+        system.on("window-show", frame.front)
+        system.on("window-quit", quit_all)
         # private_mode=False: súhlas s cookies na Skyscanneri stačí potvrdiť raz.
-        webview.start(private_mode=False, storage_path=os.path.join(db.DATA_DIR, "prehliadac"), icon=desktop.ICON)
+        webview.start(private_mode=False, storage_path=os.path.join(db.DATA_DIR, "prehliadac"), icon=system.ICON)
     finally:
         logo.finish()
         logo.join(1)
     if server.on_background and server.settings()["background"] == "on":
-        desktop.release("window")
-        desktop.spawn("--background")
+        system.release("window")
+        system.spawn("--background")
 
 
 def background():
-    if desktop.running("window") or not desktop.claim("tray"):
+    if system.running("window") or not system.claim("tray"):
         return
     import server
     server.start()
-    desktop.tray(lambda: [server.favorite_view(f, {}) for f in db.list_favorites()], lambda: server.settings()["lang"])
+    system.tray(lambda: [server.favorite_view(f, {}) for f in db.list_favorites()], lambda: server.settings()["lang"])
 
 
 def dev():
@@ -125,9 +125,9 @@ def main():
         return dev()
     import ctypes
     ctypes.WinDLL("user32").SetProcessDPIAware()
-    ctypes.WinDLL("shell32").SetCurrentProcessExplicitAppUserModelID(ctypes.c_wchar_p(desktop.APP_ID))
+    ctypes.WinDLL("shell32").SetCurrentProcessExplicitAppUserModelID(ctypes.c_wchar_p(system.APP_ID))
     if "--quit" in args:
-        return desktop.quit_all()
+        return system.quit_all()
     log = os.path.join(db.DATA_DIR, "aviora.log")
     try:
         os.makedirs(db.DATA_DIR, exist_ok=True)
@@ -138,7 +138,7 @@ def main():
     except Exception as e:
         logging.exception("Appka sa nespustila")
         if "--background" not in args:
-            desktop.message("Aviora sa nepodarilo spustiť.\n\n%s\n\nPodrobnosti: %s" % (e, log))
+            system.message("Aviora sa nepodarilo spustiť.\n\n%s\n\nPodrobnosti: %s" % (e, log))
     logging.shutdown()
     os._exit(0)  # vlákna na pozadí už nemajú čo dokončovať
 
