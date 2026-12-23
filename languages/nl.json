@@ -267,13 +267,16 @@
   "no_times": "De reistijd van deze vluchten is niet bekend.",
 
   "k_low": "Laagste prijs",
-  "k_avg": "Gemiddelde op Kiwi",
   "k_checked": "Gecontroleerde data",
   "k_diff": "Skyscanner is gemiddeld {0}% goedkoper dan Kiwi",
   "k_diff_up": "Skyscanner is gemiddeld {0}% duurder dan Kiwi",
   "k_nodiff": "Controleer een paar data om het verschil te zien",
-  "k_avg_sub": "van de laagste prijs op elke vertrekdag",
 
+  "g_scatter": "Prijs en reistijd",
+  "g_scatter_sub": "Geen andere vlucht verslaat de felle punten op zowel prijs als tijd. Klik op een punt om de vlucht te openen.",
+  "g_grid": "Prijs per vertrek en aantal nachten",
+  "k_usual": "Gebruikelijke prijs",
+  "k_usual_sub": "de helft van de vertrekdagen valt in dit bereik",
   "g_line": "Laagste prijs per vertrekdag",
   "g_line_aria": "Laagste prijs per vertrekdag. Met de pijltjes wissel je van dag, met Enter open je de datum.",
   "g_cal": "Prijskalender",
