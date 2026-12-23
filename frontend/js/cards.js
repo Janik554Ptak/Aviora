@@ -2,7 +2,7 @@
 const origins = () => [[null, t('all_origins')], ...[state.data.params.origin, ...state.data.params.nearby].map(p => [p.kiwi, p.label])];
 function renderSimple() {
   const flights = filtered(), n = persons(state.data.params);
-  const picks = Object.fromEntries(['cheapest', 'best', 'fastest'].map(o => [o, flights.length ? pickPerDate(flights, o) : []]));
+  const picks = Object.fromEntries(['cheapest', 'best', 'fastest'].map(o => [o, pick(flights, o)]));
   $('sorts').replaceChildren(...Object.entries(picks).map(([order, rows]) => el('button', { type: 'button', 'aria-pressed': String(order === state.order), title: order === 'best' ? t('best_tip') : null, onclick: () => { state.order = order; state.open = null; renderSimple(); } },
     el('span', {}, t(order)), el('b', {}, rows.length ? money(rows[0].price) : '–'), el('small', {}, rows.length && total(rows[0]) != null ? isOneway() ? hours(total(rows[0])) : t('per_leg', hours(Math.round(total(rows[0]) / 2))) : ' '))));
   // Miesta odletu a druhy letov vedľa seba, každé s najnižšou cenou.
@@ -16,18 +16,27 @@ function renderSimple() {
     kind => { filter.stops = kind; state.open = null; renderFilters(); renderView(); });
 
   // Najbližšie na overenie: najlacnejšie ešte neoverené termíny.
-  const open = picks.cheapest.filter(f => f.source === 'kiwi' && !f.open_jaw), next = open.slice(0, 3), checked = picks.cheapest.find(f => f.source === 'skyscanner');
+  const dates = isExact() && flights.length ? pickPerDate(flights, 'cheapest') : picks.cheapest;  // overuje sa celý termín naraz
+  const open = dates.filter(f => f.source === 'kiwi' && !f.open_jaw), next = open.slice(0, 3), checked = dates.find(f => f.source === 'skyscanner');
   const better = checked ? open.filter(f => f.price * (1 - gapOf(f).typical) < checked.price).length : 0;
-  $('price-note').textContent = (n > 1 ? t('note_all') + ' ' : '') + (isPlaces() ? t('note_places') : better ? t('note_better', better) : t('note_kiwi'));
-  $('verify-top').hidden = !SETTINGS.desktop || isPlaces() || !next.length || isBusy(state.data);
+  $('price-note').textContent = (n > 1 ? t('note_all') + ' ' : '') + (isPlaces() ? t('note_places') : withBags() ? t('note_bags') : better ? t('note_better', better) : t('note_kiwi'));
+  $('verify-top').hidden = !SETTINGS.desktop || isPlaces() || withBags() || !next.length || isBusy(state.data);
   $('verify-top').textContent = t((checked ? 'verify_next' : 'verify_top') + (next.length === 1 ? '_one' : ''), next.length);
   $('verify-top').disabled = next.some(working);
   $('verify-top').onclick = async () => { for (const f of next) await verify(f); };
 
+  const around = isExact() && state.data.around.length > 0;
+  $('near-box').hidden = !around;
+  if (around) {
+    const low = Math.min(...nearPrices().values());
+    $('near-title').textContent = t('near_dates') + (isFinite(low) ? ` · ${t('from_price')} ${money(low)}` : '');
+    drawNear($('near-grid'), $('near-sub'));
+  }
+
   const rows = picks[state.order], shown = state.all ? rows : rows.slice(0, TOP);
   $('cards').replaceChildren(...(shown.length ? shown.map(card) : !state.data.flights.length && isBusy(state.data) ? [0, 1, 2].map(skeleton) : [el('p', { class: 'none' }, flights.length ? t('no_times') : emptyText())]));
   $('more').hidden = rows.length <= TOP;
-  $('more').textContent = state.all ? t('show_top') : t(isPlaces() ? 'rest_places' : 'show_rest', rows.length - TOP);
+  $('more').textContent = state.all ? t('show_top') : t(isPlaces() ? 'rest_places' : isExact() ? 'show_more' : 'show_rest', rows.length - TOP);
 }
 
 const skeleton = () => el('div', { class: 'flight-card skeleton', 'aria-hidden': 'true' }, el('div', { class: 'card-main' }, el('i', { class: 'w40' }), el('i'), el('i')), el('div', { class: 'card-price' }, el('i', { class: 'w40' }), el('i')));
@@ -51,19 +60,21 @@ function legRow(f, prefix) {
 
 function card(f) {
   const n = persons(state.data.params), open = state.open === f.id, verified = f.source === 'skyscanner';
-  const heading = isPlaces() ? el('h3', {}, placeOf(f).label, el('small', {}, ` ${country(placeOf(f))}`)) : el('h3', {}, datesText(f), isRange() ? el('small', {}, ` ${t('days', stayOf(f))}`) : null);
+  const kiwiUrl = (verified ? cheapestKiwi(f) || {} : f).url, link = (href, name, text, main) => href ? el('a', { class: 'button' + (main ? ' primary' : ''), href, title: main ? null : text, target: '_blank', rel: 'noopener' }, main ? text : name) : null;
+  const heading = isExact() ? el('h3', {}, f.airlines || '–') : isPlaces() ? el('h3', {}, placeOf(f).label, el('small', {}, ` ${country(placeOf(f))}`)) : el('h3', {}, datesText(f), isRange() ? el('small', {}, ` ${t('days', stayOf(f))}`) : null);
   return el('article', { class: 'flight-card' + (open ? ' open' : ''), 'data-dep': f.dep },
     el('div', { class: 'card-main' },
-      el('header', {}, heading, el('span', {}, isPlaces() ? datesText(f) + (isRange() ? `, ${t('days', stayOf(f))}` : '') : f.airlines || '')),
+      el('header', {}, heading, el('span', {}, isPlaces() ? datesText(f) + (isRange() ? `, ${t('days', stayOf(f))}` : '') : isExact() ? datesText(f) : f.airlines || '')),
       f.out_dep ? [legRow(f, 'out_'), legRow(f, 'in_')] : el('p', { class: 'hint' }, t('no_leg')),
       bagText(f) ? el('p', { class: 'hint' }, `${t('bags')}: ${bagText(f)}`) : null),
     el('div', { class: 'card-price' },
       el('div', { class: 'state' }, badge(f), heart(f)),
       el('strong', {}, money(f.price)), n > 1 ? el('small', {}, t('total_for', n)) : null, otherPrice(f),
-      isPlaces() ? thereButton(f, true) : verified ? el('a', { class: 'button primary', href: skyUrl(f), target: '_blank', rel: 'noopener' }, t('open_sky'))
+      isPlaces() ? thereButton(f, true) : verified ? link(skyUrl(f), '', t('open_sky'), true) : withBags() ? link(kiwiUrl, '', t('open_kiwi'), true)
         : el('button', { type: 'button', class: 'primary', disabled: working(f), title: t('verify_tip'), onclick: () => verify(f) }, t('verify')),
+      el('div', { class: 'buy' }, verified || f.open_jaw ? null : link(skyUrl(f), 'Skyscanner', t('open_sky')), withBags() && !isPlaces() ? null : link(kiwiUrl, 'Kiwi', t('open_kiwi'))),
       el('button', { type: 'button', class: 'link', 'aria-expanded': String(open), onclick: () => { state.open = open ? null : f.id; renderSimple(); } }, t(open ? 'hide_details' : 'details'))),
-    open ? el('div', { class: 'card-details' }, details(f)) : null);
+    open ? el('div', { class: 'card-details' }, details(f, true)) : null);
 }
 
 /* Pri orientačnej cene strop Skyscannera, pri overenej cena na Kiwi. */
@@ -74,7 +85,8 @@ function otherPrice(f) {
 }
 
 /* ---------- podrobnosti letu, spoločné pre karty aj tabuľku ---------- */
-function details(f) {
+/* onCard: odkazy na nákup má karta sama, tabuľka ich má tu. */
+function details(f, onCard) {
   const leg = (title, prefix) => el('div', {}, el('h4', {}, title), f[prefix + 'dep']
     ? [el('p', {}, `${dayText(f[prefix + 'dep'])} ${clock(f[prefix + 'dep'])} ${f[prefix + 'from'] || ''} → ${dayText(f[prefix + 'arr'])} ${clock(f[prefix + 'arr'])} ${f[prefix + 'to'] || ''}`),
        el('p', { class: 'hint' }, `${f[prefix + 'airlines'] || f.airlines}, ${hours(f[prefix + 'min'])}, ${lower(stopsText(f[prefix + 'stops']))}${f[prefix + 'via'] ? ` ${t('via')} ${f[prefix + 'via']}` : ''}`)]
@@ -89,6 +101,6 @@ function details(f) {
     isPlaces() ? null : el('div', {}, el('h4', {}, t('history')), history),
     el('div', {}, bags ? [el('h4', {}, t('bags')), el('p', {}, bags)] : null, el('div', { class: 'links' },
       f.source === 'skyscanner' ? el('button', { type: 'button', disabled: working(f), onclick: () => verify(f) }, t('verify_again')) : null,
-      f.open_jaw ? null : el('a', { class: 'button', href: skyUrl(f), target: '_blank', rel: 'noopener' }, t('open_sky')),
-      kiwiUrl ? el('a', { class: 'button', href: kiwiUrl, target: '_blank', rel: 'noopener' }, t('open_kiwi')) : null))].filter(Boolean));
+      onCard || f.open_jaw ? null : el('a', { class: 'button', href: skyUrl(f), target: '_blank', rel: 'noopener' }, t('open_sky')),
+      kiwiUrl && !onCard ? el('a', { class: 'button', href: kiwiUrl, target: '_blank', rel: 'noopener' }, t('open_kiwi')) : null))].filter(Boolean));
 }
