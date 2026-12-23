@@ -1,4 +1,6 @@
 /* výsledky */
+#result-wait { text-align: center; padding-block: 60px; animation: appear .2s .4s backwards; }  /* bežne sa výsledky ukážu skôr */
+@keyframes appear { from { opacity: 0; } }
 #result-view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 .result-head, .view-bar { display: flex; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; align-items: center; }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; }
