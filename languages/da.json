@@ -399,6 +399,13 @@
   "e_update_check": "Der kunne ikke søges efter en ny version. Tjek dit internet, og prøv igen.",
   "e_update": "Opdateringen lykkedes ikke. Prøv igen.",
 
+  "near": "Lufthavne i nærheden af dig",
+  "near_hint": "Aviora foreslår dem ud fra det omtrentlige sted for din internetforbindelse. Din præcise placering findes ikke. Stedet anslås af tjenesten GeoJS og gemmes kun på denne computer.",
+  "near_note": "Afstandene er omtrent fra dig.",
+
+  "back_search": "Tilbage til søgning",
+  "show_results": "Vis resultater",
+
   "tray_open": "Åbn Aviora",
   "tray_quit": "Stop overvågning",
   "tray_tip": "Aviora holder øje med dine favoritfly",
