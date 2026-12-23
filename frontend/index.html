@@ -56,9 +56,9 @@
         <div class="seg place"><label for="dest" data-t="to"></label><input id="dest" autocomplete="off" data-t-ph="to_ph" role="combobox" aria-expanded="false" aria-controls="dest-options"><ul class="pop options" id="dest-options" role="listbox" hidden></ul></div>
         <div class="seg when"><button type="button" class="seg-btn" id="when-btn" aria-expanded="false"><small id="when-label"></small><span id="when-text"></span></button>
           <div class="pop calendar" id="when-pop" hidden>
-            <p class="hint" data-t="cal_hint"></p>
+            <div class="when-head"><div class="choices" id="when-mode"></div><p class="hint" id="cal-hint"></p></div>
             <div class="months" id="months"></div>
-            <div class="extra fly-days"><span data-t="fly_days"></span><div class="choices slim" id="fly-days"></div></div>
+            <div class="extra fly-days" id="fly-days-box"><span data-t="fly_days"></span><div class="choices slim" id="fly-days"></div></div>
             <div class="cal-nav"><button type="button" class="round" id="cal-prev" data-t-label="prev_month"><svg><use href="#i-left"/></svg></button><button type="button" class="round" id="cal-next" data-t-label="next_month"><svg><use href="#i-right"/></svg></button></div>
             <div class="cal-grid" id="cal"></div>
             <div class="cal-legend"><span class="legend"><span><i class="c1"></i><span data-t="g_cheap"></span></span><span><i class="c2"></i><span data-t="g_middle"></span></span><span><i class="c3"></i><span data-t="g_dear"></span></span></span><small id="cal-status" aria-live="polite"></small></div>
@@ -69,6 +69,7 @@
             <div class="choices" id="stay-mode"></div>
             <div class="stay-inputs"><label><small id="stay-from-label"></small><input type="number" id="nights" min="1" max="180"></label><label id="stay-to"><small data-t="stay_to"></small><input type="number" id="nights-to" min="1" max="180"></label></div>
             <div class="choices slim" id="stay-presets"></div>
+            <div class="choices slim" id="stay-flex"></div>
             <div class="pop-end"><span></span><button type="button" class="primary" data-close data-t="done"></button></div>
           </div></div>
         <div class="seg who"><button type="button" class="seg-btn" id="who-btn" aria-expanded="false"><small data-t="travellers"></small><span id="who-text"></span></button>
@@ -86,6 +87,7 @@
         <div class="extra"><span data-t="trip"></span><div class="choices slim" id="trip"></div></div>
         <div class="extra"><span data-t="which"></span><div class="choices slim" id="kinds"></div></div>
         <div class="extra" id="stops-box"><span data-t="stops"></span><div class="choices slim" id="stops"></div></div>
+        <div class="extra"><span data-t="bags"></span><div class="choices slim" id="bags"></div></div>
         <label class="tick"><input type="checkbox" id="self-transfer"><span><span data-t="self_transfer"></span></span></label>
         <span id="estimate"></span>
       </div>
@@ -123,6 +125,7 @@
       <div class="choices tabs" id="origin-tabs" role="group" data-t-label="nearby_label"></div>
       <div class="choices tabs" id="kind-tabs" role="group" data-t-label="which"></div>
       <div class="note-row"><p class="hint" id="price-note"></p><button type="button" id="verify-top" hidden></button></div>
+      <details class="card near-box" id="near-box" hidden><summary id="near-title"></summary><p class="hint" id="near-sub"></p><div class="grid-wrap" id="near-grid"></div></details>
       <div class="cards" id="cards"></div>
       <button type="button" class="more" id="more" hidden></button>
     </div>
@@ -151,14 +154,16 @@
 
     <div id="view-charts" role="tabpanel" aria-labelledby="tab-charts" hidden>
       <div class="kpis" id="kpis"></div>
-      <figure class="card wide"><figcaption><span data-t="g_line"></span><span class="legend"><span id="l-usual"><i class="band"></i><span data-t="k_usual"></span></span><span><i class="line"></i><span data-t="l_kiwi"></span></span><span><i class="dot sky"></i><span data-t="l_sky"></span></span></span></figcaption><div class="plot" id="g-line"></div></figure>
-      <figure class="card wide"><figcaption><span><span data-t="g_cal"></span><small id="g-cal-sub"></small></span><span class="legend"><span><i class="c1"></i><span data-t="g_cheap"></span></span><span><i class="c2"></i><span data-t="g_middle"></span></span><span><i class="c3"></i><span data-t="g_dear"></span></span></span></figcaption><div class="heat" id="g-cal"></div></figure>
+      <figure class="card wide" id="f-near"><figcaption><span><span data-t="near_dates"></span><small id="g-near-sub"></small></span><span class="legend"><span><i class="c1"></i><span data-t="g_cheap"></span></span><span><i class="c2"></i><span data-t="g_middle"></span></span><span><i class="c3"></i><span data-t="g_dear"></span></span></span></figcaption><div class="grid-wrap" id="g-near"></div></figure>
+      <figure class="card wide" id="f-line"><figcaption><span data-t="g_line"></span><span class="legend"><span id="l-usual"><i class="band"></i><span data-t="k_usual"></span></span><span><i class="line"></i><span data-t="l_kiwi"></span></span><span><i class="dot sky"></i><span data-t="l_sky"></span></span></span></figcaption><div class="plot" id="g-line"></div></figure>
+      <figure class="card wide" id="f-cal"><figcaption><span><span data-t="g_cal"></span><small id="g-cal-sub"></small></span><span class="legend"><span><i class="c1"></i><span data-t="g_cheap"></span></span><span><i class="c2"></i><span data-t="g_middle"></span></span><span><i class="c3"></i><span data-t="g_dear"></span></span></span></figcaption><div class="heat" id="g-cal"></div></figure>
       <figure class="card wide" id="f-grid"><figcaption><span data-t="g_grid"></span><span class="legend"><span><i class="c1"></i><span data-t="g_cheap"></span></span><span><i class="c2"></i><span data-t="g_middle"></span></span><span><i class="c3"></i><span data-t="g_dear"></span></span></span></figcaption><div class="grid-wrap" id="g-grid"></div></figure>
       <figure class="card wide"><figcaption><span><span data-t="g_scatter"></span><small data-t="g_scatter_sub"></small></span></figcaption><div class="plot" id="g-scatter"></div></figure>
       <figure class="card"><figcaption><span data-t="g_air"></span></figcaption><div class="hbars" id="g-air"></div></figure>
       <figure class="card" id="f-length"><figcaption><span data-t="g_length"></span></figcaption><div class="hbars" id="g-length"></div></figure>
       <figure class="card" id="f-week"><figcaption><span id="g-week-title"></span></figcaption><div class="hbars" id="g-week"></div></figure>
     </div>
+    <button type="button" class="more" id="load-more" data-t="load_more" hidden></button>
   </section>
 </main>
 
