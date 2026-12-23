@@ -399,6 +399,13 @@
   "e_update_check": "Controleren op een nieuwe versie is niet gelukt. Controleer je internet en probeer het opnieuw.",
   "e_update": "De update is niet gelukt. Probeer het opnieuw.",
 
+  "near": "Luchthavens bij jou in de buurt",
+  "near_hint": "Aviora stelt ze voor op basis van de geschatte plaats van je internetverbinding. Je exacte locatie wordt niet bepaald. De plaats wordt geschat door de dienst GeoJS en alleen op deze computer bewaard.",
+  "near_note": "Afstanden zijn ongeveer vanaf jou.",
+
+  "back_search": "Terug naar zoeken",
+  "show_results": "Resultaten tonen",
+
   "tray_open": "Aviora openen",
   "tray_quit": "Stoppen met volgen",
   "tray_tip": "Aviora volgt je favoriete vluchten",
