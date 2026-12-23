@@ -1,0 +1,12 @@
+/* cesta na letisko */
+.home-pick { flex-wrap: wrap; gap: 6px 10px; }
+.home-pick .add-place input { border-style: solid; }
+.home-pick small { color: var(--ink-2); }
+.extras .home-pick small { color: var(--top-ink-2); max-width: 52ch; }
+.home-line { font-size: 14px; min-height: 30px; }
+.home-line input { background: var(--surface); }
+.ride { color: var(--ink-2); }
+.rides { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px 24px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.rides li { display: grid; gap: 1px; padding-block: 5px; }
+.rides li small { color: var(--ink-2); }
+.rides a { color: var(--accent); width: fit-content; }
