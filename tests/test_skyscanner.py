@@ -1,10 +1,13 @@
 """Čítanie stránky Skyscanner a odkazy na ňu."""
+import json
 import threading
 import time
 import unittest
 from unittest import mock
 
-from tests.common import params
+from tests.common import AppTest, flight, params
+from database import db
+from server import server
 from flights import skyscanner
 from places import places
 
@@ -52,6 +55,29 @@ class Skyscanner(unittest.TestCase):
         self.assertEqual((f["price"], f["airlines"], f["out_dep"], f["out_min"], f["out_from"], f["out_via"], f["out_to"]), (93, "Norwegian", "2027-05-12T15:35", 335, "VIE", "OSL", "LGW"))
         self.assertNotIn("in_dep", f)
         self.assertIn("/vie/tyoa/270820/?", skyscanner.build_url(params(oneway=True, nights=0), "2027-08-20", "2027-08-20"))
+
+    def test_baggage_filter(self):
+        link = lambda bags: skyscanner.build_url(params(bags=bags), "2027-08-20", "2027-09-09")
+        self.assertNotIn("fare-attributes", link([]))
+        self.assertTrue(link(["cabin", "checked"]).endswith("&fare-attributes=cabin-bag,checked-bag"))
+        self.assertTrue(link(["checked"]).endswith("&fare-attributes=checked-bag"))
+        self.assertTrue(skyscanner.bags_on({}, link([])))
+        for shown, wanted, right in ((2, ["cabin", "checked"], True), (1, ["cabin"], True), (1, ["cabin", "checked"], False), (0, ["cabin"], False), (None, ["cabin"], False)):
+            with self.subTest(shown=shown, wanted=wanted):
+                self.assertEqual(skyscanner.bags_on({"bags": shown}, link(wanted)), right)
+
+    def test_price_without_baggage_is_not_saved(self):
+        """Skyscanner filter nezapol: radšej žiadna cena než cena bez kufra."""
+        for shown in (0, 2):
+            page = {"ready": True, "loading": False, "prices": 30, "empty": False, "bags": shown, "cards": [CARD_TWO]}
+            window = mock.Mock(evaluate_js=lambda code: json.dumps(page), events=mock.MagicMock())
+            with self.subTest(shown), mock.patch.dict("sys.modules", webview=mock.Mock(create_window=lambda *a, **k: window)), mock.patch.object(skyscanner.threading, "Event", lambda: mock.Mock(wait=lambda s: False, is_set=lambda: False)):
+                read = lambda: skyscanner.Verifier.read("https://x/?a=1&fare-attributes=cabin-bag,checked-bag", "2027-09-14", "2027-10-04")
+                if shown:
+                    self.assertEqual(read()[0][0]["price"], 1492)
+                else:
+                    with self.assertRaisesRegex(skyscanner.VerifyError, "changed"):
+                        read()
 
     def test_changed_page_does_not_wait_for_long(self):
         reads = []
@@ -121,3 +147,26 @@ class Skyscanner(unittest.TestCase):
         self.assertIsNone(skyscanner.build_url(p, "2027-08-20", "2027-09-09"))
         self.assertIn("/vie/osaa/", skyscanner.build_url(p, "2027-08-20", "2027-09-09", "VIE", "KIX"))
         self.assertIn("/vie/cts/", skyscanner.build_url(p, "2027-08-20", "2027-09-09", "VIE", "CTS"))
+
+
+class WithBaggage(AppTest):
+    def test_verify_with_baggage(self):
+        """Hľadanie, obľúbený let aj trasa s batožinou sa overujú s rovnakou batožinou."""
+        search_id = self.create(bags=["cabin", "checked"], adults=2).get_json()["id"]
+        dep, ret = params()["date_from"], params()["date_to"]
+        db.save_flights(search_id, dep, ret, "VIE", "kiwi", [flight(801.0, dep, ret, cabin_bags=1, checked_bags=1)], lowest=801.0)
+        db.set_status(search_id, "done")
+        kiwi_flight = db.get_flights(search_id)[0]["id"]
+        favorite = self.http.post("/api/favorites", json={"flight": kiwi_flight}).get_json()["id"]
+        route = self.http.post("/api/routes", json={"search": search_id, "target": 700}).get_json()["id"]
+        asked = []
+        with mock.patch.object(server, "verifier", mock.Mock(add=lambda *a: asked.append(a), states=lambda *a: {})):
+            for address in ("flights/%d" % kiwi_flight, "favorites/%d" % favorite, "routes/%d" % route):
+                self.assertEqual(self.http.post("/api/%s/verify" % address, json={}).status_code, 200, address)
+            self.assertEqual([a[3].split("&fare-attributes=")[1] for a in asked], ["cabin-bag,checked-bag"] * 3)
+            for *_, save in asked:
+                save([flight(714.0, dep, ret)], False)
+            found = [(f["price"], f["cabin_bags"], f["checked_bags"]) for f in db.get_flights(search_id) if f["source"] == "skyscanner"]
+            self.assertEqual(found, [(714.0, 2, 2)])  # dvaja ľudia, každý po jednom kuse
+            self.assertEqual((self.http.get("/api/favorites").get_json()[0]["sky"]["value"], self.http.get("/api/routes").get_json()[0]["sky"]["value"]), (714.0, 714.0))
+        self.assertEqual(db.price_pairs(), [])  # zvyčajný rozdiel sa počíta iba z cien bez batožiny
