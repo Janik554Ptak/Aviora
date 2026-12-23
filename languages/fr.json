@@ -494,7 +494,7 @@
   "ac_man": "Homme",
   "ac_else": "Autre",
   "ac_unset": "Non précisé",
-  "ac_origin": "Pays d’origine",
+  "town_none": "Ce lieu est introuvable. Choisissez une ville plus grande à proximité.",
   "ac_post": "Code postal",
   "ac_country": "Pays",
   "ac_blank": "Tu peux laisser n’importe quel champ vide.",
