@@ -530,7 +530,7 @@
   "ac_logout_all": "在所有设备上退出",
   "ac_wipe": "同时从这台电脑上移除我的搜索和收藏",
   "ac_delete": "删除账号",
-  "ac_delete_text": "账号及其中保存的所有内容都会被删除，且无法恢复。这台电脑上的内容会保留。",
+  "ac_delete_text": "账号及其中保存的所有内容都会被删除，且无法恢复。",
   "ac_deleted": "账号已删除。",
   "ac_page_ok": "完成。你可以关闭此页面并返回 Aviora。",
   "ac_page_bad": "没有成功。请返回 Aviora 重试。",
