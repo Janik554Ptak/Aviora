@@ -45,10 +45,10 @@ class Updates(AppTest):
         for v in versions:
             self.assertEqual({k: len(x) for k, x in v["sk"].items()}, {k: len(x) for k, x in v["en"].items()}, v["version"])
         self.assertEqual(self.ask(release(), "/api/update?now=1")[0].get_json()["news"], [{"version": "99.0.0", "parts": [{"label": "Nové", "items": ["Rýchlejšie"]}]}])
-        self.assertEqual(self.http.get("/api/news").get_json()[0]["parts"][0]["items"], versions[0]["sk"]["new"])
+        self.assertEqual(self.http.get("/api/news").get_json()[0]["parts"][0]["items"], next(versions[0]["sk"][k] for k in ("new", "changed", "fixed") if k in versions[0]["sk"]))
         self.assertEqual(news.view(versions, "de"), news.view(versions, "en"))
         self.assertEqual([v["version"] for v in news.since(versions, "1.2.0")][-1], "1.3.0")
-        self.assertIn("### New\n- ", news.release(updates.VERSION))
+        self.assertRegex(news.release(updates.VERSION), r"^### (New|Changed|Fixed)\n- ")
         for bad in ("{}x", '[{"version": 1, "en": {}, "sk": {}}]', '[{"version": "1.0.0", "en": {"new": [5]}, "sk": {}}]', '[{"en": {}}]', "[5]"):
             with self.assertRaises(ValueError):
                 news.read(bad)
