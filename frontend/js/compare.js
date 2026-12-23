@@ -42,7 +42,7 @@ function openCompare() {
   const price = best(f => Math.round(f.price), money);
   const rows = [
     isPlaces() ? ['c_place', f => el('b', {}, placeOf(f).label)] : null,
-    ['c_price', f => [price(f), n > 1 ? el('small', {}, t('total_for', n)) : null, el('div', {}, badge(f))]],
+    ['c_price', f => [price(f), rideText(f), n > 1 ? el('small', {}, t('total_for', n)) : null, el('div', {}, badge(f))]],
     ['when', f => [datesText(f), isOneway() ? null : el('small', {}, t('days', stayOf(f)))]],
     ['c_out', leg('out_')], isOneway() ? null : ['c_in', leg('in_')],
     ['c_total', best(total, hours)],
