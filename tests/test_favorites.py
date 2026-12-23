@@ -1,5 +1,6 @@
 """Obľúbené lety a vývoj ich ceny."""
 import sqlite3
+import threading
 from datetime import datetime, timedelta
 from unittest import mock
 
@@ -120,6 +121,9 @@ class Favorites(AppTest):
         worker.looked -= kiwi.LOOK_EVERY + 1
         worker.watch_step()
         self.assertEqual((self.one(fid)["status"], worker.wake.is_set()), ("queued", True))
-        with mock.patch.object(worker, "watch_step", side_effect=[sqlite3.OperationalError("database is locked"), SystemExit]), mock.patch.object(kiwi.time, "sleep"), self.assertLogs(level="WARNING"), self.assertRaises(SystemExit):
-            worker.watch_routes()  # zamknutá databáza sledovanie nezastaví
+        with mock.patch.object(worker, "watch_step", side_effect=[sqlite3.OperationalError("database is locked"), SystemExit]) as step, mock.patch.object(kiwi.time, "sleep"), self.assertLogs(level="WARNING"):
+            thread = threading.Thread(target=worker.watch_routes)  # ako v appke: vlastné vlákno má vlastnú rezervu otázok
+            thread.start(), thread.join(10)  # zamknutá databáza sledovanie nezastaví
+        self.assertFalse(thread.is_alive())
+        self.assertEqual(step.call_count, 2)
         self.http.delete("/api/favorites/%d" % fid, headers=self.head)
