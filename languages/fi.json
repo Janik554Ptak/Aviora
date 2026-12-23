@@ -113,7 +113,7 @@
   "when_exact": "Tarkat päivät",
   "exact_hint": "Napsauta lähtöpäivää ja sitten paluupäivää.",
   "cal_back": "Koko matkan arvioitu hinta, kun paluu on sinä päivänä, lähtö {0}.",
-  "note_bags": "Hinnat sisältävät matkatavarat. Skyscanner näyttää ne ilman niitä, joten niitä ei voi tarkistaa täällä.",
+  "note_bags": "Hinnat sisältävät matkatavarat. Skyscanner tarkistetaan samoilla matkatavaroilla.",
   "near_dates": "Lähipäivien hinnat",
   "near_dates_sub": "Sarake on lähtöpäivä, rivi paluupäivä. Napsauta hintaa, niin haetaan kaikki lennot noille päiville.",
   "load_more": "Lataa lisää lentoja",
