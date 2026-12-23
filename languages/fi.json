@@ -406,6 +406,12 @@
   "back_search": "Takaisin hakuun",
   "show_results": "Näytä tulokset",
 
+  "tray_keep": "Pidä käynnissä kellon vieressä",
+  "tray_keep_hint": "Sulkemispainike vain piilottaa ikkunan, ja haku jatkuu. Napsauta kellon vieressä olevaa kuvaketta, niin palaat siihen, mihin jäit. Lopeta kokonaan napsauttamalla sitä hiiren oikealla painikkeella.",
+  "tray_still": "Aviora on yhä käynnissä",
+  "tray_still_text": "Palaa napsauttamalla tätä kuvaketta. Lopeta hiiren oikealla painikkeella.",
+  "tray_exit": "Lopeta Aviora",
+  "news": "Uutta",
   "tray_open": "Avaa Aviora",
   "tray_quit": "Lopeta seuranta",
   "tray_tip": "Aviora seuraa suosikkilentojasi",
