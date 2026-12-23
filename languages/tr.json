@@ -494,7 +494,7 @@
   "ac_man": "Erkek",
   "ac_else": "Diğer",
   "ac_unset": "Belirtilmedi",
-  "ac_origin": "Köken ülke",
+  "town_none": "Bu yer bulunamadı. Yakındaki daha büyük bir şehri seç.",
   "ac_post": "Posta kodu",
   "ac_country": "Ülke",
   "ac_blank": "İstediğin alanı boş bırakabilirsin.",
