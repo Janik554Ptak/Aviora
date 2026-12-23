@@ -388,6 +388,17 @@
   "e_kiwi_refused": "A Kiwi elutasította a kérést.",
   "e_unexpected": "Váratlan hiba: {0}",
 
+  "upd_title": "Új verzió: {0}",
+  "upd_text": "A te verziód: {0}. A kereséseid, kedvenceid és beállításaid megmaradnak. Az alkalmazás bezárul, majd magától újra megnyílik.",
+  "upd_now": "Frissítés",
+  "upd_later": "Később",
+  "upd_check": "Frissítések keresése",
+  "upd_latest": "A legújabb verziód van.",
+  "upd_loading": "Letöltés… {0}%",
+  "upd_installing": "Telepítés, az alkalmazás hamarosan újra megnyílik.",
+  "e_update_check": "Nem sikerült új verziót keresni. Ellenőrizd az internetet, és próbáld újra.",
+  "e_update": "A frissítés nem sikerült. Próbáld újra.",
+
   "tray_open": "Aviora megnyitása",
   "tray_quit": "Figyelés leállítása",
   "tray_tip": "Az Aviora figyeli a kedvenc járataidat",
