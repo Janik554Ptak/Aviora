@@ -183,6 +183,8 @@ class Frame:
 
     def quit(self):
         """Naozaj ukončí appku."""
+        if self._leaving:
+            return
         self._leaving = True
         self.on_quit()
         self._window.destroy()
