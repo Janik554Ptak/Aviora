@@ -1,5 +1,24 @@
 [
   {
+    "version": "2.1.1",
+    "en": {
+      "changed": [
+        "Searches, favourites and watched routes belong to your account. Whoever signs in on the computer sees only their own, and a new account starts empty. What you made without an account stays under Continue without an account."
+      ],
+      "fixed": [
+        "When your account is deleted or signed out everywhere, Aviora goes back to the sign-in page within about a minute. Before, it could take an hour."
+      ]
+    },
+    "sk": {
+      "changed": [
+        "Hľadania, obľúbené a strážené trasy patria k tvojmu účtu. Kto sa na počítači prihlási, vidí iba svoje a nový účet začína prázdny. Čo vzniklo bez účtu, nájdeš cez Pokračovať bez účtu."
+      ],
+      "fixed": [
+        "Keď sa tvoj účet zmaže alebo odhlási všade, Aviora sa asi do minúty vráti na prihlásenie. Doteraz to mohlo trvať hodinu."
+      ]
+    }
+  },
+  {
     "version": "2.1.0",
     "en": {
       "new": [
