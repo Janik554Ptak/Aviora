@@ -399,6 +399,13 @@
   "e_update_check": "Hindi masuri kung may bagong bersyon. Tingnan ang internet mo at subukan muli.",
   "e_update": "Hindi gumana ang update. Subukan muli.",
 
+  "near": "Mga paliparang malapit sa iyo",
+  "near_hint": "Iminumungkahi ang mga ito ng Aviora ayon sa tinatayang lugar ng koneksyon mo sa internet. Hindi inaalam ang eksaktong lokasyon mo. Tinatantiya ng serbisyong GeoJS ang lugar at sine-save lang ito sa computer na ito.",
+  "near_note": "Tinatayang mula sa iyo ang mga distansya.",
+
+  "back_search": "Bumalik sa paghahanap",
+  "show_results": "Tingnan ang resulta",
+
   "tray_open": "Buksan ang Aviora",
   "tray_quit": "Itigil ang pagbabantay",
   "tray_tip": "Binabantayan ng Aviora ang mga paborito mong flight",
