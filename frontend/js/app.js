@@ -72,7 +72,7 @@ function renderHero() {
   [$('hero-title').textContent, $('hero-sub').textContent] = list[heroIndex % list.length];  // jazyky nemajú rovnako veľa viet
 }
 
-translatePage(); setupWindow(); setupForm(); setupResults(); setupFavorites(); renderSettings();
+translatePage(); setupWindow(); setupForm(); setupResults(); setupFavorites(); setupUpdates(); renderSettings();
 $('logo').addEventListener('click', () => { location.hash = ''; });
 document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => { location.hash = state.id == null && behind ? behind.hash : ''; }));
 $('open-settings').addEventListener('click', () => $('settings').showModal());
