@@ -65,7 +65,9 @@
     points.forEach((p, i) => { if (shown(p) != null && (best < 0 || shown(p) < shown(points[best]))) best = i; });
     const bx = x(best), by = y(shown(points[best]));
     if (points[best].sky == null) svg.append(svgEl('circle', { cx: bx, cy: by, r: 5, fill: 'var(--series-1)', stroke: 'var(--surface)', 'stroke-width': 2 }));
-    svg.append(svgEl('text', { class: 'strong', x: Math.min(Math.max(bx, L + 24), W - R - 24), y: by + 18 > H - B - 2 ? by - 10 : by + 18, 'text-anchor': 'middle' }, euro(shown(points[best]))));
+    const low = by + 18 > H - B - 2, right = bx < W - R - 70;  // pri spodnom okraji ide popis vedľa bodu
+    svg.append(svgEl('text', low ? { class: 'strong', x: bx + (right ? 10 : -10), y: by + 4, 'text-anchor': right ? 'start' : 'end' }
+      : { class: 'strong', x: Math.min(Math.max(bx, L + 24), W - R - 24), y: by + 18, 'text-anchor': 'middle' }, euro(shown(points[best]))));
 
     const hair = svgEl('line', { y1: T - 8, y2: H - B, stroke: 'var(--ink-2)', visibility: 'hidden' });
     svg.append(hair);

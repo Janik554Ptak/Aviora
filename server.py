@@ -85,7 +85,11 @@ def day_pairs(first, last, nights):
 
 @app.get("/api/searches")
 def searches():
-    return jsonify(db.list_searches())
+    best = {}
+    for r in db.lowest_by_airports():
+        if places.same_city(r["out_to"], r["in_from"]):
+            best[r["search_id"]] = min(r["price"], best.get(r["search_id"], r["price"]))
+    return jsonify([dict(s, best=best.get(s["id"])) for s in db.list_searches()])
 
 
 @app.post("/api/searches")

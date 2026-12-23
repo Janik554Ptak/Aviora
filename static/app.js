@@ -330,7 +330,7 @@ function flightRow(f) {
     el('td', {}, dayText(f.dep), el('small', {}, f.out_dep ? `${clock(f.out_dep)} ${f.out_from || ''}${f.out_to ? ' → ' + f.out_to : ''}` : '')),
     el('td', {}, dayText(f.ret), el('small', {}, f.in_dep ? `${clock(f.in_dep)} ${f.in_from || ''}${f.in_to ? ' → ' + f.in_to : ''}` : '')),
     el('td', { class: 'wrap' }, f.airlines || '–'), leg(f.out_min, f.out_stops, f.out_via), leg(f.in_min, f.in_stops, f.in_via), el('td', {}, hours(total(f))),
-    el('td', { class: 'go' }, el('button', { type: 'button', disabled: working, onclick: e => { e.stopPropagation(); verify(f.dep); } }, f.source === 'skyscanner' ? 'Overiť znova' : 'Overiť')));
+    el('td', { class: 'go' }, el('button', { type: 'button', disabled: working, title: 'Otvorí Skyscanner a uloží jeho cenu pre tento termín', onclick: e => { e.stopPropagation(); verify(f.dep); } }, f.source === 'skyscanner' ? 'Znova' : 'Overiť')));
 }
 
 function detailRow(f) {

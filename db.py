@@ -97,10 +97,14 @@ def list_searches():
     with connect() as con:
         rows = con.execute("""
             SELECT s.*, (SELECT COUNT(*) FROM days d WHERE d.search_id = s.id) AS total,
-                   (SELECT COUNT(*) FROM days d WHERE d.search_id = s.id AND d.status != 'pending') AS done,
-                   (SELECT MIN(price) FROM flights f WHERE f.search_id = s.id) AS best
+                   (SELECT COUNT(*) FROM days d WHERE d.search_id = s.id AND d.status != 'pending') AS done
             FROM searches s ORDER BY s.id DESC""").fetchall()
     return [_search_row(r) for r in rows]
+
+
+def lowest_by_airports():
+    with connect() as con:
+        return con.execute("SELECT search_id, out_to, in_from, MIN(price) AS price FROM flights GROUP BY search_id, out_to, in_from").fetchall()
 
 
 def get_search(search_id):
