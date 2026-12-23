@@ -39,16 +39,17 @@ function setupPlace(key) {
     list.hidden = !typed.trim();
     input.setAttribute('aria-expanded', String(!list.hidden));
   };
-  commits[key] = async () => {
-    // Kto napíše miesto a neklikne naň, dostane prvú možnosť. Pri slabej zhode radšej nič.
+  commits[key] = async sure => {
+    // Kto napíše miesto a neklikne naň, dostane prvú možnosť. Pri slabej zhode iba po stlačení Enter.
     await pending;
-    if (!form[key] && items.length && !items[0].weak) pick(items[0]);
+    if (!form[key] && items.length && (sure || !items[0].weak)) pick(items[Math.max(active, 0)]);
   };
-  input.addEventListener('input', e => { form[key] = null; if (key === 'origin') originChanged(); pending = load(!/^delete/.test(e.inputType || '')); });
+  input.addEventListener('input', e => { form[key] = null; items = []; active = -1;  // starý zoznam už neplatí
+     if (key === 'origin') originChanged(); pending = load(!/^delete/.test(e.inputType || '')); });
   input.addEventListener('focus', () => { closePops(); input.select(); });
   input.addEventListener('blur', () => { commits[key](); close(); });
   input.addEventListener('keydown', e => {
-    if (e.key === 'Enter' && !form[key]) { e.preventDefault(); active >= 0 && items[active] ? pick(items[active]) : commits[key](); return; }
+    if (e.key === 'Enter' && !form[key]) { e.preventDefault(); commits[key](true); return; }
     if (list.hidden || !items.length) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       active = (active + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;

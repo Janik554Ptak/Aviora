@@ -163,7 +163,7 @@ def _build():
         entries.append(Entry({"type": "airport", "kiwi": code, "sky": code.lower(), "label": "%s%s (%s)" % (city, nick, code), "label_en": "%s%s (%s)" % (english, nick, code),
                               "detail": "%s, %s" % (airport_sk or airport_en, COUNTRIES.get(country, country)),
                               "detail_en": "%s, %s" % (airport_en, COUNTRIES_EN.get(country, country))},
-                             _names(city + nick, english + nick, sk, en), _names(*other, *alias(code)), _names(airport_sk, airport_en, nick), math.log10(pax), country, frozenset([code])))
+                             _names(city + nick, english + nick, sk, en), _names(*other, *alias(code), city + " " + code, english + " " + code), _names(airport_sk, airport_en, nick), math.log10(pax), country, frozenset([code])))
     return entries, metro_of, {code: (r[6], r[7], r[8]) for code, r in rows.items()}
 
 
@@ -243,7 +243,7 @@ def find(query, origin=False, limit=8):
     return out[:limit]
 
 
-def nearby(place, limit=4, km=280):
+def nearby(place, limit=5, km=280):
     """Väčšie letiská v okolí letiska alebo mesta, od najbližšieho."""
     entry = BY_KEY[(place["type"], place["kiwi"])]
     if place["type"] not in ("airport", "city"):
