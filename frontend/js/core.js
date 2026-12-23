@@ -50,25 +50,22 @@ function icon(name) {
   use.setAttribute('href', '#i-' + name); svg.append(use); svg.setAttribute('aria-hidden', 'true');
   return svg;
 }
-const euro = v => SETTINGS.lang === 'en' ? '€' + Math.round(v).toLocaleString('en-GB') : Math.round(v).toLocaleString('sk-SK') + ' €';
 const pad = n => String(n).padStart(2, '0');
 const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const parseDay = s => new Date(s.slice(0, 10) + 'T12:00');
 const addDays = (s, n) => { const d = parseDay(s); d.setDate(d.getDate() + n); return iso(d); };
 const daysBetween = (a, b) => Math.round((parseDay(b) - parseDay(a)) / 864e5);
 const dateText = (s, opts) => parseDay(s).toLocaleDateString(LOCALE(), opts);
-const monthStyle = () => SETTINGS.lang === 'en' ? 'short' : 'numeric';
+const monthStyle = () => /^(sk|cs|sl|hr|ca|ko|lv|uk)/.test(LOCALE()) ? 'numeric' : 'short';
 const dayText = s => dateText(s, { weekday: 'short', day: 'numeric', month: monthStyle() });
 const dayShort = s => dateText(s, { day: 'numeric', month: monthStyle() });
 const dayFull = s => dateText(s, { day: 'numeric', month: monthStyle(), year: 'numeric' });
 const monthName = s => { const m = dateText(s, { month: 'long' }); return m[0].toUpperCase() + m.slice(1); };
-const clock = s => s ? (SETTINGS.lang === 'en' ? s.slice(11, 16) : s.slice(11, 16).replace(/^0/, '')) : '';
+const clock = s => s ? (monthStyle() === 'short' ? s.slice(11, 16) : s.slice(11, 16).replace(/^0/, '')) : '';
 const hours = m => m == null ? '–' : `${Math.floor(m / 60)} h${m % 60 ? ' ' + m % 60 + ' min' : ''}`;
 const stopsText = n => n == null ? '–' : n === 0 ? t('direct') : t('n_stops', n);
-const placeName = p => (SETTINGS.lang === 'en' && p.label_en) || p.label;
-const placeDetail = p => (SETTINGS.lang === 'en' && p.detail_en) || p.detail;
-const searchName = p => `${placeName(p.origin)} – ${placeName(p.dest)}`;
-const placeCode = p => p.type === 'airport' ? p.kiwi : placeName(p);
+const searchName = p => `${p.origin.label} – ${p.dest.label}`;
+const placeCode = p => p.type === 'airport' ? p.kiwi : p.label;
 const weekday = i => new Date(2024, 0, i + 1).toLocaleDateString(LOCALE(), { weekday: 'short' }).slice(0, 3).trim();  // 0 = pondelok
 const daysList = days => days.map(weekday).join(', ');
 const persons = p => p.adults + p.children + p.infants;
@@ -80,9 +77,8 @@ function duration(seconds) {
 function ago(at) {
   const min = Math.max(0, Math.round((Date.now() - new Date(at)) / 60000));
   if (min < 1) return t('now');
-  if (min < 60) return t('min_ago', min);
-  if (min < 48 * 60) return t('h_ago', Math.round(min / 60));
-  return t('days_ago', Math.round(min / 1440));
+  const before = (n, unit, style) => new Intl.RelativeTimeFormat(LOCALE(), { style }).format(-n, unit);
+  return min < 60 ? before(min, 'minute', 'short') : min < 48 * 60 ? before(Math.round(min / 60), 'hour', 'short') : before(Math.round(min / 1440), 'day', 'long');
 }
 
 /* Logá aeroliniek sú z verejného servera Kiwi. Ktorú nepoznáme, dostane iniciálky. */
