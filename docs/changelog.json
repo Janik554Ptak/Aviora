@@ -1,5 +1,34 @@
 [
   {
+    "version": "1.9.0",
+    "en": {
+      "new": [
+        "Price including travel to the airport: tick it in the search or in the results and choose your town. Aviora adds a bus or train there and back from FlixBus and RegioJet, so Vienna and Budapest are compared by what you really pay.",
+        "Flight details show the connections that fit your flight, with links, and the distance and fuel by car.",
+        "When a watched route drops to your price, Aviora also checks it on Skyscanner. If the window is hidden, it waits until you open it."
+      ],
+      "changed": [
+        "Stopping a watched route asks for confirmation first."
+      ],
+      "fixed": [
+        "Search cards show all departure places, not only the first one."
+      ]
+    },
+    "sk": {
+      "new": [
+        "Cena aj s cestou na letisko: zaškrtni ju pri hľadaní alebo pri výsledkoch a vyber svoje mesto. Aviora priráta autobus alebo vlak tam aj späť z FlixBusu a RegioJetu, takže Viedeň a Budapešť porovnáš podľa toho, čo naozaj zaplatíš.",
+        "V podrobnostiach letu sú spoje, ktorými ho stihneš, aj s odkazmi, a vzdialenosť a palivo autom.",
+        "Keď strážená trasa klesne na tvoju cenu, Aviora ju overí aj na Skyscanneri. Ak je okno skryté, počká, kým ho otvoríš."
+      ],
+      "changed": [
+        "Pred zrušením stráženej trasy sa Aviora najprv opýta."
+      ],
+      "fixed": [
+        "Karty hľadaní ukazujú všetky miesta odletu, nielen prvé."
+      ]
+    }
+  },
+  {
     "version": "1.8.0",
     "en": {
       "new": [
