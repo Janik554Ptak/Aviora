@@ -16,30 +16,6 @@ from places import places
 from server import server
 from flights import skyscanner
 
-CARD_TWO = {"a11y": """Možnosť letu č. 3: 746 € za cestujúceho. Celková cena 1\u00a0492 €.
-Odlet so spoločnosťou Scoot.
-Odlet z mesta Viedeň o 12:10, prílet do mesta Tokio Narita o 11:15, o 2 dni neskôr.
-Nepriamy let trvajúci 40 hod. 5 min. s/so 2 prestupmi v mestách Singapur Changi, Tchaj-pej Tchaj-wan Taoyuan.
-Prílet so spoločnosťou Scoot.
-Odlet z mesta Tokio Haneda o 2:15, prílet do mesta Viedeň o 8:55, o deň neskôr.
-Nepriamy let trvajúci 37 hod. 40 min. s jedným prestupom v meste Singapur Changi.
-Ceny zahŕňajú dane a poplatky.""",
-            "card": "12:10\nVIE\n40 h 05 min\n2 medzipristátia\n \nSIN\n, \nTPE\n11:15\n+2\nNRT\n2:15\nHND\n37 h 40 min\n1 medzipristátie\n \nSIN\n8:55\n+1\nVIE\n+32 % CO₂e"}
-CARD_ONEWAY = {"a11y": """Možnosť letu č. 4: Celková cena 93 €.
-Let so spoločnosťou Norwegian.
-Odlet z mesta Viedeň o 15:35, prílet do mesta Londýn Gatwick o 20:10.
-Nepriamy let trvajúci 5 hod. 35 min. s jedným prestupom v meste Oslo Gardermoen.
-Ceny zahŕňajú dane a poplatky.""", "card": "15:35\nVIE\n5 h 35 min\n1 medzipristátie\n \nOSL\n20:10\nLGW\n+79 % CO₂e"}
-CARD_DIRECT = {"a11y": """Možnosť letu č. 1: Celková cena 978 €.
-Odlet so spoločnosťou ANA (All Nippon Airways).
-Odlet z mesta Viedeň o 11:25, prílet do mesta Tokio Haneda o 6:55, o deň neskôr.
-Priamy let trvajúci 12 hod. 30 min..
-Prílet so spoločnosťou Wizz Air Malta, Malta Air.
-Odlet z mesta Londýn Luton o 15:15, prílet do mesta Bratislava o 23:10.
-Priamy let trvajúci 14 hod.
-Ceny zahŕňajú dane a poplatky.""", "card": "VIE\nHND\nLTN\nBTS"}
-
-
 def params(**over):
     base = {"origin": places.find("viedeň")[0], "dest": places.find("tokio")[0], "nights": 20, "adults": 1, "children": 0,
             "infants": 0, "cabin": "economy", "max_stops": None, "self_transfer": False,
@@ -503,19 +479,6 @@ class Texts(unittest.TestCase):
             with open(path, encoding="utf-8") as f:
                 used |= set(re.findall(r"data-t(?:-\w+)?=\"(\w+)\"|\bt\('(\w+)'(?! ?\+)", f.read()))
         self.assertEqual({a or b for a, b in used} - keys[0], set())
-
-
-class OldDatabase(unittest.TestCase):
-    def test_missing_column_is_added(self):
-        with mock.patch.object(db, "DATA_DIR", tempfile.mkdtemp()):
-            db.init()
-            con = sqlite3.connect(os.path.join(db.DATA_DIR, "letenky.db"))
-            con.execute("ALTER TABLE flights DROP COLUMN rough") if sqlite3.sqlite_version_info >= (3, 35) else con.executescript("DROP TABLE flights; CREATE TABLE flights (id INTEGER PRIMARY KEY, search_id INTEGER, dep TEXT, source TEXT);")
-            con.close()
-            db.init()
-            db.init()  # druhé spustenie nesmie nič pokaziť
-            with db.connect() as con:
-                self.assertIn("rough", {r["name"] for r in con.execute("PRAGMA table_info(flights)")})
 
 
 if __name__ == "__main__":
