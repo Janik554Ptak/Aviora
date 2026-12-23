@@ -8,8 +8,11 @@ main:has(#home-view:not([hidden])), main:has(#result-view:not([hidden])) { max-w
 .section-head { display: flex; justify-content: space-between; align-items: center; gap: 12px 20px; flex-wrap: wrap; }
 #search-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
-.saved { display: grid; gap: 3px; text-align: left; align-content: start; }
-.saved strong { font-size: 17px; font-weight: 600; }
-.saved > span:not(.bar) { color: var(--ink-2); font-size: 14px; }
+.saved { position: relative; padding: 0; }
+.saved-open { display: grid; gap: 3px; width: 100%; height: 100%; align-content: start; text-align: left; border-color: transparent; background: none; border-radius: 11px; padding: 16px 18px; }
+.saved-delete { position: absolute; top: 12px; right: 12px; border: 0; background: none; color: var(--ink-2); }
+.saved-delete:hover { color: var(--bad); background: var(--bad-wash); }
+.saved strong { font-size: 17px; font-weight: 600; padding-right: 34px; }
+.saved-open > span:not(.fly) { color: var(--ink-2); font-size: 14px; }
 .saved em { font-style: normal; margin-top: 6px; }
 .saved em b { font-size: 20px; font-weight: 600; }
