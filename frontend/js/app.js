@@ -42,7 +42,7 @@ function renderHome() {
       s.status === 'running' ? el('span', { class: 'fly slim' }, flyScene('', '', s.done / s.total)) : null,
       el('em', {}, !isBusy(s) && s.best != null ? [`${t('from_price')} `, el('b', {}, money(s.best))] : stateText(s)),
       !isBusy(s) && s.loaded_at ? el('small', {}, t('last_check', ago(s.loaded_at))) : null),
-      el('button', { type: 'button', class: 'round saved-delete', 'aria-label': `${t('delete')}: ${searchName(p)}`, title: t('delete'), onclick: () => askDelete(s) }, icon('bin')));
+      el('button', { type: 'button', class: 'round saved-delete', 'aria-label': `${t('delete')}: ${searchName(p)}`, title: t('delete'), onclick: () => deleteSearch(s) }, icon('bin')));
   }) : [el('p', { class: 'hint' }, t('no_searches'))]));
 }
 
@@ -82,7 +82,7 @@ function route() {
   if (page !== 'home') allSearches = false;
   if (page === 'favorites') behind = { hash: shown, scroll: scrollY };
   shown = location.hash;
-  Object.assign(state, { id, data: null, view: 'simple', order: 'cheapest', all: false, scope: 'dates', rows: ROWS, sort: 'price', dir: 1, open: null, compare: [], signature: '' });
+  Object.assign(state, { id, data: null, view: 'simple', order: 'cheapest', all: false, scope: 'dates', rows: ROWS, sort: 'price', dir: 1, open: null, compare: [], homeOpen: false, signature: '' });
   filter = noFilters();
   if (back) { Object.assign(state, back.state, { signature: '' }); filter = back.filter; fillForm(state.data.params); }  // výsledky ostanú tak, ako boli
   document.body.dataset.page = page;
