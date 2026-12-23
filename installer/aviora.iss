@@ -54,6 +54,7 @@ Name: "{autodesktop}\Aviora"; Filename: "{app}\Aviora.exe"; Comment: "{cm:About}
 
 [Run]
 Filename: "{app}\Aviora.exe"; Description: "{cm:Start}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Aviora.exe"; Flags: nowait; Check: Updating
 
 [UninstallRun]
 Filename: "{app}\Aviora.exe"; Parameters: "--quit"; RunOnceId: "Zavriet"
@@ -62,6 +63,12 @@ Filename: "{app}\Aviora.exe"; Parameters: "--quit"; RunOnceId: "Zavriet"
 Type: filesandordirs; Name: "{app}"
 
 [Code]
+function Updating: Boolean;
+begin
+  // Aktualizácia spustená z appky ju po výmene znova otvorí.
+  Result := ExpandConstant('{param:update|0}') = '1';
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var Code: Integer;
 begin
