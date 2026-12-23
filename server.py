@@ -15,7 +15,7 @@ from flask import Flask, abort, jsonify, make_response, redirect, request
 from werkzeug.exceptions import HTTPException
 
 from database import db
-import dayprices
+from flights import dayprices
 from flights import kiwi
 from places import places
 from flights import skyscanner
