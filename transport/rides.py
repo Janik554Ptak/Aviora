@@ -23,6 +23,8 @@ STOPS_FRESH = timedelta(days=30)
 RETRY = 60          # po výpadku internetu sa skúsi znova po toľkých sekundách
 ASKED = 15          # keď sa stránka toľko sekúnd neopýta, ďalšie spoje sa nehľadajú
 NEAR_HOME = 15      # zastávka najviac toľko km od mesta
+NOT_TOWNS = {"PPLX", "PPLH", "PPLQ", "PPLW"}  # časti miest a zaniknuté obce
+SAME_TOWN = 5       # mestá s rôznymi názvami, ktoré sú k sebe bližšie, sú jedno mesto (Viedeň a Vienna)
 NEAR_AIRPORT = 6    # zastávka priamo na letisku
 CITY = 90           # mesto, ku ktorému letisko patrí (Beauvais a Paríž)
 NO_RIDE = 20        # letisko tak blízko, že sa cesta neráta
@@ -134,8 +136,17 @@ def road(home, air):
 
 
 # ---------- mestá do našepkávača ----------
-def towns(text):
-    """Mestá, z ktorých niektorá služba jazdí. To isté mesto z dvoch služieb je v zozname raz."""
+def _all_towns(text, lang):
+    """Mestá a obce z celého sveta z Open-Meteo (údaje GeoNames), väčšie prvé. Pozná aj tie, kam nič nejazdí."""
+    if len(text) < 3:  # na dve písmená vracia iba miesta, ktoré sa tak naozaj volajú
+        return []
+    found = _ask("https://geocoding-api.open-meteo.com/v1/search?" + _query(name=text, count=20, language=lang, format="json")).get("results") or []
+    towns = [r for r in found if str(r.get("feature_code")).startswith("PPL") and r["feature_code"] not in NOT_TOWNS and r.get("country_code")]
+    return [{"name": r["name"], "country": r["country_code"].upper(), "region": r.get("admin1") or "", "at": [r["latitude"], r["longitude"]]} for r in sorted(towns, key=lambda r: -(r.get("population") or 0))]
+
+
+def towns(text, lang="en"):
+    """Najprv mestá, z ktorých niektorá služba jazdí, potom ostatné. To isté mesto z dvoch služieb je v zozname raz."""
     text = " ".join(text.split())[:60]
     if len(text) < 2:
         return []
@@ -143,20 +154,26 @@ def towns(text):
     def regio():
         q = places.plain(text)
         return [dict(s, name=s["town"]) for s in _remember("regiojet", _regio_stations) if places.plain(s["town"]).startswith(q)]
-    with ThreadPoolExecutor(2) as pool:
-        asked = [pool.submit(lambda: [t for t in _flix_towns(text) if "airport" not in t["name"].lower()]), pool.submit(regio)]
+    with ThreadPoolExecutor(3) as pool:
+        asked = [pool.submit(lambda: [t for t in _flix_towns(text) if "airport" not in t["name"].lower()]), pool.submit(regio), pool.submit(_all_towns, text, lang)]
     out, silent = [], 0
     for found in asked:
         try:
             for t in found.result():
-                if len(out) < 8 and not any(places.distance(t["at"], o["at"]) <= NEAR_HOME for o in out):
-                    out.append(t)
+                everywhere = found is asked[2]
+                same = [o for o in out if places.distance(t["at"], o["at"]) <= (NEAR_HOME if not everywhere or places.plain(t["name"]) == places.plain(o["name"]) else SAME_TOWN)]
+                if not same:
+                    out.append(dict(t, fits=not out or everywhere or places.plain(t["name"]).startswith(places.plain(text))))  # prvé z FlixBusu sedí vždy, pozná mestá aj pod inými názvami (Wien)
+                elif everywhere:
+                    same[0]["fits"] = True  # to isté mesto pod iným názvom: Praha a Prague
         except (OSError, ValueError, KeyError, TypeError) as e:
             silent += 1
             logging.warning("Mestá sa nenašli: %s", e)
     if silent == len(asked):
         raise OSError("žiadna služba neodpovedala")
-    return [{"label": t["name"], "country": t.get("country", ""), "lat": round(t["at"][0], 2), "lon": round(t["at"][1], 2)} for t in out]
+    out = sorted(out, key=lambda t: not t["fits"])[:8]  # čo iba znie podobne, je posledné
+    names = [(t["name"], t.get("country")) for t in out]
+    return [{"label": t["name"], "country": t.get("country", ""), "region": t.get("region", "") if names.count((t["name"], t.get("country"))) > 1 else "", "lat": round(t["at"][0], 2), "lon": round(t["at"][1], 2)} for t in out]
 
 
 # ---------- výber spoja ----------
