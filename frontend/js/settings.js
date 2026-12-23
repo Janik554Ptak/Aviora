@@ -12,7 +12,8 @@ function renderSettings() {
   $('s-rate').hidden = SETTINGS.currency === 'EUR';
   $('s-rate').textContent = SETTINGS.currency === 'EUR' ? '' : `1 € = ${rate().toLocaleString(LOCALE(), { maximumSignificantDigits: 5 })} ${SETTINGS.currency}. ${t('rate_note', dayFull(SETTINGS.rates.day))}`;
   choices($('s-sound'), [...Object.keys(SOUNDS), 'none'].map(k => [k, t('snd_' + k)]), SETTINGS.sound, v => { change({ sound: v }); playSound(v); });
-  $('set-background').hidden = $('set-forget').hidden = !SETTINGS.desktop;
+  $('set-tray').hidden = $('set-background').hidden = $('set-forget').hidden = !SETTINGS.desktop;
+  choices($('s-tray'), ['on', 'off'].map(k => [k, t('bg_' + k)]), SETTINGS.tray, v => change({ tray: v }));
   choices($('s-background'), ['off', 'on'].map(k => [k, t('bg_' + k)]), SETTINGS.background, v => change({ background: v }));
   choices($('s-near'), ['on', 'off'].map(k => [k, t('bg_' + k)]), SETTINGS.near, v => change({ near: v }));
   $('version').textContent = t('version', SETTINGS.version);
