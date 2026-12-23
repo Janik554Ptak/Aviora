@@ -267,13 +267,16 @@
   "no_times": "Für diese Flüge ist die Reisezeit nicht bekannt.",
 
   "k_low": "Niedrigster Preis",
-  "k_avg": "Durchschnitt bei Kiwi",
   "k_checked": "Geprüfte Termine",
   "k_diff": "Skyscanner ist im Schnitt {0} % günstiger als Kiwi",
   "k_diff_up": "Skyscanner ist im Schnitt {0} % teurer als Kiwi",
   "k_nodiff": "Prüfe ein paar Termine, um den Unterschied zu sehen",
-  "k_avg_sub": "aus den niedrigsten Preisen jedes Abflugtags",
 
+  "g_scatter": "Preis und Reisezeit",
+  "g_scatter_sub": "Die kräftigen Punkte übertrifft kein anderer Flug bei Preis und Zeit zugleich. Klicke auf einen Punkt, um den Flug zu öffnen.",
+  "g_grid": "Preis nach Abflug und Anzahl der Nächte",
+  "k_usual": "Üblicher Preis",
+  "k_usual_sub": "die Hälfte der Abflugtage liegt in dieser Spanne",
   "g_line": "Niedrigster Preis nach Abflugtag",
   "g_line_aria": "Niedrigster Preis nach Abflugtag. Mit den Pfeiltasten wechselst du die Tage, Enter öffnet den Termin.",
   "g_cal": "Preiskalender",
