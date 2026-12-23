@@ -41,6 +41,8 @@
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.500v13l10.500-6.500z"/></symbol>
   <symbol id="i-compare" viewBox="0 0 24 24"><rect x="4" y="5" width="6.500" height="14" rx="1.500"/><rect x="13.500" y="5" width="6.500" height="14" rx="1.500"/></symbol>
   <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8.500" r="4"/><path d="M4.500 20c.8-4 3.800-6 7.500-6s6.700 2 7.500 6"/></symbol>
+  <symbol id="i-page" viewBox="0 0 24 24"><path d="M6.500 3.500h7.500l4 4v13H6.500zM14 3.500V8h4M9.500 12.500h5.500M9.500 16h5.500"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M14 4.500H6v15h8M10.500 12H20m-3.500-3.500L20 12l-3.500 3.500"/></symbol>
   <symbol id="i-pen" viewBox="0 0 24 24"><path d="m4 20 1-4.5L16 4.5l3.5 3.5L8.500 19z"/></symbol>
 </svg>
 
@@ -49,11 +51,16 @@
     <button type="button" class="logo" id="logo" data-t-label="home">
       <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 24 17.500 4l3.500 12.500z" fill="#38BDF8"/><path d="m21 16.500 8 7.500-14-2.500z" fill="#2563EB"/></svg>Aviora</button>
     <div class="top-tools">
-      <div class="queue"><button type="button" class="icon-btn" id="open-queue" aria-expanded="false"><svg><use href="#i-list"/></svg><span data-t="my_searches"></span><b class="count" id="queue-count" hidden></b></button>
+      <div class="menu"><button type="button" class="icon-btn" id="open-menu" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-pop"><svg><use href="#i-person"/></svg><span id="account-name"></span><b class="count queue-count" hidden></b><svg class="menu-down"><use href="#i-down"/></svg></button>
+        <div class="pop" id="menu-pop" role="menu" aria-labelledby="account-name" hidden>
+          <button type="button" role="menuitem" id="open-account"><svg><use href="#i-person"/></svg><span id="menu-account"></span></button>
+          <button type="button" role="menuitem" id="open-queue"><svg><use href="#i-list"/></svg><span data-t="my_searches"></span><b class="count queue-count" hidden></b></button>
+          <button type="button" role="menuitem" id="open-favorites"><svg><use href="#i-heart"/></svg><span data-t="favorites"></span><b class="count" id="fav-count" hidden></b></button>
+          <button type="button" role="menuitem" id="open-settings"><svg><use href="#i-gear"/></svg><span data-t="settings"></span></button>
+          <button type="button" role="menuitem" data-terms><svg><use href="#i-page"/></svg><span data-t="terms"></span></button>
+          <button type="button" role="menuitem" id="menu-logout" hidden><svg><use href="#i-out"/></svg><span data-t="ac_logout"></span></button>
+        </div>
         <div class="pop" id="queue-pop" hidden><div id="queue-list"></div></div></div>
-      <button type="button" class="icon-btn" id="open-favorites"><svg><use href="#i-heart"/></svg><span data-t="favorites"></span><b class="count" id="fav-count" hidden></b></button>
-      <button type="button" class="icon-btn" id="open-account"><svg><use href="#i-person"/></svg><span id="account-name"></span></button>
-      <button type="button" class="icon-btn" id="open-settings"><svg><use href="#i-gear"/></svg><span data-t="settings"></span></button>
       <div class="win-tools" id="win-tools"><button type="button" data-win="minimize" data-t-label="w_min"><svg><use href="#i-min"/></svg></button><button type="button" data-win="maximize" data-t-label="w_max"><svg><use href="#i-max"/></svg></button><button type="button" data-win="leave" data-t-label="w_leave"><svg><use href="#i-shrink"/></svg></button><button type="button" data-win="close" data-t-label="close"><svg><use href="#i-close"/></svg></button></div>
     </div>
   </header>
@@ -110,7 +117,19 @@
 </div>
 
 <section id="gate" hidden>
-  <div class="gate-text"><h1 data-t="ac_welcome"></h1><p data-t="ac_why"></p></div>
+  <div class="gate-text"><h1 data-t="ac_welcome"></h1><p class="slogan" data-t="ac_slogan"></p>
+    <svg class="sky" viewBox="0 0 520 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs><linearGradient id="sky-fill" x1="0" y1="0" x2=".35" y2="1"><stop class="sky-1" offset="0"/><stop class="sky-2" offset=".55"/><stop class="sky-3" offset="1"/></linearGradient>
+        <radialGradient id="sky-glow"><stop class="glow-1" offset="0"/><stop class="glow-2" offset="1"/></radialGradient></defs>
+      <rect width="520" height="300" fill="url(#sky-fill)"/>
+      <circle cx="392" cy="196" r="130" fill="url(#sky-glow)"/><circle class="sun" cx="392" cy="196" r="34"/>
+      <g class="cloud slow"><path d="M60 92h86a17 17 0 0 0 1-34 27 27 0 0 0-51-8 21 21 0 0 0-33 13A15 15 0 0 0 60 92z"/></g>
+      <g class="cloud"><path d="M330 78h66a13 13 0 0 0 1-26 21 21 0 0 0-39-6 16 16 0 0 0-26 10A11 11 0 0 0 330 78z"/></g>
+      <path class="hill far" d="M0 246c70-42 128-36 190-10s112 18 170-14 112-26 160-4v82H0z"/><path class="hill" d="M0 272c86-30 150-20 230-2s186 6 290-22v52H0z"/>
+      <path class="way" d="M56 236C130 84 300 50 462 120"/><path class="trail" pathLength="100" d="M56 236C130 84 300 50 462 120"/>
+      <circle class="pin" cx="56" cy="236" r="6"/><circle class="pin" cx="462" cy="120" r="6"/>
+      <g class="flying"><use href="#i-plane" x="-19" y="-19" width="38" height="38"/></g>
+    </svg></div>
   <div class="card gate-card"><form id="gate-form" novalidate></form></div>
 </section>
 
@@ -214,10 +233,11 @@
   </div>
   <div class="settings-part" id="part-privacy" role="tabpanel">
   <div class="setting"><h4 data-t="near"></h4><div class="choices" id="s-near"></div><p class="hint" data-t="near_hint"></p></div>
+  <div class="setting"><h4 data-t="terms"></h4><p class="hint" data-t="ac_privacy"></p><div><button type="button" data-terms data-t="terms"></button></div></div>
   <div class="setting" id="set-forget"><h4>Skyscanner</h4><p class="hint" data-t="forget_hint"></p><div><button type="button" id="forget" data-t="forget_btn"></button></div></div>
   </div>
   <div class="settings-part" id="part-about" role="tabpanel">
-  <div class="setting"><div class="update-line"><p id="version"></p><button type="button" class="link" id="show-news" data-t="news"></button></div><div class="update-line" id="set-update"><button type="button" id="check-update" data-t="upd_check"></button><span class="hint" id="update-state" role="status"></span></div></div>
+  <div class="setting"><div class="update-line"><p id="version"></p><button type="button" class="link" id="show-news" data-t="news"></button><button type="button" class="link" data-terms data-t="terms"></button></div><div class="update-line" id="set-update"><button type="button" id="check-update" data-t="upd_check"></button><span class="hint" id="update-state" role="status"></span></div></div>
   </div>
 </dialog>
 <dialog id="watch" aria-labelledby="watch-title"><form method="dialog" id="watch-form" novalidate>
@@ -263,6 +283,10 @@
 <dialog id="news" aria-labelledby="news-title">
   <div class="dialog-head"><h3 id="news-title" data-t="news"></h3><button type="button" data-dismiss data-t="close"></button></div>
   <div class="news" id="news-list"></div>
+</dialog>
+<dialog id="terms" aria-labelledby="terms-title">
+  <div class="dialog-head"><h3 id="terms-title" data-t="terms"></h3><button type="button" data-dismiss data-t="close"></button></div>
+  <div class="terms" id="terms-text" tabindex="0"></div>
 </dialog>
 <div id="last" hidden><i id="last-bar"></i><div><strong id="last-name"></strong><span id="last-state" role="status"></span></div>
   <button type="button" class="primary" id="last-open"></button><button type="button" class="round" id="last-close" data-t-label="close"><svg><use href="#i-close"/></svg></button></div>
