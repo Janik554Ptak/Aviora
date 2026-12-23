@@ -549,6 +549,11 @@ class Texts(unittest.TestCase):
         keys = [set(re.findall(r"(?:^\s*|, )([a-z]\w*): (?=['`\[(]|\w+ => )", part, re.M)) for part in text[text.index("  sk: {"):].split("  en: {")]
         self.assertGreater(len(keys[0]), 250)
         self.assertEqual(keys[0] ^ keys[1], set())
+        used = set()
+        for name in ("index.html", "app.js", "core.js", "form.js", "results.js", "charts.js", "favorites.js"):
+            with open(os.path.join(server.app.static_folder, name), encoding="utf-8") as f:
+                used |= set(re.findall(r"data-t(?:-\w+)?=\"(\w+)\"|\bt\('(\w+)'(?! ?\+)", f.read()))
+        self.assertEqual({a or b for a, b in used} - keys[0], set())
 
 
 class OldDatabase(unittest.TestCase):
