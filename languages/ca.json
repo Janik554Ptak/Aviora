@@ -530,7 +530,7 @@
   "ac_logout_all": "Tanca la sessió a tot arreu",
   "ac_wipe": "Treu també les meves cerques i preferits d’aquest ordinador",
   "ac_delete": "Suprimeix el compte",
-  "ac_delete_text": "Se suprimiran el compte i tot el que hi ha desat. No es pot desfer. El que hi ha en aquest ordinador es queda.",
+  "ac_delete_text": "Se suprimiran el compte i tot el que hi ha desat. No es pot desfer.",
   "ac_deleted": "El compte s’ha suprimit.",
   "ac_page_ok": "Fet. Pots tancar aquesta pàgina i tornar a Aviora.",
   "ac_page_bad": "No ha funcionat. Torna a Aviora i prova-ho de nou.",
