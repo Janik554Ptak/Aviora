@@ -9,6 +9,8 @@ const total = f => f.out_min == null ? null : f.out_min + (f.in_min || 0);
 const maxStops = f => f.out_stops == null ? null : Math.max(f.out_stops, f.in_stops || 0);
 const longest = f => f.out_min == null ? null : Math.max(f.out_min, f.in_min || 0);
 const isPlaces = () => anywhere(state.data.params.dest), isOneway = () => state.data.params.oneway;
+const isExact = () => state.data.params.exact && !isPlaces();
+const withBags = () => state.data.params.bags.length > 0;  // Skyscanner ukazuje ceny bez batožiny, také lety sa overiť nedajú
 const placeOf = f => (state.data.places || {})[f.out_to] || { type: 'airport', kiwi: f.out_to, label: f.out_to, unknown: true };
 const stayOf = f => daysBetween(f.dep, f.ret);
 const names = f => (f.airlines || '').split(', ').filter(Boolean);
@@ -46,11 +48,21 @@ function pickPerDate(flights, order) {
     return timed.length ? timed : all.filter(f => total(f) != null);
   }), f => isPlaces() ? placeOf(f).kiwi : f.dep).values()];
   if (!pools.length) return [];
-  const every = pools.flat(), minPrice = Math.min(...every.map(f => f.price)), minTime = Math.min(...every.map(f => total(f) ?? Infinity));
-  const score = { cheapest: f => f.price, fastest: f => total(f), best: f => .6 * f.price / minPrice + .4 * total(f) / minTime }[order];
-  const compare = (a, b) => score(a) - score(b) || a.price - b.price || a.id - b.id;
+  const compare = compareBy(pools.flat(), order);
   return pools.map(p => p.reduce((a, b) => compare(a, b) <= 0 ? a : b)).sort(compare);
 }
+function compareBy(every, order) {
+  const minPrice = Math.min(...every.map(f => f.price)), minTime = Math.min(...every.map(f => total(f) ?? Infinity));
+  const score = { cheapest: f => f.price, fastest: f => total(f), best: f => .6 * f.price / minPrice + .4 * total(f) / minTime }[order];
+  return (a, b) => score(a) - score(b) || a.price - b.price || a.id - b.id;
+}
+/* Pri presných dátumoch všetky lety. Ten istý let z Kiwi aj Skyscannera je v zozname raz, s overenou cenou. */
+function everyFlight(flights, order) {
+  const key = f => FLIGHT_KEY.map(k => f[k]).join(), checked = new Set(flights.filter(f => f.source === 'skyscanner').map(key));
+  const list = flights.filter(f => (f.source === 'skyscanner' || !checked.has(key(f))) && (order === 'cheapest' || total(f) != null));
+  return list.sort(compareBy(list, order));
+}
+const pick = (flights, order) => !flights.length ? [] : isExact() ? everyFlight(flights, order) : pickPerDate(flights, order);
 
 async function refresh() {
   const id = state.id;
@@ -66,7 +78,7 @@ async function refresh() {
     const isNew = !state.data;
     state.data = data;
     if (isNew) fillForm(data.params);
-    const signature = JSON.stringify([data.status, data.done, data.verify, data.flights.map(f => f.id).join()]);
+    const signature = JSON.stringify([data.status, data.done, data.verify, data.more, data.flights.map(f => f.id).join()]);
     if (signature !== state.signature) { state.signature = signature; render(); }
     const busy = ['queued', 'running'].includes(data.status) || Object.values(data.verify).some(v => v.state === 'queued' || v.state === 'running');
     again = busy ? 1200 : 0;
@@ -85,7 +97,7 @@ const originText = p => [p.origin, ...p.nearby].map(o => o.label).join(', ');
 function render() {
   const d = state.data, p = d.params, busy = isBusy(d), missing = d.total - d.done + d.failed;
   $('r-title').textContent = `${originText(p)} – ${p.dest.label}`;
-  $('r-sub').textContent = [tripText(p), `${dayFull(p.date_from)} – ${dayFull(p.date_to)}`, p.days.length ? t('only_days', daysList(p.days)) : null, peopleText(p), t(p.cabin), t('kinds_' + p.kinds), p.max_stops ? t('max_stops', p.max_stops) : null].filter(Boolean).join(' · ');
+  $('r-sub').textContent = [tripText(p), periodText(p), p.days.length ? t('only_days', daysList(p.days)) : null, peopleText(p), t(p.cabin), t('kinds_' + p.kinds), p.max_stops ? t('max_stops', p.max_stops) : null, p.bags.length ? `${t('bags')}: ${lower(BAGS().filter(([k]) => p.bags.includes(k)).map(b => b[1]).join(', '))}` : null].filter(Boolean).join(' · ');
 
   const act = (path, text) => el('button', { type: 'button', onclick: async () => { await api(`/searches/${d.id}/${path}`, { method: 'POST' }).catch(e => toast(e.message)); await watchSearches(); refresh(); } }, text);
   $('r-actions').replaceChildren(...[
@@ -101,7 +113,7 @@ function render() {
     if (!$('r-fly').children.length) $('r-fly').replaceChildren(...flyScene(placeCode(p.origin), placeCode(p.dest), share));
     $('r-fly').querySelector('i').style.width = $('r-fly').querySelector('.plane').style.left = 100 * share + '%';
     $('r-progress').querySelector('p').textContent = d.status === 'queued' ? t('waiting_other') : isPlaces() ? t('progress_places', d.done, d.total, duration(d.left)) : d.rough_left ? t('progress_rough', duration(d.rough_left_s), duration(d.left))
-      : p.jobs > d.days.length ? t('progress_exact', d.done, d.total, duration(d.left)) : t('progress', d.done, d.total, duration(d.left));
+      : p.jobs > d.days.length && !p.exact ? t('progress_exact', d.done, d.total, duration(d.left)) : t('progress', d.done, d.total, duration(d.left));
   } else $('r-fly').replaceChildren();
   const notice = d.past ? t('past_trip') : d.status === 'error' ? `${errorText(d.error)} ${t('try_later')}` : !busy && d.failed ? t('failed_dates', d.failed) : '';
   $('r-notice').hidden = !notice;
@@ -126,6 +138,7 @@ function renderView() {
   $('filter-note').firstElementChild.textContent = t('filters_on', count);
   $('clear').hidden = !count;
   $('filter-toggle').lastElementChild.textContent = t('filters') + (count ? ` (${count})` : '');
+  $('load-more').hidden = !state.data.more || isBusy(state.data) || state.data.past || state.view === 'charts';
   ({ simple: renderSimple, advanced: renderTable, charts: renderCharts })[state.view]();
 }
 function setView(view) { state.view = view; state.open = null; renderView(); }
@@ -145,6 +158,11 @@ function setupResults() {
     if (by) { setView(list[(list.indexOf(state.view) + by + 3) % 3]); $('tab-' + state.view).focus(); }
   });
   $('more').addEventListener('click', () => { state.all = !state.all; renderSimple(); });
+  $('load-more').addEventListener('click', async () => {
+    $('load-more').disabled = true;
+    try { await api(`/searches/${state.id}/more`, { method: 'POST' }); state.all = true; state.rows += ROWS; await refresh(); } catch (e) { toast(e.message); }
+    $('load-more').disabled = false;
+  });
   $('more-rows').addEventListener('click', () => { state.rows += ROWS; renderTable(); });
   document.querySelectorAll('[data-clear]').forEach(b => b.addEventListener('click', clearFilters));
   $('f-verified').addEventListener('change', e => { filter.verified = e.target.checked; renderView(); });
