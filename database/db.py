@@ -56,7 +56,7 @@ CREATE TABLE IF NOT EXISTS favorite_prices (
 );
 CREATE TABLE IF NOT EXISTS routes (
   id INTEGER PRIMARY KEY, created_at TEXT NOT NULL, params TEXT NOT NULL, target REAL NOT NULL,
-  status TEXT NOT NULL DEFAULT 'idle', error TEXT, checked_at TEXT
+  status TEXT NOT NULL DEFAULT 'idle', error TEXT, checked_at TEXT, sky TEXT
 );
 CREATE TABLE IF NOT EXISTS route_prices (
   id INTEGER PRIMARY KEY, route_id INTEGER NOT NULL REFERENCES routes(id) ON DELETE CASCADE,
@@ -65,6 +65,7 @@ CREATE TABLE IF NOT EXISTS route_prices (
 CREATE TABLE IF NOT EXISTS day_prices (
   key TEXT NOT NULL, dep TEXT NOT NULL, price REAL, exact INTEGER NOT NULL, at TEXT NOT NULL, PRIMARY KEY (key, dep)
 );
+CREATE TABLE IF NOT EXISTS rides (key TEXT PRIMARY KEY, at TEXT NOT NULL, data TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS around (
   search_id INTEGER NOT NULL REFERENCES searches(id) ON DELETE CASCADE,
   dep TEXT NOT NULL, ret TEXT NOT NULL, price REAL, PRIMARY KEY (search_id, dep, ret)
@@ -115,7 +116,7 @@ def init():
 
 def _upgrade(con):
     """Stĺpce, ktoré v databáze zo staršej verzie chýbajú."""
-    for table, column, kind in (("flights", "rough", "INTEGER NOT NULL DEFAULT 0"), ("searches", "turn", "REAL NOT NULL DEFAULT 0")):
+    for table, column, kind in (("flights", "rough", "INTEGER NOT NULL DEFAULT 0"), ("searches", "turn", "REAL NOT NULL DEFAULT 0"), ("routes", "sky", "TEXT")):
         if column not in {r["name"] for r in con.execute("PRAGMA table_info(%s)" % table)}:
             con.execute("ALTER TABLE %s ADD COLUMN %s %s" % (table, column, kind))
 
@@ -503,7 +504,7 @@ def list_routes():
         prices = {}
         for p in con.execute("SELECT * FROM route_prices ORDER BY at, id"):
             prices.setdefault(p["route_id"], []).append(dict(p, flight=json.loads(p["flight"]) if p["flight"] else None))
-        return [dict(r, params=json.loads(r["params"]), prices=prices.get(r["id"], [])) for r in con.execute("SELECT * FROM routes ORDER BY id")]
+        return [dict(r, params=json.loads(r["params"]), sky=json.loads(r["sky"]) if r["sky"] else None, prices=prices.get(r["id"], [])) for r in con.execute("SELECT * FROM routes ORDER BY id")]
 
 
 def get_route(route_id):
@@ -546,3 +547,30 @@ def next_route():
     with connect() as con:
         row = con.execute("SELECT id FROM routes WHERE status = 'queued' ORDER BY COALESCE(checked_at, ''), id LIMIT 1").fetchone()
     return get_route(row["id"]) if row else None
+
+
+# ---------- cesta na letisko ----------
+def get_ride(key, fresh):
+    """Zapamätané spoje alebo zastávky, ak nie sú staršie než fresh. Inak None."""
+    with connect() as con:
+        row = con.execute("SELECT data FROM rides WHERE key = ? AND at >= ?", (key, (datetime.now() - fresh).isoformat())).fetchone()
+    return json.loads(row["data"]) if row else None
+
+
+def get_rides(start, fresh):
+    """Všetky záznamy, ktorých kľúč sa začína na start: kľúč -> (kedy, údaje)."""
+    with connect() as con:
+        rows = con.execute("SELECT * FROM rides WHERE substr(key, 1, ?) = ? AND at >= ?", (len(start), start, (datetime.now() - fresh).isoformat())).fetchall()
+    return {r["key"]: (r["at"], json.loads(r["data"])) for r in rows}
+
+
+def save_ride(key, data, at=None):
+    with connect(write=True) as con:
+        con.execute("DELETE FROM rides WHERE at < ?", ((datetime.now() - timedelta(days=30)).isoformat(),))
+        con.execute("INSERT OR REPLACE INTO rides VALUES (?, ?, ?)", (key, at or datetime.now().isoformat(), json.dumps(data, ensure_ascii=False)))
+
+
+def set_home(search_id, home):
+    """Mesto, z ktorého sa ráta cesta na letisko. None ju vypne."""
+    with connect(write=True) as con:
+        con.execute("UPDATE searches SET params = json_set(params, '$.home', json(?)) WHERE id = ?", (json.dumps(home, ensure_ascii=False), search_id))
