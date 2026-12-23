@@ -388,6 +388,17 @@
   "e_kiwi_refused": "Kiwi từ chối yêu cầu.",
   "e_unexpected": "Lỗi không mong muốn: {0}",
 
+  "upd_title": "Phiên bản mới {0}",
+  "upd_text": "Bạn đang dùng phiên bản {0}. Các tìm kiếm, mục yêu thích và cài đặt của bạn vẫn được giữ. Ứng dụng sẽ đóng rồi tự mở lại.",
+  "upd_now": "Cập nhật",
+  "upd_later": "Để sau",
+  "upd_check": "Kiểm tra bản cập nhật",
+  "upd_latest": "Bạn đang dùng phiên bản mới nhất.",
+  "upd_loading": "Đang tải xuống… {0}%",
+  "upd_installing": "Đang cài đặt, ứng dụng sẽ sớm mở lại.",
+  "e_update_check": "Không kiểm tra được phiên bản mới. Hãy kiểm tra internet và thử lại.",
+  "e_update": "Cập nhật không thành công. Hãy thử lại.",
+
   "tray_open": "Mở Aviora",
   "tray_quit": "Ngừng theo dõi",
   "tray_tip": "Aviora đang theo dõi các chuyến bay yêu thích",
