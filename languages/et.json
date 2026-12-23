@@ -406,6 +406,12 @@
   "back_search": "Tagasi otsingu juurde",
   "show_results": "Näita tulemusi",
 
+  "tray_keep": "Jäta kella juurde tööle",
+  "tray_keep_hint": "Sulgemisnupp ainult peidab akna ja otsing jätkub. Klõpsa kella juures olevat ikooni ja jõuad tagasi sinna, kus pooleli jäid. Täielikuks sulgemiseks paremklõpsa seda.",
+  "tray_still": "Aviora töötab edasi",
+  "tray_still_text": "Tagasi pöördumiseks klõpsa seda ikooni. Sulgemiseks paremklõpsa.",
+  "tray_exit": "Sulge Aviora",
+  "news": "Mis on uut",
   "tray_open": "Ava Aviora",
   "tray_quit": "Lõpeta jälgimine",
   "tray_tip": "Aviora jälgib sinu lemmiklende",
