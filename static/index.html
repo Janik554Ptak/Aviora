@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="sk" data-theme="dark">
+<html lang="sk" data-theme="system">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -17,6 +17,10 @@
   <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.500-4.700-7.500-10.200A4.300 4.300 0 0 1 12 7.200a4.300 4.300 0 0 1 7.500 2.600C19.500 15.300 12 20 12 20z"/></symbol>
   <symbol id="i-plane" viewBox="0 0 24 24"><path d="M21 12c0-.9-.7-1.500-1.500-1.500H14L9 2.500H7l2.500 8H4.500L3 8.500H1.500L2.500 12l-1 3.500H3l1.500-2h5l-2.500 8h2l5-8h5.500c.8 0 1.500-.6 1.500-1.500z"/></symbol>
   <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
+  <symbol id="i-min" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+  <symbol id="i-max" viewBox="0 0 24 24"><rect x="6.500" y="6.500" width="11" height="11" rx="1"/></symbol>
+  <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M10 4v6H4M14 20v-6h6M10 10 4 4M14 14l6 6"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></symbol>
   <symbol id="i-pen" viewBox="0 0 24 24"><path d="m4 20 1-4.5L16 4.5l3.5 3.5L8.500 19z"/></symbol>
 </svg>
 
@@ -28,12 +32,13 @@
       <button type="button" class="icon-btn" id="open-favorites"><svg><use href="#i-heart"/></svg><span data-t="favorites"></span><b id="fav-count" hidden></b></button>
       <div class="lang" role="group" data-t-label="language"><button type="button" data-lang="sk">SK</button><button type="button" data-lang="en">EN</button></div>
       <button type="button" class="icon-btn" id="open-settings"><svg><use href="#i-gear"/></svg><span data-t="settings"></span></button>
+      <div class="win-tools" id="win-tools"><button type="button" data-win="minimize" data-t-label="w_min"><svg><use href="#i-min"/></svg></button><button type="button" data-win="maximize" data-t-label="w_max"><svg><use href="#i-max"/></svg></button><button type="button" data-win="leave" data-t-label="w_leave"><svg><use href="#i-shrink"/></svg></button><button type="button" data-win="close" data-t-label="close"><svg><use href="#i-close"/></svg></button></div>
     </div>
   </header>
 
   <section class="hero">
     <svg class="route" viewBox="0 0 1200 260" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><path d="M430 250C600 40 930-10 1165 92"/><circle cx="1165" cy="92" r="5"/></svg>
-    <div class="hero-text"><h1 data-t="hero"></h1><p data-t="hero_sub"></p></div>
+    <div class="hero-text"><h1 id="hero-title"></h1><p id="hero-sub"></p></div>
     <form id="form" novalidate>
       <div class="searchbar">
         <div class="seg place"><label for="origin" data-t="from"></label><input id="origin" autocomplete="off" data-t-ph="from_ph" role="combobox" aria-expanded="false" aria-controls="origin-options"><ul class="pop options" id="origin-options" role="listbox" hidden></ul></div>
@@ -45,6 +50,7 @@
             <div class="months" id="months"></div>
             <div class="cal-nav"><button type="button" class="round" id="cal-prev" data-t-label="prev_month"><svg><use href="#i-left"/></svg></button><button type="button" class="round" id="cal-next" data-t-label="next_month"><svg><use href="#i-right"/></svg></button></div>
             <div class="cal-grid" id="cal"></div>
+            <div class="cal-legend"><span class="legend"><span><i class="c1"></i><span data-t="g_cheap"></span></span><span><i class="c2"></i><span data-t="g_middle"></span></span><span><i class="c3"></i><span data-t="g_dear"></span></span></span><small id="cal-status" aria-live="polite"></small></div>
             <div class="pop-end"><span class="hint" id="cal-text"></span><button type="button" class="primary" data-close data-t="done"></button></div>
           </div></div>
         <div class="seg stay"><button type="button" class="seg-btn" id="stay-btn" aria-expanded="false"><small data-t="nights"></small><span id="stay-text"></span></button>
@@ -64,7 +70,8 @@
       </div>
       <div class="extras" id="nearby" hidden><div class="extra"><span data-t="nearby"></span><div class="choices slim" id="nearby-list"></div></div></div>
       <div class="extras">
-        <div class="extra"><span data-t="stops"></span><div class="choices slim" id="stops"></div></div>
+        <div class="extra"><span data-t="which"></span><div class="choices slim" id="kinds"></div></div>
+        <div class="extra" id="stops-box"><span data-t="stops"></span><div class="choices slim" id="stops"></div></div>
         <label class="tick"><input type="checkbox" id="self-transfer"><span><span data-t="self_transfer"></span></span></label>
         <span id="estimate"></span>
       </div>
@@ -99,6 +106,7 @@
 
     <div id="view-simple" role="tabpanel" aria-labelledby="tab-simple">
       <div class="sorts" id="sorts" role="group"></div>
+      <div class="choices" id="kind-tabs" role="group" data-t-label="which"></div>
       <div class="note-row"><p class="hint" id="price-note"></p><button type="button" id="verify-top" hidden></button></div>
       <div class="cards" id="cards"></div>
       <button type="button" class="more" id="more" hidden></button>
@@ -140,6 +148,7 @@
 <dialog id="settings" aria-labelledby="settings-title">
   <div class="dialog-head"><h3 id="settings-title" data-t="settings"></h3><button type="button" data-dismiss data-t="close"></button></div>
   <div class="setting"><h4 data-t="theme"></h4><div class="choices" id="s-theme"></div></div>
+  <div class="setting"><h4 data-t="win"></h4><div class="choices" id="s-window"></div><p class="hint" id="s-window-hint"></p></div>
   <div class="setting"><h4 data-t="language"></h4><div class="choices"><button type="button" data-lang="sk">Slovenčina</button><button type="button" data-lang="en">English</button></div></div>
   <div class="setting"><h4 data-t="sound"></h4><p class="hint" data-t="sound_hint"></p><div class="choices sounds" id="s-sound"></div>
     <label class="volume" for="s-volume"><span data-t="volume"></span><input type="range" id="s-volume" min="0" max="100" step="5"><b id="s-volume-text"></b></label></div>

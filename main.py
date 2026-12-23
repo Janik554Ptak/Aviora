@@ -11,6 +11,7 @@ import threading
 from werkzeug.serving import make_server
 
 import server
+from window import SIZE, SMALLEST, Frame
 
 
 def free_port(preferred):
@@ -37,7 +38,10 @@ def main():
     port = free_port(5211)
     http = make_server("127.0.0.1", port, server.app, threaded=True)
     threading.Thread(target=http.serve_forever, daemon=True).start()
-    window = webview.create_window("Aviora", "http://127.0.0.1:%d/" % port, width=1360, height=900, min_size=(900, 620))
+    now, frame = server.settings(), Frame()
+    window = webview.create_window("Aviora", "http://127.0.0.1:%d/" % port, js_api=frame, width=SIZE[0], height=SIZE[1], min_size=SMALLEST,
+                                   background_color="#F1F5FA" if now["theme"] == "light" else "#0B1220")
+    frame._attach(window, now["window"], now["theme"])
 
     def close_others():
         for other in list(webview.windows):

@@ -12,12 +12,14 @@ const names = f => (f.airlines || '').split(', ').filter(Boolean);
 const TIMES = [['night', 0], ['morning', 6], ['afternoon', 12], ['evening', 18]];
 const timeOf = f => f.out_dep ? TIMES[Math.floor(+f.out_dep.slice(11, 13) / 6)][0] : null;
 
+const ofKind = (f, kind) => kind == null || (maxStops(f) != null && (kind === 'via' ? maxStops(f) > 0 : maxStops(f) <= kind));
+
 function filtered() {
   return state.data.flights.filter(f =>
     (filter.jaw || !f.open_jaw) &&
     (!filter.verified || f.source === 'skyscanner') &&
     (filter.price == null || f.price <= filter.price) &&
-    (filter.stops == null || (maxStops(f) != null && maxStops(f) <= filter.stops)) &&
+    ofKind(f, filter.stops) &&
     (!filter.bags || (f.source === 'kiwi' && (filter.bags === 'checked' ? f.checked_bags : f.cabin_bags || f.checked_bags) > 0)) &&
     (filter.hours == null || (longest(f) != null && longest(f) <= filter.hours * 60)) &&
     (!filter.times.size || filter.times.has(timeOf(f))) &&
@@ -33,7 +35,8 @@ const stayKey = f => `${f.dep}|${f.ret}|${f.origin}`;
 function pickPerDate(flights, order) {
   const pools = [...groupBy([...groupBy(flights, stayKey).values()].flatMap(all => {
     const sky = all.filter(f => f.source === 'skyscanner');
-    const pool = sky.length ? sky : all;
+    // Keď je overený iba priamy let, lety s prestupom ostávajú s cenou z Kiwi.
+    const pool = !sky.length ? all : sky.every(f => maxStops(f) === 0) ? [...sky, ...all.filter(f => f.source === 'kiwi' && maxStops(f) > 0)] : sky;
     if (order === 'cheapest') return pool;
     const timed = pool.filter(f => total(f) != null);  // ručne zapísaná cena dĺžku letu nemá
     return timed.length ? timed : all.filter(f => total(f) != null);
@@ -75,7 +78,7 @@ const originText = p => [p.origin, ...p.nearby].map(placeName).join(', ');
 function render() {
   const d = state.data, p = d.params, busy = isBusy(d), missing = d.total - d.done + d.failed;
   $('r-title').textContent = `${originText(p)} – ${placeName(p.dest)}`;
-  $('r-sub').textContent = [stayText(p.nights, p.nights_to), `${dayFull(p.date_from)} – ${dayFull(p.date_to)}`, peopleText(p), t(p.cabin), p.max_stops != null ? t('max_stops', p.max_stops) : null].filter(Boolean).join(' · ');
+  $('r-sub').textContent = [stayText(p.nights, p.nights_to), `${dayFull(p.date_from)} – ${dayFull(p.date_to)}`, peopleText(p), t(p.cabin), t('kinds_' + p.kinds), p.max_stops ? t('max_stops', p.max_stops) : null].filter(Boolean).join(' · ');
 
   const act = (path, text) => el('button', { type: 'button', onclick: async () => { await api(`/searches/${d.id}/${path}`, { method: 'POST' }).catch(e => toast(e.message)); await watchSearches(); refresh(); } }, text);
   $('r-actions').replaceChildren(...[
@@ -133,13 +136,13 @@ function badge(f) {
   return [el('span', { class: 'badge' }, t('estimated')), el('small', { class: job && job.state === 'failed' ? 'bad' : null }, job && job.state === 'failed' ? t('v_' + job.message) : ago(f.fetched_at))];
 }
 const skyUrl = f => f.source === 'skyscanner' && f.url || `/api/flights/${f.id}/skyscanner`;
-const cheapestKiwi = f => state.data.flights.find(x => x.source === 'kiwi' && !x.open_jaw && stayKey(x) === stayKey(f));
+const cheapestKiwi = f => state.data.flights.find(x => x.source === 'kiwi' && !x.open_jaw && stayKey(x) === stayKey(f) && ofKind(x, filter.stops));
 /* Opatrný strop: koľko by tie isté dni mali na Skyscanneri stáť najviac. */
 const ceiling = f => state.data.gap.safe >= .02 ? Math.ceil(f.price * (1 - state.data.gap.safe)) : null;
 
 async function verify(f) {
   try {
-    const res = await api(`/flights/${f.id}/verify`, { method: 'POST' });
+    const res = await api(`/flights/${f.id}/verify`, { method: 'POST', body: { direct: filter.stops === 0 && state.data.params.kinds !== 'direct' } });
     if (res.mode === 'window') refresh();
     else askManual(res.url, price => api(`/flights/${f.id}/manual`, { method: 'POST', body: { price } }).then(refresh));
   } catch (err) { toast(err.message); }
@@ -164,6 +167,12 @@ function renderSimple() {
   const picks = Object.fromEntries(['cheapest', 'best', 'fastest'].map(o => [o, flights.length ? pickPerDate(flights, o) : []]));
   $('sorts').replaceChildren(...Object.entries(picks).map(([order, rows]) => el('button', { type: 'button', 'aria-pressed': String(order === state.order), title: order === 'best' ? t('best_tip') : null, onclick: () => { state.order = order; state.open = null; renderSimple(); } },
     el('span', {}, t(order)), el('b', {}, rows.length ? euro(rows[0].price) : '–'), el('small', {}, rows.length && total(rows[0]) != null ? t('per_leg', hours(Math.round(total(rows[0]) / 2))) : ' '))));
+  // Priame a s prestupom vedľa seba, každé s najnižšou cenou.
+  $('kind-tabs').hidden = state.data.params.kinds !== 'both';
+  const stops = filter.stops, lowest = kind => { filter.stops = kind; const list = filtered(); filter.stops = stops; return list.length ? pickPerDate(list, 'cheapest')[0].price : null; };
+  choices($('kind-tabs'), [[null, 'kind_all'], [0, 'kind_direct'], ['via', 'kind_via']].map(([kind, key]) => { const price = lowest(kind); return [kind, [t(key), el('small', {}, price == null ? t('no_flight') : `${t('from_price')} ${euro(price)}`)]]; }), stops,
+    kind => { filter.stops = kind; state.open = null; renderFilters(); renderView(); });
+
   // Najbližšie na overenie: najlacnejšie ešte neoverené termíny.
   const open = picks.cheapest.filter(f => f.source === 'kiwi' && !f.open_jaw), next = open.slice(0, 3), checked = picks.cheapest.find(f => f.source === 'skyscanner');
   const better = checked ? open.filter(f => f.price * (1 - state.data.gap.typical) < checked.price).length : 0;
@@ -329,7 +338,7 @@ function renderCharts() {
 
   const tile = (label, value, sub) => el('div', { class: 'card kpi' }, el('span', {}, label), el('b', {}, value), el('small', {}, sub || ' '));
   const average = kiwi.size ? mean([...kiwi.values()]) : null;
-  const stays = [...groupBy(flights.filter(f => !f.open_jaw), stayKey).values()], pairs = stays.map(list => ['skyscanner', 'kiwi'].map(src => Math.min(...list.filter(f => f.source === src).map(f => f.price)))).filter(p => p.every(isFinite));
+  const stays = [...groupBy(flights.filter(f => !f.open_jaw), stayKey).values()], pairs = [...groupBy(flights.filter(f => !f.open_jaw && maxStops(f) != null), f => stayKey(f) + (maxStops(f) > 0)).values()].map(list => ['skyscanner', 'kiwi'].map(src => Math.min(...list.filter(f => f.source === src).map(f => f.price)))).filter(p => p.every(isFinite));
   const checked = stays.filter(list => list.some(f => f.source === 'skyscanner')).length, diff = pairs.length ? Math.round(100 * mean(pairs.map(([a, b]) => 1 - a / b))) : null;
   $('kpis').replaceChildren(
     tile(t('k_low'), best.length ? euro(best[0].price) : '–', best.length ? `${dayText(best[0].dep)} – ${dayText(best[0].ret)}` : ''),

@@ -229,7 +229,7 @@ class App(unittest.TestCase):
 
     def test_verifying_direct_keeps_the_rest(self):
         sid = self.create().get_json()["id"]
-        data = self.run_worker(sid, lambda p, o, dep, ret, ret_to=None: [flight(500, dep, ret, out_stops=1), flight(900, dep, ret)])
+        data = self.run_worker(sid, lambda p, o, dep, ret, ret_to=None: [flight(500, dep, ret, out_stops=1, in_from="NRT"), flight(900, dep, ret, in_from="NRT")])
         k = data["flights"][0]
         where = (sid, k["dep"], k["ret"], k["origin"], "skyscanner")
         prices = lambda: sorted(f["price"] for f in db.get_flights(sid) if f["source"] == "skyscanner")

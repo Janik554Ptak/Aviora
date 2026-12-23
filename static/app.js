@@ -42,6 +42,7 @@ function route() {
   Object.assign(state, { id, data: null, view: 'simple', order: 'cheapest', all: false, scope: 'dates', rows: ROWS, sort: 'price', dir: 1, open: null, signature: '' });
   filter = noFilters();
   document.body.dataset.page = page;
+  if (page === 'home') { heroIndex = null; renderHero(); }
   $('r-fly').replaceChildren();
   $('view-advanced').classList.remove('show-filters');
   document.body.classList.remove('editing');
@@ -58,22 +59,78 @@ function route() {
 function renderSettings() {
   document.documentElement.dataset.theme = SETTINGS.theme;
   document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === SETTINGS.lang)));
-  choices($('s-theme'), ['dark', 'light', 'system'].map(k => [k, t('theme_' + k)]), SETTINGS.theme, v => change({ theme: v }));
+  choices($('s-theme'), ['system', 'light', 'dark'].map(k => [k, t('theme_' + k)]), SETTINGS.theme, v => change({ theme: v }));
+  choices($('s-window'), WINDOW_MODES.map(k => [k, t('w_' + k)]), SETTINGS.window, setWindow);
+  $('s-window').hidden = !SETTINGS.desktop;
+  $('s-window-hint').textContent = t(SETTINGS.desktop ? 'w_hint' : 'w_browser');
   choices($('s-sound'), [...Object.keys(SOUNDS), 'none'].map(k => [k, t('snd_' + k)]), SETTINGS.sound, v => { change({ sound: v }); playSound(v); });
   $('s-volume').value = SETTINGS.volume;
   $('s-volume-text').textContent = SETTINGS.volume + ' %';
 }
 function change(values) {
   Object.assign(SETTINGS, values);
+  if (values.theme && SETTINGS.desktop) frameCall('theme', values.theme);
   renderSettings();
   if (values.lang) {
-    translatePage(); renderSettings(); renderForm(); renderHome(); renderFavorites();
+    translatePage(); renderHero(); renderSettings(); renderForm(); renderHome(); renderFavorites();
     if (state.data) render();
   }
   api('/settings', { method: 'POST', body: values }).catch(e => toast(e.message));
 }
 
-translatePage(); setupForm(); setupResults(); setupFavorites(); renderSettings();
+/* ---------- úvodný text ---------- */
+let heroIndex = null;
+function renderHero() {
+  const list = TEXT[SETTINGS.lang].hero, last = +localStorage.getItem('hero');
+  if (heroIndex == null) {  // pri každom otvorení iná veta než naposledy
+    heroIndex = Math.floor(Math.random() * (list.length - 1));
+    if (heroIndex >= last) heroIndex++;
+    localStorage.setItem('hero', heroIndex);
+  }
+  [$('hero-title').textContent, $('hero-sub').textContent] = list[heroIndex];
+}
+
+/* ---------- režim okna ---------- */
+const WINDOW_MODES = ['window', 'small', 'borderless', 'fullscreen'];
+let beforeFull = SETTINGS.window === 'fullscreen' ? 'window' : SETTINGS.window;
+const frameCall = (name, ...args) => window.pywebview && window.pywebview.api && window.pywebview.api[name] ? window.pywebview.api[name](...args) : Promise.resolve();
+function setWindow(mode) {
+  if (!SETTINGS.desktop) return;
+  if (mode !== 'fullscreen') beforeFull = mode;
+  document.documentElement.dataset.window = mode;
+  frameCall('mode', mode);
+  change({ window: mode });
+}
+function setupWindow() {
+  if (!SETTINGS.desktop) return;
+  const actions = { minimize: () => frameCall('minimize'), maximize: () => frameCall('maximize'), leave: () => setWindow(beforeFull), close: () => frameCall('close') };
+  document.querySelectorAll('[data-win]').forEach(b => b.addEventListener('click', actions[b.dataset.win]));
+  addEventListener('keydown', e => {
+    if (e.key === 'F11') { e.preventDefault(); setWindow(SETTINGS.window === 'fullscreen' ? beforeFull : 'fullscreen'); }
+    else if (e.key === 'Escape' && SETTINGS.window === 'fullscreen' && !e.defaultPrevented && !document.querySelector('dialog[open], .pop:not([hidden])')) setWindow(beforeFull);
+  });
+  // Bez okrajov: okno sa ťahá za hornú lištu a za okraje.
+  const bar = document.querySelector('.bar-top').parentElement;
+  bar.addEventListener('pointerdown', e => { if (e.button === 0 && !e.target.closest('button, input, label, a, form, .pop')) dragWindow(e, ''); });
+  bar.addEventListener('dblclick', e => { if (SETTINGS.window === 'borderless' && !e.target.closest('button, input, label, a, form, .pop')) frameCall('maximize'); });
+  for (const edge of ['n', 's', 'w', 'e', 'nw', 'ne', 'sw', 'se']) document.body.append(el('div', { class: 'win-edge ' + edge, onpointerdown: e => dragWindow(e, edge) }));
+}
+function dragWindow(start, edge) {
+  if (SETTINGS.window !== 'borderless') return;
+  start.preventDefault();
+  try { start.target.setPointerCapture(start.pointerId); } catch (e) { /* ukazovateľ už bol pustený */ }
+  let next = null, sending = true;
+  const send = async () => { while (next) { const n = next; next = null; await frameCall('drag', edge, ...n); } sending = false; };
+  const move = e => {
+    next = [Math.round((e.screenX - start.screenX) * devicePixelRatio), Math.round((e.screenY - start.screenY) * devicePixelRatio)];
+    if (!sending) { sending = true; send(); }
+  };
+  const end = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end); };
+  addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end);
+  frameCall('grab').then(send);
+}
+
+translatePage(); setupWindow(); setupForm(); setupResults(); setupFavorites(); renderSettings();
 $('logo').addEventListener('click', () => { location.hash = ''; });
 $('open-settings').addEventListener('click', () => $('settings').showModal());
 document.querySelectorAll('[data-dismiss]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));

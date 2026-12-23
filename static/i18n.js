@@ -5,7 +5,17 @@ const LOCALE = () => SETTINGS.lang === 'en' ? 'en-GB' : 'sk-SK';
 const TEXT = {
   sk: {
     home: 'Domov', settings: 'Nastavenia', close: 'Zavrieť', language: 'Jazyk',
-    hero: 'Nájdi najlacnejší termín, nie iba let', hero_sub: 'Zadaj obdobie a dĺžku pobytu. Aviora prejde každý možný termín.',
+    hero: [
+      ['Ty povieš kam. Aviora nájde kedy.', 'Prejde každý deň a ukáže ti ten najlacnejší.'],
+      ['Leť vtedy, keď je to lacné.', 'Zelené dni v kalendári ti ukážu, kedy to je.'],
+      ['Zbaľ sa. Termín nájde Aviora.', 'Vyber miesto a obdobie, ceny porovná za teba.'],
+      ['Rovnaké more, lepšia cena.', 'Niekedy stačí posunúť odlet o pár dní.'],
+      ['Kam to bude?', 'Vyber si cestu, Aviora ti nájde najlacnejší termín.'],
+      ['Menej za let, viac na dovolenku.', 'Povedz, kedy máš voľno. Aviora vyberie deň.'],
+    ],
+    which: 'Lety', kind_direct: 'Priame', kind_via: 'S prestupom', kind_via_only: 'Iba s prestupom', kind_all: 'Všetky', kinds_direct: 'iba priame lety', kinds_via: 'iba s prestupom', kinds_both: 'priame aj s prestupom',
+    cal_need: 'Vyber odkiaľ a kam letíš, dni potom dostanú farbu podľa ceny.', cal_what: stay => `Orientačná cena v € pri odlete v daný deň, pobyt ${stay}.`, cal_left: n => `Načítavam ceny (${n})…`, g_middle: 'stredné', about: 'asi',
+    win: 'Okno', w_window: 'Okno', w_small: 'Malé okno', w_borderless: 'Bez okrajov', w_fullscreen: 'Celá obrazovka', w_hint: 'Celú obrazovku zapne a vypne aj kláves F11. Okno bez okrajov ťaháš za hornú lištu.', w_browser: 'Režim okna sa dá meniť v appke na ploche.', w_min: 'Minimalizovať', w_max: 'Zväčšiť', w_leave: 'Zavrieť celú obrazovku',
     from: 'Odkiaľ', to: 'Kam', from_ph: 'Mesto alebo letisko', to_ph: 'Krajina, mesto alebo letisko', swap: 'Vymeniť odlet a prílet',
     when: 'Kedy môžeš cestovať', when_empty: 'Vyber obdobie', nights: 'Dĺžka pobytu', days_range: (a, b) => `${a} – ${plural(b, 'deň', 'dni', 'dní')}`, stay_exact: 'Presne', stay_range: 'Rozsah od – do', stay_from: 'Od (dní)', stay_to: 'Do (dní)', stay_length: 'Počet dní', stay_empty: 'Zadaj počet dní',
     nearby: 'Odlet aj z okolia', place_none: 'Také miesto nepoznám. Skús iný názov alebo kód letiska.', child_age: n => `Vek ${n}. dieťaťa`, years: n => plural(n, 'rok', 'roky', 'rokov'), travellers: 'Cestujúci a trieda', search: 'Hľadať',
@@ -70,7 +80,17 @@ const TEXT = {
   },
   en: {
     home: 'Home', settings: 'Settings', close: 'Close', language: 'Language',
-    hero: 'Find the cheapest dates, not just a flight', hero_sub: 'Enter a period and how long you want to stay. Aviora checks every possible date.',
+    hero: [
+      ['You say where. Aviora finds when.', 'It checks every day and shows you the cheapest.'],
+      ['Fly when it is cheap.', 'Green days in the calendar show you when that is.'],
+      ['Pack your bag. Aviora finds the date.', 'Pick a place and a period, it compares the prices.'],
+      ['Same sea, better price.', 'Sometimes moving the flight by a few days is enough.'],
+      ['Where to?', 'Choose your trip and Aviora finds the cheapest dates.'],
+      ['Less for the flight, more for the holiday.', 'Say when you are free. Aviora picks the day.'],
+    ],
+    which: 'Flights', kind_direct: 'Direct', kind_via: 'With stops', kind_via_only: 'With stops only', kind_all: 'All', kinds_direct: 'direct flights only', kinds_via: 'with stops only', kinds_both: 'direct and with stops',
+    cal_need: 'Choose where you fly from and to, and the days will be coloured by price.', cal_what: stay => `Estimated price in € when departing that day, staying ${stay}.`, cal_left: n => `Loading prices (${n})…`, g_middle: 'medium', about: 'about',
+    win: 'Window', w_window: 'Window', w_small: 'Small window', w_borderless: 'Borderless', w_fullscreen: 'Full screen', w_hint: 'F11 also turns full screen on and off. Drag a borderless window by its top bar.', w_browser: 'The window mode can be changed in the desktop app.', w_min: 'Minimise', w_max: 'Maximise', w_leave: 'Leave full screen',
     from: 'From', to: 'To', from_ph: 'City or airport', to_ph: 'Country, city or airport', swap: 'Swap origin and destination',
     when: 'When you can travel', when_empty: 'Choose a period', nights: 'Length of stay', days_range: (a, b) => `${a} – ${b} days`, stay_exact: 'Exact', stay_range: 'Range from – to', stay_from: 'From (days)', stay_to: 'To (days)', stay_length: 'Number of days', stay_empty: 'Enter the days',
     nearby: 'Also depart from', place_none: 'No such place. Try another name or an airport code.', child_age: n => `Age of child ${n}`, years: n => `${n} years`, travellers: 'Travellers and class', search: 'Search',
