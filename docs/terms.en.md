@@ -20,7 +20,7 @@ Aviora is provided as it is, without any guarantee. It is not connected with Kiw
 Only if you have an account:
 
 - your e-mail and a hash of your password. Nobody can read the password itself, not even the author,
-- what you fill in in your profile: name, year of birth, gender, country of origin, city, postal code and country. Everything is optional. Airports near you are suggested by the city, the rest is only a part of your profile,
+- what you fill in in your profile: name, year of birth, gender, city, postal code and country. Everything is optional. Airports near you are suggested by the city, the rest is only a part of your profile,
 - your settings, favourites, watched routes and searches from the last 7 days,
 - when you signed in, from what IP address and with what program. Supabase records this for security.
 
@@ -45,6 +45,7 @@ They see your IP address, as any website does.
 - Kiwi.com: the places, dates and numbers of travellers you search for, and airline logos.
 - Skyscanner: the same, when you verify a price or open a link.
 - FlixBus, RegioJet and OSRM: the town you set off from, the airport and the day, only if you turn on travel to the airport.
+- Open-Meteo, FlixBus and RegioJet: the name of a town while you type it, to suggest the right one. Places come from GeoNames.
 - GeoJS: the approximate place of your connection, to suggest airports. You can turn it off in the settings.
 - GitHub: whether there is a new version. European Central Bank: exchange rates.
 
