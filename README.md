@@ -7,11 +7,12 @@ You pick a place, a period and how many nights you want to stay. Aviora checks e
 
 ## Features
 
+- **Your account** – sign in on another computer and your searches, favourites, watched routes and settings are there. You can also use Aviora without an account
 - **Flexible dates** – choose whole months or an exact period, a fixed stay (also ±1 or ±3 nights) or a range of nights, and only the weekdays you can leave on
 - **Exact dates** – all flights on the chosen days and the prices up to 3 days earlier and later
 - **Price with baggage** – cabin or checked baggage can be included already when searching
 - **Travel to the airport** – tick it, choose your town and Aviora adds a bus or train there and back, so airports are compared by the whole price
-- **Airports near you** – suggested by the approximate place of your internet connection, can be turned off
+- **Airports near you** – up to 300 km away, sorted by how many places you can fly to directly. They are chosen by the town in your profile, or by the approximate place of your internet connection, which can be turned off
 - **Up to 3 departure places** – compares them side by side, for example Vienna, Budapest and London
 - **Anywhere** – no destination in mind? It finds the cheapest places in Europe or in the whole world
 - **Return or one way**, direct flights or flights with stops
@@ -26,6 +27,10 @@ You pick a place, a period and how many nights you want to stay. Aviora checks e
 
 ![Charts by departure place](docs/charts.png)
 
+![Airports near your town](docs/airports.png)
+
+![Sign in or continue without an account](docs/account.png)
+
 ## How it works
 
 1. The search is split into small jobs, one for each departure day, length of stay and departure place.
@@ -35,6 +40,10 @@ You pick a place, a period and how many nights you want to stay. Aviora checks e
 5. Kiwi prices are estimates. **Verify** loads the same flight on Skyscanner in a separate window and reads the price from the page. Up to three flights are checked at once.
 
 With travel to the airport, connections that fit the flight times come from FlixBus and RegioJet. They are looked up exactly for the cheapest flights and for a flight you open. For the others the price is estimated from them and marked "about". Where no connection fits, fuel for a car is used.
+
+Nearby airports are picked one by one: each time the airport that adds the most new direct destinations, where a destination counts less the farther the airport is. Your own airport is always offered. Routes come from [Eurostat](https://ec.europa.eu/eurostat/databrowser/product/view/avia_par_de) (2024), other airports are estimated from passenger numbers.
+
+Searching always runs on your computer. If you are signed in, a finished search is compressed and saved to a [Supabase](https://supabase.com) database, and your other computers download it. Without internet the app keeps working and syncs later.
 
 Prices are stored in euros. Other currencies are converted with the daily rates of the European Central Bank.
 
@@ -98,10 +107,17 @@ flights/           flight prices
   skyscanner.py    reads verified prices from Skyscanner
   dayprices.py     prices for the calendar in the search form
 
+account/           sign-in and sync, only for people with an account
+  account.py       registration, sign-in, forgotten password, profile
+  sync.py          keeps searches, favourites and settings the same on all computers
+  cloud.py         requests to Supabase
+  secret.py        encrypts the sign-in with Windows
+
 places/            search for countries, cities and airports
   places.py
   country_names.py, airports.json
   location.py      your approximate place, to suggest airports near you
+  reach.json       where each airport flies to
   names.json       names of cities and countries in other languages
 
 transport/         buses, trains and driving distance to the airport
@@ -131,18 +147,29 @@ frontend/          the page shown in the window, without a framework
 .github/           builds and publishes a release
 installer/         icon, PyInstaller and Inno Setup scripts
 tests/             automated tests
-docs/              screenshots and changelog.json
+docs/              screenshots, changelog.json and database.sql
 ```
 
 Comments in the code are in Slovak.
 
 ## Data and privacy
 
-There is no account and no analytics. Searches, favourites and settings stay in `%LOCALAPPDATA%\Aviora`, or in the `data` folder when you run the app from source.
+There are no analytics. Without an account, searches, favourites and settings stay in `%LOCALAPPDATA%\Aviora`, or in the `data` folder when you run the app from source.
 The app connects to Kiwi.com for flights and airline logos, to Skyscanner when you verify a price or open a link, and to GitHub to look for a new version.
 To suggest airports near you, it asks [GeoJS](https://www.geojs.io) for the approximate place of your internet connection and saves it on your computer, rounded to about 10 km. You can turn this off in the settings.
 Only if you turn on travel to the airport, the town you typed, the airport and the day are sent to FlixBus and RegioJet, and the town and the airport to [OSRM](https://project-osrm.org) for the driving distance (map data © OpenStreetMap contributors).
 If you choose another currency than the euro, it also downloads the daily rates from the European Central Bank.
+
+### Account
+
+With an account, your e-mail, name, town, settings, favourites, watched routes and searches are also saved in a Supabase database in Frankfurt. Searches are deleted there after 7 days. The author of Aviora manages the database and can see them.
+
+- Passwords go straight to Supabase, which stores only their hash. The app never saves them.
+- The sign-in saved on your computer is encrypted by Windows and works only for your Windows user.
+- Rules in the database let each person read and change only their own rows. The key in the source code is public and opens nothing by itself.
+- In the settings you can download everything saved about you or delete the account with all its data.
+
+For now, only invited people can create an account. To run your own copy, create a Supabase project, run `docs/database.sql` in its SQL editor and put its address and publishable key in `account/cloud.py`.
 
 ## Languages
 
@@ -154,4 +181,4 @@ To add a language, copy `languages/en.json`, save it under the code of the langu
 - Prices change all the time. Always check the final price on the seller's website before you buy.
 - If Skyscanner changes its page, the app may stop reading prices from it until it is updated.
 - The translations were not checked by native speakers. If you find a mistake, fix it in the file of that language.
-- Aviora is a personal project. It is not connected with Kiwi.com, Skyscanner, FlixBus or RegioJet.
+- Aviora is a personal project. It is not connected with Kiwi.com, Skyscanner, FlixBus, RegioJet or Supabase.
