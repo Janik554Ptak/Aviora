@@ -380,6 +380,11 @@ def _flight_or_404(flight_id):
     return flight, _search_or_404(flight["search_id"])
 
 
+def _back(params, ret):
+    """Deň návratu pre Skyscanner. Pri ceste iba tam návrat nie je."""
+    return None if params.get("oneway") else ret
+
+
 def _sky_url(params, flight):
     """Skyscanner pre dni a letiská daného letu. Ručne zapísaná cena letiská nemá, berú sa z letu Kiwi."""
     origin = next((x for x in params.get("nearby", []) if x["kiwi"] == flight.get("origin")), params["origin"])
@@ -419,7 +424,7 @@ def verify(flight_id):
         only = "direct" if direct else None if any(kiwi.is_direct(f) for f in flights) else "via"
         db.save_flights(*where, "skyscanner", flights, partial=partial, only=only,
                         lowest=None if direct else min((f["price"] for f in flights if kiwi.usual(f)), default=None))
-    verifier.add(("search",) + tuple(where), flight["dep"], flight["ret"], url, save)
+    verifier.add(("search",) + tuple(where), flight["dep"], _back(row["params"], flight["ret"]), url, save)
     return jsonify(mode="window")
 
 
@@ -538,6 +543,8 @@ def open_favorite(favorite_id):
 def verify_favorite(favorite_id):
     f = _favorite_or_404(favorite_id)
     url = _sky_url(f["params"], dict(f["flight"], search_id=None))
+    if not url:
+        fail("no_airport")
     if verifier is None:
         return jsonify(mode="manual", url=url)
 
@@ -545,7 +552,7 @@ def verify_favorite(favorite_id):
         lowest = min((x for x in flights if kiwi.usual(x)), key=lambda x: x["price"], default=None)
         same = next((x for x in flights if kiwi.same_flight(x, f["flight"])), None)
         db.add_favorite_price(favorite_id, "skyscanner", same and same["price"], lowest and lowest["price"], lowest)
-    verifier.add(("favorite", 0, str(favorite_id)), f["dep"], f["ret"], url, save)
+    verifier.add(("favorite", 0, str(favorite_id)), f["dep"], _back(f["params"], f["ret"]), url, save)
     return jsonify(mode="window")
 
 
