@@ -530,7 +530,7 @@
   "ac_logout_all": "Terminar sessão em todo o lado",
   "ac_wipe": "Remover também as minhas pesquisas e favoritos deste computador",
   "ac_delete": "Eliminar conta",
-  "ac_delete_text": "A conta e tudo o que está guardado nela serão eliminados. Não é possível anular. O que está neste computador fica.",
+  "ac_delete_text": "A conta e tudo o que está guardado nela serão eliminados. Não é possível anular.",
   "ac_deleted": "A conta foi eliminada.",
   "ac_page_ok": "Pronto. Podes fechar esta página e voltar à Aviora.",
   "ac_page_bad": "Não funcionou. Volta à Aviora e tenta de novo.",
