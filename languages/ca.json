@@ -494,7 +494,7 @@
   "ac_man": "Home",
   "ac_else": "Altre",
   "ac_unset": "Sense indicar",
-  "ac_origin": "País d’origen",
+  "town_none": "No hem trobat aquest lloc. Tria una població més gran a prop.",
   "ac_post": "Codi postal",
   "ac_country": "País",
   "ac_blank": "Pots deixar en blanc el que vulguis.",
