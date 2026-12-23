@@ -56,10 +56,11 @@ async function refresh() {
   const id = state.id;
   if (id == null) return;
   clearTimeout(refresh.timer);
+  const mine = refresh.seq = (refresh.seq || 0) + 1;
   let again = 1200;
   try {
     const data = await api('/searches/' + id);
-    if (id !== state.id) return;
+    if (id !== state.id || mine !== refresh.seq) return;  // medzitým sa otvorilo iné alebo sa pýtalo znova
     for (const f of data.flights) for (const k of ['airlines', 'out_airlines', 'in_airlines']) f[k] = oneName(f[k]);
     const isNew = !state.data;
     state.data = data;
@@ -69,10 +70,11 @@ async function refresh() {
     const busy = ['queued', 'running'].includes(data.status) || Object.values(data.verify).some(v => v.state === 'queued' || v.state === 'running');
     again = busy ? 1200 : 0;
   } catch (err) {
+    if (id !== state.id || mine !== refresh.seq) return;
     toast(err.message); again = 4000;
     if (!state.data) { location.hash = ''; return; }
   }
-  if (again && id === state.id) refresh.timer = setTimeout(refresh, again);
+  if (again && id === state.id && mine === refresh.seq) refresh.timer = setTimeout(refresh, again);
 }
 
 const isBusy = d => d.status === 'running' || d.status === 'queued';
@@ -158,6 +160,7 @@ function setupResults() {
   $('delete-yes').addEventListener('click', async () => {
     await api('/searches/' + state.id, { method: 'DELETE' }).catch(e => toast(e.message));
     $('confirm-delete').close();
+    searches = searches.filter(s => s.id !== state.id);
     location.hash = '';
   });
 }
