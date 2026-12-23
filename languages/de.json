@@ -530,7 +530,7 @@
   "ac_logout_all": "Überall abmelden",
   "ac_wipe": "Meine Suchen und Favoriten auch von diesem Computer entfernen",
   "ac_delete": "Konto löschen",
-  "ac_delete_text": "Das Konto und alles darin Gespeicherte wird gelöscht. Das lässt sich nicht rückgängig machen. Was auf diesem Computer ist, bleibt.",
+  "ac_delete_text": "Das Konto und alles darin Gespeicherte wird gelöscht. Das lässt sich nicht rückgängig machen.",
   "ac_deleted": "Das Konto ist gelöscht.",
   "ac_page_ok": "Fertig. Du kannst diese Seite schließen und zu Aviora zurückkehren.",
   "ac_page_bad": "Das hat nicht geklappt. Kehre zu Aviora zurück und versuche es erneut.",
