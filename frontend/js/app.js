@@ -1,6 +1,7 @@
 /* Štart appky: prepínanie domov / výsledky a uložené hľadania. Adresa #5 znamená hľadanie číslo 5, #oblubene obľúbené. */
 let searches = [], shown = '', behind = { hash: '', scroll: 0 };  // shown: zobrazená adresa, behind: kam sa z obľúbených vráti šípka späť
-let last = null;  // naposledy otvorené hľadanie a ako vyzeralo, ponúka ho pásik dole
+const HOME_SEARCHES = 8;
+let allSearches = false, last = null;  // last: naposledy otvorené hľadanie a ako vyzeralo, ponúka ho pásik dole
 const lastStatus = new Map();
 
 /* Stráži všetky hľadania. Keď niektoré dobehne, zahrá zvuk, nech je otvorené čokoľvek. */
@@ -30,7 +31,8 @@ async function watchSearches() {
 
 function renderHome() {
   renderLast();
-  updateList($('search-list'), (searches.length ? searches.map(s => {
+  $('all-searches').hidden = searches.length <= HOME_SEARCHES || allSearches;
+  updateList($('search-list'), (searches.length ? searches.slice(0, allSearches ? undefined : HOME_SEARCHES).map(s => {
     const p = s.params, busy = s.status === 'running' || s.status === 'queued';
     return el('button', { type: 'button', 'data-id': s.id, class: 'card saved', onclick: () => { location.hash = s.id; } },
       el('strong', {}, searchName(p)),
@@ -73,6 +75,8 @@ function route() {
   if (from === 'results') last = { id: state.id, data: state.data, state: { ...state }, filter, scroll: scrollY };
   const back = id != null && last && last.id === id && last.data ? last : null;
   const homeAgain = page === 'home' && from === 'favorites' && behind.hash === location.hash;
+  if (id != null) localStorage.setItem('last', id);
+  if (page !== 'home') allSearches = false;
   if (page === 'favorites') behind = { hash: shown, scroll: scrollY };
   shown = location.hash;
   Object.assign(state, { id, data: null, view: 'simple', order: 'cheapest', all: false, scope: 'dates', rows: ROWS, sort: 'price', dir: 1, open: null, signature: '' });
@@ -110,7 +114,8 @@ translatePage(); setupWindow(); setupForm(); setupResults(); setupFavorites(); s
 $('logo').addEventListener('click', () => { location.hash = ''; });
 document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => { location.hash = state.id == null ? behind.hash : ''; }));
 $('last-open').addEventListener('click', () => { location.hash = last.id; });
-$('last-close').addEventListener('click', () => { last.closed = true; renderLast(); });
+$('last-close').addEventListener('click', () => { last.closed = true; localStorage.removeItem('last'); renderLast(); });
+$('all-searches').addEventListener('click', () => { allSearches = true; renderHome(); });
 $('open-settings').addEventListener('click', () => $('settings').showModal());
 document.querySelectorAll('[data-dismiss]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
@@ -125,6 +130,7 @@ $('s-volume').addEventListener('change', e => { change({ volume: +e.target.value
 addEventListener('hashchange', route);
 let resizeTimer;
 addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => state.data && state.view === 'charts' && renderCharts(), 150); });
+if (+localStorage.getItem('last')) last = { id: +localStorage.getItem('last') };
 state.id = undefined;
 route();
 loadFavorites().then(() => { if (state.data) renderView(); });
