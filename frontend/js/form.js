@@ -1,10 +1,12 @@
 /* Vyhľadávací pás: dĺžka pobytu, cestujúci a odoslanie. Miesta sú v places.js, kalendár v calendar.js. */
-const form = { origin: null, dest: null, nearby: [], around: [], from: null, to: null, oneway: false, days: [], nights: 20, nights_to: null, adults: 1, children: 0, infants: 0, child_ages: [], cabin: 'economy', direct: true, via: true, max_stops: null, self_transfer: false, month: iso(new Date()).slice(0, 7) };
+const form = { origin: null, dest: null, nearby: [], around: [], from: null, to: null, exact: false, other: [null, null], oneway: false, days: [], nights: 20, nights_to: null, flex: 0, bags: [], adults: 1, children: 0, infants: 0, child_ages: [], cabin: 'economy', direct: true, via: true, max_stops: null, self_transfer: false, month: iso(new Date()).slice(0, 7) };
 const CABINS = ['economy', 'premiumeconomy', 'business', 'first'];
 const STOP_OPTIONS = () => [[null, t('stops_any')], [0, t('stops_0')], ['via', t('kind_via_only')], [1, t('stops_1')], [2, t('stops_2')]];
 const kindsOf = f => f.direct && f.via ? 'both' : f.direct ? 'direct' : 'via';
 const STAYS = [3, 7, 10, 14, 21];
 const SPREAD = 30;
+const FLEX = [1, 3];
+const BAGS = () => [['cabin', t('f_cabin')], ['checked', t('f_checked')]];
 
 /* ---------- vyskakovacie okienka pásu ---------- */
 const POPS = [['when-btn', 'when-pop'], ['stay-btn', 'stay-pop'], ['who-btn', 'who-pop']];
@@ -20,14 +22,17 @@ function setupPops() {
 
 /* ---------- dĺžka pobytu ---------- */
 const stayText = (a, b) => b == null || b === a ? t('days', a) : t('days_range', a, b);
-const tripText = p => p.oneway ? t('trip_oneway') : stayText(p.nights, p.nights_to);
+const flexText = (nights, flex) => `${t('days', nights)} ±${flex}`;
+const tripText = p => p.oneway ? t('trip_oneway') : p.flex ? flexText(p.stay ?? p.nights, p.flex) : stayText(p.nights, p.nights_to);
+const periodText = p => p.date_from === p.date_to ? dayFull(p.date_from) : `${dayFull(p.date_from)} – ${dayFull(p.date_to)}`;
 function renderStay() {
-  const range = form.nights_to != null;
-  $('stay-text').textContent = form.oneway ? t('no_return') : form.nights ? stayText(form.nights, form.nights_to) : t('stay_empty');
-  $('stay-text').classList.toggle('empty', form.oneway);
-  $('stay-btn').disabled = form.oneway;
+  const range = form.nights_to != null, both = form.exact && form.from && form.to;  // pri presných dátumoch noci vyplynú z kalendára
+  $('stay-text').textContent = form.oneway ? t('no_return') : form.exact ? (both ? t('days', daysBetween(form.from, form.to)) : '–') : form.nights ? tripText(form) : t('stay_empty');
+  $('stay-text').classList.toggle('empty', form.oneway || form.exact && !both);
+  $('stay-btn').disabled = form.oneway || form.exact;
   choices($('stay-mode'), [[false, t('stay_exact')], [true, t('stay_range')]], range, on => {
     form.nights_to = on ? Math.min(180, (form.nights || 14) + 4) : null;
+    form.flex = 0;
     renderStay(); renderEstimate();
     $('nights').value = form.nights || ''; $('nights-to').value = form.nights_to ?? '';
     $('nights').focus();
@@ -36,6 +41,8 @@ function renderStay() {
   $('stay-from-label').textContent = range ? t('stay_from') : t('stay_length');
   $('stay-presets').hidden = range;
   choices($('stay-presets'), STAYS.map(n => [n, t('days', n)]), form.nights, n => { form.nights = n; $('nights').value = n; renderStay(); renderEstimate(); });
+  $('stay-flex').hidden = range;
+  choices($('stay-flex'), FLEX.map(n => [n, `±${t('days', n)}`]), form.flex, n => { form.flex = form.flex === n ? 0 : n; renderStay(); renderEstimate(); });
 }
 
 /* ---------- cestujúci ---------- */
@@ -56,35 +63,40 @@ function ageSelects() {
 
 /* Rovnaký výpočet ako plan_jobs na serveri: koľko požiadaviek hľadanie potrebuje. */
 function plannedJobs() {
-  const low = form.oneway ? 0 : form.nights, top = form.oneway ? 0 : Math.max(low, form.nights_to ?? low);
+  if (form.exact) return form.from && form.to && anywhere(form.dest) ? { departures: 1, places: true, all: SETTINGS.countries[form.dest.kiwi] } : null;  // pár sekúnd
+  const low = form.oneway ? 0 : form.flex ? Math.max(1, form.nights - form.flex) : form.nights, top = form.oneway ? 0 : form.flex ? form.nights + form.flex : Math.max(low, form.nights_to ?? low);
   if (!form.from || !form.to || !low && !form.oneway) return null;
   const last = daysBetween(form.from, form.to), airports = 1 + form.nearby.length;
   let departures = 0, exact = 0;
   for (let i = 0; i + low <= last; i++) if (flyDay(addDays(form.from, i))) { departures++; exact += Math.min(top, last - i) - low + 1; }
   if (anywhere(form.dest)) return { departures, places: true, all: SETTINGS.countries[form.dest.kiwi] };
-  const several = top > low || airports > 1;
+  const several = !form.flex && (top > low || airports > 1);
   return { departures, several, all: exact * airports + (several ? departures : 0) };
 }
 
 function renderForm() {
+  choices($('when-mode'), [[false, t('when_flex')], [true, t('when_exact')]], form.exact, exactMode);
+  $('cal-hint').textContent = t(form.exact ? 'exact_hint' : 'cal_hint');
+  $('cal-hint').hidden = form.exact && form.oneway;
+  $('fly-days-box').hidden = form.exact;
   $('months').replaceChildren(...[...Array(12)].map((_, i) => {
-    const m = shiftMonth(thisMonth(), i), on = form.from && form.to && m >= form.from.slice(0, 7) && m <= form.to.slice(0, 7);
+    const m = shiftMonth(thisMonth(), i), on = form.exact ? m === form.month : form.from && form.to && m >= form.from.slice(0, 7) && m <= form.to.slice(0, 7);
     return el('button', { type: 'button', 'aria-pressed': String(!!on), onclick: () => pickMonth(m) }, dateText(m + '-01', { month: 'short' }) + (m.slice(0, 4) !== thisMonth().slice(0, 4) ? ` ${m.slice(0, 4)}` : ''));
   }));
   $('cal').replaceChildren(monthGrid(form.month), monthGrid(shiftMonth(form.month, 1)));
   $('cal-prev').disabled = form.month <= thisMonth();
   $('cal-next').disabled = form.month >= shiftMonth(thisMonth(), 11);
-  const period = form.from ? `${dayFull(form.from)} – ${form.to ? dayFull(form.to) : '…'}` : '';
-  $('when-text').textContent = period || t('when_empty');
+  const single = form.exact && form.oneway, period = !form.from ? '' : single ? dayFull(form.from) : `${dayFull(form.from)} – ${form.to ? dayFull(form.to) : '…'}`;
+  $('when-text').textContent = period || (single ? t('c_dep') : form.exact ? `${t('c_dep')} – ${t('c_ret')}` : t('when_empty'));
   $('when-text').classList.toggle('empty', !period);
-  $('when-label').textContent = form.days.length ? t('when_days', daysList(form.days)) : t('when');
+  $('when-label').textContent = form.exact ? t('when_exact') : form.days.length ? t('when_days', daysList(form.days)) : t('when');
   choices($('fly-days'), [...Array(7)].map((_, i) => [i, weekday(i)]), new Set(form.days), d => {
     form.days = form.days.includes(d) ? form.days.filter(x => x !== d) : [...form.days, d].sort();
     if (form.days.length === 7) form.days = [];
     renderForm();
   });
-  choices($('trip'), [[false, t('trip_return')], [true, t('trip_oneway')]], form.oneway, v => { form.oneway = v; renderForm(); });
-  $('cal-text').textContent = form.from && !form.to ? `${dayFull(form.from)}, ${t('pick_end')}` : period;
+  choices($('trip'), [[false, t('trip_return')], [true, t('trip_oneway')]], form.oneway, v => { form.oneway = v; if (form.exact) form.to = v ? form.from : null; renderForm(); });
+  $('cal-text').textContent = form.from && !form.to && !form.exact ? `${dayFull(form.from)}, ${t('pick_end')}` : period + (form.exact && !single && form.to ? `, ${t('days', daysBetween(form.from, form.to))}` : '');
 
   $('steppers').replaceChildren(...[stepper('adults', t('adults'), '', 1, 9), stepper('children', t('children'), t('children_age'), 0, 8), ageSelects(), stepper('infants', t('infants'), t('infants_age'), 0, 4)].filter(Boolean));
   choices($('cabins'), CABINS.map(c => [c, t(c)]), form.cabin, c => { form.cabin = c; renderForm(); });
@@ -97,6 +109,7 @@ function renderForm() {
   });
   $('stops-box').hidden = !form.via;
   choices($('stops'), [[null, t('stops_any')], [1, t('stops_1')], [2, t('stops_2')]], form.max_stops, s => { form.max_stops = s; renderForm(); });
+  choices($('bags'), BAGS(), new Set(form.bags), b => { form.bags = form.bags.includes(b) ? form.bags.filter(x => x !== b) : [...form.bags, b].sort(); renderForm(); });
   $('self-transfer').checked = form.self_transfer;
   $('self-transfer').parentElement.title = t('self_transfer_hint');
   for (const key of ['origin', 'dest']) if (form[key]) $(key).value = form[key].label;
@@ -111,9 +124,19 @@ function renderEstimate() {
     : n.several ? t('estimate_two', n.departures, time(n.departures), time(n.all)) : t('estimate', n.departures, time(n.all));
 }
 
+/* Presné dátumy alebo obdobie. Každý spôsob si pamätá svoje dni. */
+function exactMode(on) {
+  if (on === form.exact) return;
+  [form.exact, form.other, form.from, form.to] = [on, [form.from, form.to], ...form.other];
+  if (on && form.oneway) form.to = form.from; else if (on && form.from === form.to) form.to = null;
+  renderForm();
+  $('when-mode').querySelector('[aria-pressed="true"]').focus();
+}
+
 /* Vyplní pás údajmi uloženého hľadania, aby sa dalo upraviť. */
 function fillForm(p) {
-  Object.assign(form, { origin: p.origin, dest: p.dest, nearby: p.nearby.slice(0, SETTINGS.max_origins - 1), from: p.date_from, to: p.date_to, oneway: p.oneway, days: [...p.days], nights: p.nights || form.nights, nights_to: p.nights_to > p.nights ? p.nights_to : null,
+  Object.assign(form, { origin: p.origin, dest: p.dest, nearby: p.nearby.slice(0, SETTINGS.max_origins - 1), from: p.date_from, to: p.date_to, exact: p.exact, other: p.exact === form.exact ? form.other : [null, null], oneway: p.oneway, days: [...p.days],
+    nights: (p.flex ? p.stay : p.nights) || form.nights, nights_to: !p.flex && p.nights_to > p.nights ? p.nights_to : null, flex: p.flex, bags: [...p.bags],
     adults: p.adults, children: p.children, infants: p.infants, child_ages: [...p.child_ages], cabin: p.cabin, direct: p.kinds !== 'via', via: p.kinds !== 'direct', max_stops: p.max_stops || null, self_transfer: p.self_transfer });
   const m = p.date_from.slice(0, 7);
   form.month = m < thisMonth() ? thisMonth() : m;
@@ -127,6 +150,13 @@ function fillForm(p) {
 function searchThere(place) {
   fillForm(state.data.params);
   form.dest = place;
+  renderForm();
+  return submitForm();
+}
+/* Z tabuľky okolitých dní: to isté zadanie v iné dni. */
+function searchDays(dep, ret) {
+  fillForm(state.data.params);
+  [form.from, form.to] = [dep, ret];
   renderForm();
   return submitForm();
 }
