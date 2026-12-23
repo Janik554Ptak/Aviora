@@ -6,6 +6,7 @@ import subprocess
 import sys
 import threading
 import time
+import uuid
 from ctypes import wintypes
 
 from database import db
@@ -198,3 +199,11 @@ def tray(watched, words, money, seen):
     thread.SetApartmentState(ApartmentState.STA)
     thread.Start()
     thread.Join()
+
+
+def downloads():
+    """Priečinok Stiahnuté súbory, aj keď ho človek presunul."""
+    guid, path = (ctypes.c_byte * 16)(*uuid.UUID("{374DE290-123F-4565-9164-39C4925E467B}").bytes_le), ctypes.c_wchar_p()
+    if ctypes.WinDLL("shell32").SHGetKnownFolderPath(ctypes.byref(guid), 0, None, ctypes.byref(path)) == 0 and path.value and os.path.isdir(path.value):
+        return path.value
+    return os.path.expanduser("~")
