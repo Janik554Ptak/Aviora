@@ -21,7 +21,7 @@ class Server(AppTest):
     def test_settings_are_saved_and_checked(self):
         post = lambda data: self.http.post("/api/settings", json=data, headers=self.head)
         self.assertIn('<html lang="sk" data-theme="system" data-window="browser">', self.http.get("/").get_data(as_text=True))
-        self.assertEqual(post({"theme": "light", "lang": "en", "volume": 0}).get_json(), {"theme": "light", "lang": "en", "sound": "cabin", "volume": 0, "window": "window", "background": "off"})
+        self.assertEqual(post({"theme": "light", "lang": "en", "volume": 0}).get_json(), {"theme": "light", "lang": "en", "currency": "EUR", "sound": "cabin", "volume": 0, "window": "window", "background": "off"})
         page = self.http.get("/").get_data(as_text=True)
         self.assertIn('<html lang="en" data-theme="light" data-window="browser">', page)
         self.assertIn('"sound": "cabin"', page)
