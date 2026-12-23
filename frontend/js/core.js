@@ -103,3 +103,8 @@ function airlineLogo(names) {
   const box = el('span', { class: 'airline-logo' }, code ? el('img', { src: `https://images.kiwi.com/airlines/64/${code}.png`, alt: '', loading: 'lazy', width: 32, height: 32, onerror: () => box.replaceChildren(initials()) }) : initials());
   return box;
 }
+
+/* Naposledy otvorené hľadanie, miesto odletu a mesto patria človeku, nie počítaču. Keď sa prihlási niekto iný, začína bez nich. */
+const PERSON = SETTINGS.account.user ? SETTINGS.account.user.id : '';
+if ((localStorage.getItem('person') ?? PERSON) !== PERSON) for (const key of ['last', 'origin', 'home']) localStorage.removeItem(key);
+localStorage.setItem('person', PERSON);
