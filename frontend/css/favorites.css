@@ -23,3 +23,14 @@
 .fav-history td { padding: 7px 12px; }
 .fav-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 #fav-body .links { margin-top: 0; }
+
+/* strážené trasy */
+#route-section { padding-bottom: 14px; }
+.route-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; background: var(--wash); color: var(--accent); }
+.route-icon svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.route-target { display: flex; align-items: center; gap: 6px; }
+.route-target .round { border: 0; background: none; color: var(--ink-2); }
+.actions .on { border-color: var(--accent); color: var(--accent); }
+.empty-page { grid-column: 1 / -1; display: grid; justify-items: center; gap: 16px; padding: 48px 24px; text-align: center; }
+.empty-page > svg { width: 44px; height: 44px; fill: none; stroke: var(--heart); stroke-width: 1.5; }
+.empty-page p { max-width: 46ch; color: var(--ink-2); }
