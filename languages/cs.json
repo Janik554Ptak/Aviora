@@ -406,6 +406,12 @@
   "back_search": "Zpět na hledání",
   "show_results": "Zobrazit výsledky",
 
+  "tray_keep": "Nechat běžet u hodin",
+  "tray_keep_hint": "Křížek okno jen skryje a hledání běží dál. Kliknutím na ikonu u hodin se vrátíš tam, kde jsi skončil. Úplně aplikaci ukončíš pravým kliknutím na tuto ikonu.",
+  "tray_still": "Aviora běží dál",
+  "tray_still_text": "Klikni na tuto ikonu a vrátíš se, kde jsi skončil. Úplně ji ukončíš pravým kliknutím.",
+  "tray_exit": "Ukončit Aviora",
+  "news": "Co je nového",
   "tray_open": "Otevřít Aviora",
   "tray_quit": "Ukončit hlídání",
   "tray_tip": "Aviora hlídá tvé oblíbené lety",
