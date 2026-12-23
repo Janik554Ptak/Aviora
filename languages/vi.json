@@ -494,7 +494,7 @@
   "ac_man": "Nam",
   "ac_else": "Khác",
   "ac_unset": "Không nêu",
-  "ac_origin": "Quốc gia gốc",
+  "town_none": "Không tìm thấy địa điểm này. Hãy chọn một thành phố lớn hơn gần đó.",
   "ac_post": "Mã bưu chính",
   "ac_country": "Quốc gia",
   "ac_blank": "Bạn có thể bỏ trống bất kỳ mục nào.",
