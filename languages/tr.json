@@ -406,6 +406,12 @@
   "back_search": "Aramaya dön",
   "show_results": "Sonuçları göster",
 
+  "tray_keep": "Saatin yanında çalışmaya devam etsin",
+  "tray_keep_hint": "Kapatma düğmesi yalnızca pencereyi gizler, arama sürer. Kaldığın yere dönmek için saatin yanındaki simgeye tıkla. Tamamen çıkmak için simgeye sağ tıkla.",
+  "tray_still": "Aviora hâlâ çalışıyor",
+  "tray_still_text": "Dönmek için bu simgeye tıkla. Çıkmak için sağ tıkla.",
+  "tray_exit": "Aviora’dan çık",
+  "news": "Yenilikler",
   "tray_open": "Aviora’yı aç",
   "tray_quit": "İzlemeyi durdur",
   "tray_tip": "Aviora favori uçuşlarını izliyor",
