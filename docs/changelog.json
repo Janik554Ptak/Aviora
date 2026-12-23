@@ -1,5 +1,30 @@
 [
   {
+    "version": "2.0.0",
+    "en": {
+      "new": [
+        "Accounts: create one with your e-mail and your searches, favourites, watched routes and settings are on every computer you use. A forgotten password is reset by e-mail.",
+        "Your profile has your town. Aviora chooses airports near you by it, instead of guessing from your internet connection.",
+        "In the account settings you can download your data, change the password, sign out everywhere or delete the account.",
+        "Without an account, Aviora works as before and everything stays on your computer."
+      ],
+      "changed": [
+        "Nearby airports are chosen up to 300 km away and sorted by how many places you can fly to directly, so a big airport is not hidden behind a small one next door."
+      ]
+    },
+    "sk": {
+      "new": [
+        "Účty: vytvor si ho cez e-mail a svoje hľadania, obľúbené, strážené trasy a nastavenia máš na každom počítači, ktorý používaš. Zabudnuté heslo obnovíš e-mailom.",
+        "V profile máš svoje mesto. Aviora podľa neho vyberá letiská v okolí a nemusí ho hádať podľa pripojenia na internet.",
+        "V nastaveniach účtu si stiahneš svoje údaje, zmeníš heslo, odhlásiš sa všade alebo účet zmažeš.",
+        "Bez účtu funguje Aviora ako doteraz a všetko ostáva v tvojom počítači."
+      ],
+      "changed": [
+        "Letiská v okolí sa vyberajú do 300 km a zoradia sa podľa toho, do koľkých miest sa z nich dá letieť priamo. Veľké letisko sa tak neskryje za malé vedľa teba."
+      ]
+    }
+  },
+  {
     "version": "1.9.1",
     "en": {
       "changed": [
