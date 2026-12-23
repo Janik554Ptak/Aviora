@@ -494,7 +494,7 @@
   "ac_man": "Muž",
   "ac_else": "Jiné",
   "ac_unset": "Neuvedeno",
-  "ac_origin": "Země původu",
+  "town_none": "Tohle místo jsme nenašli. Vyber větší město v okolí.",
   "ac_post": "PSČ",
   "ac_country": "Země",
   "ac_blank": "Cokoli můžeš nechat prázdné.",
