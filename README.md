@@ -33,8 +33,8 @@ The interface is a web page shown in a desktop window. A small server inside the
 
 ## Installation
 
-Run `Aviora-Setup.exe`. It installs only for the current user and needs no administrator rights.
-To update, run the newer installer. Your searches and favourites stay.
+Download `Aviora-Setup.exe` from the [latest release](https://github.com/Janik554Ptak/Aviora/releases/latest) and run it. It installs only for the current user and needs no administrator rights.
+The app looks for a new version by itself and offers to install it. Your searches and favourites stay.
 
 **Requirements:** 64-bit Windows 10 (version 1803 or newer) or Windows 11, Microsoft Edge WebView2 Runtime (usually already installed) and an internet connection.
 
@@ -60,9 +60,16 @@ python -m venv .venv
 
 The tests do not use the internet.
 
-### Build the installer
+### Release a new version
 
-You need Python 3.13, PyInstaller and [Inno Setup](https://jrsoftware.org/isinfo.php). Raise the number in `app/version.py` first.
+1. Push your changes.
+2. Raise the number in `app/version.py` and push it too.
+
+GitHub Actions then runs the tests, builds the installer and publishes it as a [release](https://github.com/Janik554Ptak/Aviora/releases). Installed apps offer it at the next start.
+
+### Build the installer yourself
+
+You need Python 3.13, PyInstaller and [Inno Setup](https://jrsoftware.org/isinfo.php).
 
 ```powershell
 python installer\build.py <path to ISCC.exe> <work folder> <output folder>
@@ -92,6 +99,8 @@ currencies/        exchange rates of the European Central Bank
 database/          SQLite database
 server/            local web server and API
 
+updates/           finds, checks and installs new versions
+
 desktop/           everything that belongs to Windows
   window.py        window modes
   system.py        single instance, start with Windows, notifications
@@ -103,6 +112,7 @@ frontend/          the page shown in the window, without a framework
   js/              one file for each part of the page
   img/             icons
 
+.github/           builds and publishes a release
 installer/         icon, PyInstaller and Inno Setup scripts
 tests/             automated tests
 docs/              screenshots
@@ -113,7 +123,7 @@ Comments in the code are in Slovak.
 ## Data and privacy
 
 There is no account and no analytics. Searches, favourites and settings stay in `%LOCALAPPDATA%\Aviora`, or in the `data` folder when you run the app from source.
-The app connects to Kiwi.com for flights and airline logos, and to Skyscanner when you verify a price or open a link.
+The app connects to Kiwi.com for flights and airline logos, to Skyscanner when you verify a price or open a link, and to GitHub to look for a new version.
 If you choose another currency than the euro, it also downloads the daily rates from the European Central Bank.
 
 ## Languages
