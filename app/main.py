@@ -1,13 +1,15 @@
 """Spustenie appky.
 
-python main.py                okno na ploche
-python main.py --favorites    okno rovno s obľúbenými
-python main.py --background   bez okna, stráži ceny obľúbených a sedí pri hodinách
-python main.py --quit         zavrie všetko, čo beží
-python main.py --dev          iba server, appka sa otvorí v prehliadači
+python app/main.py                okno na ploche
+python app/main.py --favorites    okno rovno s obľúbenými
+python app/main.py --background   bez okna, stráži ceny obľúbených a sedí pri hodinách
+python app/main.py --quit         zavrie všetko, čo beží
+python app/main.py --dev          iba server, appka sa otvorí v prehliadači
 """
 import os
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # aby našiel ostatné priečinky appky
 
 if sys.argv[1:2] == ["--logo"]:  # samostatný proces s logom, nič ďalšie nepotrebuje
     from desktop import splash

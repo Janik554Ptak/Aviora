@@ -10,7 +10,7 @@ info = VSVersionInfo(
     kids=[StringFileInfo([StringTable("041B04B0", [StringStruct("FileDescription", "Aviora"), StringStruct("ProductName", "Aviora"), StringStruct("FileVersion", version),
                                                    StringStruct("ProductVersion", version), StringStruct("OriginalFilename", "Aviora.exe")])]),
           VarFileInfo([VarStruct("Translation", [0x41B, 1200])])])
-a = Analysis([os.path.join(root, "main.py")], pathex=[root],
+a = Analysis([os.path.join(root, "app", "main.py")], pathex=[root],
              datas=[(os.path.join(root, "places", "airports.json"), "places"), (os.path.join(root, "static"), "static")],
              hiddenimports=["server.server", "desktop.window", "desktop.splash", "webview.platforms.winforms", "clr"],
              excludes=["tkinter", "unittest", "pydoc", "test_app", "PIL", "numpy", "setuptools", "pip", "webview.platforms.qt", "webview.platforms.gtk", "webview.platforms.cocoa"])

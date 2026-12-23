@@ -76,7 +76,7 @@ def quit_all(seconds=10):
 
 # ---------- spúšťanie ----------
 def command(*args):
-    return [sys.executable] + ([] if FROZEN else [os.path.join(ROOT, "main.py")]) + list(args)
+    return [sys.executable] + ([] if FROZEN else [os.path.join(ROOT, "app", "main.py")]) + list(args)
 
 
 def spawn(*args):
