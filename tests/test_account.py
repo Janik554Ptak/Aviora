@@ -189,6 +189,22 @@ class Account(AppTest):
             self.assertEqual(account.user()["email"], MAIL)
             self.post("profile", first_name="Jana")
 
+    def test_unfinished_registration(self):
+        """Bez uloženého profilu sa po zavretí začína prihlásením. S profilom, hoci prázdnym, ostáva človek prihlásený."""
+        home = self.computer()
+        self.assertFalse(account.drop_unfinished())
+        self.signed()
+        self.computer(home)
+        self.assertTrue(account.drop_unfinished())
+        state = self.http.get("/api/account").get_json()
+        self.once()  # synchronizácia, ktorá čakala na odhlásenie, nič nerobí
+        self.assertEqual((state["user"], state["waiting"], state["out"], state["skipped"]), (None, None, False, False))
+        self.assertEqual(self.signed()["user"]["email"], MAIL)  # účet ostal
+        self.post("profile")
+        self.computer(home)
+        self.assertFalse(account.drop_unfinished())
+        self.assertEqual(account.user()["email"], MAIL)
+
     def test_deleted_account_signs_out(self):
         """Účet zmizol v Supabase, prístupový kľúč ešte platí. Nový účet s tým istým e-mailom je prázdny."""
         self.signed()
