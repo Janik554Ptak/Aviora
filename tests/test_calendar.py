@@ -36,6 +36,24 @@ class Calendar(AppTest):
         far = lambda c: places.arrives_later(places.known({"type": "airport", "kiwi": "VIE"}), places.known({"type": "country", "kiwi": c}))
         self.assertEqual([far(c) for c in ("JP", "TH", "GB", "US", "AE")], [1, 1, 0, 0, 0])
 
+    def test_prices_by_return_day(self):
+        cal, dep = server.dayprices.DayPrices(), date.today() + timedelta(40)
+        day = lambda i: (dep + timedelta(i)).isoformat()
+        p = server._with_places({"params": params(nights=5, nights_to=5)})["params"]
+        self.assertEqual(cal.view(p, dep, dep + timedelta(7), light=True)["left"], 1 + 3)  # stačí odhad, presné ceny príjdu po výbere
+        view = cal.view(p, dep - timedelta(5), dep + timedelta(7), back=dep, light=True)
+        self.assertEqual((view["left"], cal.tasks[0]), (1 + 7, ("quick", dep + timedelta(1), dep + timedelta(7))))
+        with mock.patch.object(kiwi, "search", return_value=[flight(200, day(0), day(3)), flight(180, day(0), day(4))]) as search:
+            cal.load(cal.plan[0], cal.params, *cal.tasks[0])
+        self.assertEqual(search.call_args.args[2:], (day(0), day(1), day(7)))
+        self.assertEqual({d: v["price"] for d, v in cal.view(p, dep, dep + timedelta(7), back=dep, light=True)["days"].items()}, {day(3): 200, day(4): 180})
+        need = lambda i, size: cal._reserve(cal.params, "quick", dep + timedelta(i), dep + timedelta(i + size - 1))
+        self.assertEqual([need(1, 7), need(29, 7), need(43, 7), need(1, 1)], [0, 0, kiwi.BURST - 2, kiwi.BURST - 2])  # zásoba ostane hľadaniu
+        self.assertTrue(cal._known(cal.plan, "exact", dep + timedelta(3), dep + timedelta(3), back=day(0)))
+        self.assertFalse(cal._left(cal.plan))
+        cal.stop()  # začalo sa hľadanie
+        self.assertTrue(cal._left(cal.plan))
+
     def test_other_month_does_not_wait(self):
         cal, first = server.dayprices.DayPrices(), date.today() + timedelta(40)
         p = server._with_places({"params": params(nights=6, nights_to=6)})["params"]
