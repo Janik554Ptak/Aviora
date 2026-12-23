@@ -388,6 +388,17 @@
   "e_kiwi_refused": "Kiwi menolak permintaan.",
   "e_unexpected": "Ralat tidak dijangka: {0}",
 
+  "upd_title": "Versi baharu {0}",
+  "upd_text": "Anda menggunakan versi {0}. Carian, kegemaran dan tetapan anda kekal. Aplikasi akan ditutup dan dibuka semula sendiri.",
+  "upd_now": "Kemas kini",
+  "upd_later": "Nanti",
+  "upd_check": "Semak kemas kini",
+  "upd_latest": "Anda menggunakan versi terkini.",
+  "upd_loading": "Memuat turun… {0}%",
+  "upd_installing": "Memasang, aplikasi akan dibuka semula sebentar lagi.",
+  "e_update_check": "Versi baharu tidak dapat disemak. Semak internet anda dan cuba lagi.",
+  "e_update": "Kemas kini gagal. Cuba lagi.",
+
   "tray_open": "Buka Aviora",
   "tray_quit": "Berhenti memantau",
   "tray_tip": "Aviora memantau penerbangan kegemaran anda",
