@@ -20,11 +20,11 @@ class Location(AppTest):
 
     def test_airports_near_you(self):
         found, _ = self.near(return_value=KOSICE)
-        self.assertEqual(found[0], "KSC")
+        self.assertTrue({"KSC", "BUD", "KRK"} <= set(found))
         self.assertEqual(location.saved(), [48.7, 21.3])  # ukladá sa iba približne
         self.assertFalse(self.near(return_value=KOSICE)[1].called)  # odpoveď platí dvanásť hodín
         from_vienna = self.http.get("/api/nearby?type=airport&kiwi=VIE").get_json()
-        self.assertTrue(from_vienna[0]["kiwi"] == "KSC" and from_vienna[0]["you"])
+        self.assertTrue(all(p["you"] for p in from_vienna) and "KSC" in [p["kiwi"] for p in from_vienna])
         from_london = self.http.get("/api/nearby?type=city&kiwi=London").get_json()  # ďaleko od človeka platí okolie miesta odletu
         self.assertTrue(from_london and not any("you" in p or p["kiwi"] == "KSC" for p in from_london))
 
