@@ -1,4 +1,4 @@
-/* Prehľad hľadaní v hlavičke: čo beží, čo čaká a čo je hotové. Dostupný je z každej stránky, takže sa žiadne hľadanie nestratí. */
+/* Menu v hlavičke a v ňom prehľad hľadaní: čo beží, čo čaká a čo je hotové. Dostupný je z každej stránky, takže sa žiadne hľadanie nestratí. */
 const QUEUE_ROWS = 8;
 const searchDates = p => `${tripText(p)}, ${p.date_from === p.date_to ? '' : dayShort(p.date_from) + ' – '}${dayFull(p.date_to)}`;
 const doneShare = s => s.total ? s.done / s.total : 0;
@@ -31,8 +31,7 @@ function queueRow(s) {
 
 function renderQueue() {
   const busy = searches.filter(isBusy).length, box = $('queue-list');
-  $('queue-count').hidden = !busy;
-  $('queue-count').textContent = busy;
+  document.querySelectorAll('.queue-count').forEach(b => { b.hidden = !busy; b.textContent = busy; });
   if ($('queue-pop').hidden) return;
   const rows = queueOrder(), key = JSON.stringify([SETTINGS.lang, state.id, rows.map(s => [s.id, s.status, isBusy(s) || s.total - s.done + s.failed])]);
   if (key !== renderQueue.key || !box.children.length) {  // tlačidlá sa menia, iba keď treba, inak by sa klik stratil
@@ -45,16 +44,37 @@ function renderQueue() {
     if (bar) bar.style.width = 100 * doneShare(s) + '%';
   });
 }
-function closeQueue() { $('queue-pop').hidden = true; $('open-queue').setAttribute('aria-expanded', 'false'); }
+function closeQueue() { $('menu-pop').hidden = $('queue-pop').hidden = true; $('open-menu').setAttribute('aria-expanded', 'false'); }
 
 function setupQueue() {
-  $('open-queue').addEventListener('click', () => {
-    const open = $('queue-pop').hidden;
-    $('queue-pop').hidden = !open;
-    $('open-queue').setAttribute('aria-expanded', String(open));
-    if (open) { renderQueue(); watchSearches(); }
+  const button = $('open-menu'), menu = $('menu-pop');
+  button.addEventListener('click', () => {
+    const open = menu.hidden && $('queue-pop').hidden;
+    closeQueue();
+    if (!open) return;
+    menu.hidden = false;
+    button.setAttribute('aria-expanded', 'true');
+    menu.querySelector('button').focus();
   });
-  document.addEventListener('pointerdown', e => { if (!e.target.closest('.queue')) closeQueue(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('queue-pop').hidden) { e.preventDefault(); closeQueue(); $('open-queue').focus(); } }, true);
+  menu.addEventListener('click', e => {  // položka spraví svoje a menu sa zavrie, prehľad hľadaní sa otvorí na jeho mieste
+    const item = e.target.closest('button');
+    if (!item) return;
+    closeQueue();
+    if (item.id !== 'open-queue') return;
+    $('queue-pop').hidden = false;
+    button.setAttribute('aria-expanded', 'true');
+    button.focus();
+    renderQueue(); watchSearches();
+  });
+  menu.addEventListener('keydown', e => {
+    const items = [...menu.querySelectorAll('button:not([hidden])')], now = items.indexOf(document.activeElement);
+    const next = { ArrowDown: now + 1, ArrowUp: now - 1, Home: 0, End: -1 }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    items[(next + items.length) % items.length].focus();
+  });
+  document.addEventListener('pointerdown', e => { if (!e.target.closest('.menu')) closeQueue(); });
+  document.addEventListener('focusin', e => { if (!menu.hidden && !e.target.closest('.menu')) closeQueue(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !(menu.hidden && $('queue-pop').hidden)) { e.preventDefault(); closeQueue(); button.focus(); } }, true);
   $('go-first').addEventListener('click', () => searchAction(state.id, 'first'));
 }
