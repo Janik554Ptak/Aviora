@@ -55,7 +55,7 @@ on_background = lambda on: None  # čo sa má stať po zapnutí stráženia na p
 
 
 def start(desktop=None):
-    """desktop: okno appky (window.Frame), bez neho sa appka pozerá v prehliadači."""
+    """desktop: okno appky (desktop.window.Frame), bez neho sa appka pozerá v prehliadači."""
     global verifier, frame
     db.init()
     db.queue_favorites(START_RECHECK)

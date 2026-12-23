@@ -56,7 +56,7 @@ def window(favorites):
             raise RuntimeError("Vo Windows chýba Microsoft Edge WebView2 Runtime. Stiahni ho z developer.microsoft.com/microsoft-edge/webview2 a spusti Aviora znova.\n\n"
                                "Microsoft Edge WebView2 Runtime is missing.")
         import server
-        from window import SIZE, SMALLEST, Frame
+        from desktop.window import SIZE, SMALLEST, Frame
 
         frame = Frame()
         server.on_background = system.start_with_windows
