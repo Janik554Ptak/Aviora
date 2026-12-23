@@ -1,7 +1,7 @@
 /* Výsledky hľadania: načítanie, výber letov a prepínanie medzi kartami (cards.js), tabuľkou (table.js) a grafmi (chart-view.js). */
 const TOP = 10, ROWS = 100;
-const state = { id: null, data: null, view: 'simple', order: 'cheapest', all: false, scope: 'dates', rows: ROWS, sort: 'price', dir: 1, open: null, manual: null, signature: '' };
-const noFilters = () => ({ origin: null, stops: null, price: null, hours: null, times: new Set(), airlines: new Set(), verified: false, jaw: false, bags: null });
+const state = { id: null, data: null, view: 'simple', order: 'cheapest', all: false, scope: 'dates', rows: ROWS, sort: 'price', dir: 1, open: null, manual: null, compare: [], signature: '' };
+const noFilters = () => ({ origin: null, stops: null, price: null, hours: null, times: new Set(), back: new Set(), airlines: new Set(), verified: false, jaw: false, bags: null });
 let filter = noFilters();
 
 /* Pri ceste iba tam údaje o návrate chýbajú, pri ručne zapísanej cene chýbajú všetky. */
@@ -15,7 +15,7 @@ const placeOf = f => (state.data.places || {})[f.out_to] || { type: 'airport', k
 const stayOf = f => daysBetween(f.dep, f.ret);
 const names = f => (f.airlines || '').split(', ').filter(Boolean);
 const TIMES = [['night', 0], ['morning', 6], ['afternoon', 12], ['evening', 18]];
-const timeOf = f => f.out_dep ? TIMES[Math.floor(+f.out_dep.slice(11, 13) / 6)][0] : null;
+const timeOf = at => at ? TIMES[Math.floor(+at.slice(11, 13) / 6)][0] : null;
 
 const ofKind = (f, kind) => kind == null || (maxStops(f) != null && (kind === 'via' ? maxStops(f) > 0 : maxStops(f) <= kind));
 
@@ -28,10 +28,11 @@ function filtered() {
     ofKind(f, filter.stops) &&
     (!filter.bags || (f.source === 'kiwi' && (filter.bags === 'checked' ? f.checked_bags : f.cabin_bags || f.checked_bags) > 0)) &&
     (filter.hours == null || (longest(f) != null && longest(f) <= filter.hours * 60)) &&
-    (!filter.times.size || filter.times.has(timeOf(f))) &&
+    (!filter.times.size || filter.times.has(timeOf(f.out_dep))) &&
+    (!filter.back.size || filter.back.has(timeOf(f.in_dep))) &&
     (!filter.airlines.size || names(f).some(n => filter.airlines.has(n))));
 }
-const filterCount = () => (filter.origin != null) + (filter.stops != null) + (filter.price != null) + (filter.hours != null) + (filter.times.size > 0) + (filter.airlines.size > 0) + filter.verified + filter.jaw + !!filter.bags;
+const filterCount = () => (filter.origin != null) + (filter.stops != null) + (filter.price != null) + (filter.hours != null) + (filter.times.size > 0) + (filter.back.size > 0) + (filter.airlines.size > 0) + filter.verified + filter.jaw + !!filter.bags;
 
 const groupBy = (list, key) => { const m = new Map(); for (const x of list) { const k = key(x); m.has(k) ? m.get(k).push(x) : m.set(k, [x]); } return m; };
 /* Tie isté dni a to isté miesto odletu. Pre ne sa cena overuje. */
@@ -78,7 +79,7 @@ async function refresh() {
     const isNew = !state.data;
     state.data = data;
     if (isNew) fillForm(data.params);
-    const signature = JSON.stringify([data.status, data.status === 'queued' && (runningNow() || {}).id, data.done, data.verify, data.more, data.flights.map(f => f.id).join()]);
+    const signature = JSON.stringify([data.status, data.status === 'queued' && (runningNow() || {}).id, data.done, data.verify, data.more, data.watch, data.flights.map(f => f.id).join()]);
     if (signature !== state.signature) { state.signature = signature; render(); }
     const busy = ['queued', 'running'].includes(data.status) || Object.values(data.verify).some(v => v.state === 'queued' || v.state === 'running');
     again = busy ? 1200 : 0;
@@ -105,7 +106,8 @@ function render() {
     busy ? act('stop', t('stop_btn')) : null,
     !busy && !d.past && missing ? act('continue', t('resume', missing)) : null,
     !busy && !d.past && !missing ? act('refresh', t('refresh')) : null,
-    el('button', { type: 'button', onclick: askDelete }, t('delete'))].filter(Boolean));
+    watchButton(),
+    el('button', { type: 'button', onclick: () => askDelete(d) }, t('delete'))].filter(Boolean));
 
   $('r-progress').hidden = !busy;
   if (busy) {
@@ -143,14 +145,16 @@ function renderView() {
   $('filter-toggle').lastElementChild.textContent = t('filters') + (count ? ` (${count})` : '');
   $('load-more').hidden = !state.data.more || isBusy(state.data) || state.data.past || state.view === 'charts';
   ({ simple: renderSimple, advanced: renderTable, charts: renderCharts })[state.view]();
+  renderCompareBar();
 }
 function setView(view) { state.view = view; state.open = null; renderView(); }
 function emptyText() {
   return state.data.flights.length ? t('none_filter') : isBusy(state.data) ? t('none_yet') : t('none_found');
 }
 
-function askDelete() {
-  $('delete-text').textContent = t('d_text', searchName(state.data.params));
+function askDelete(s) {
+  askDelete.id = s.id;
+  $('delete-text').textContent = t('d_text', searchName(s.params));
   $('confirm-delete').showModal();
 }
 
@@ -180,9 +184,11 @@ function setupResults() {
   $('manual-save').addEventListener('click', saveManual);
   $('manual-price').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveManual(); } });
   $('delete-yes').addEventListener('click', async () => {
-    await api('/searches/' + state.id, { method: 'DELETE' }).catch(e => toast(e.message));
+    const { id } = askDelete;
+    await api('/searches/' + id, { method: 'DELETE' }).catch(e => toast(e.message));
     $('confirm-delete').close();
-    searches = searches.filter(s => s.id !== state.id);
-    location.hash = '';
+    searches = searches.filter(s => s.id !== id);
+    if (state.id === id) location.hash = '';
+    else watchSearches();
   });
 }
