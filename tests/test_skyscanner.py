@@ -1,4 +1,6 @@
 """Čítanie stránky Skyscanner a odkazy na ňu."""
+import threading
+import time
 import unittest
 from unittest import mock
 
@@ -67,6 +69,43 @@ class Skyscanner(unittest.TestCase):
             with self.assertRaisesRegex(skyscanner.VerifyError, "changed"):
                 skyscanner.Verifier.read("u", "2027-05-12", None)
         self.assertEqual(len(reads), skyscanner.CHANGED_AFTER)
+
+    def test_three_at_once(self):
+        opened, go, saved, robot = [], threading.Event(), [], {}
+
+        def read(url, dep, ret, slot, seen):
+            opened.append(url)
+            robot[url] = seen
+            go.wait(5)
+            if url == "u1":
+                raise skyscanner.VerifyError("closed")
+            return [url], False
+
+        def until(test):
+            end = time.time() + 5
+            while not test() and time.time() < end:
+                time.sleep(.01)
+            self.assertTrue(test())
+        v = skyscanner.Verifier()
+        with mock.patch.object(skyscanner.Verifier, "read", staticmethod(read)):
+            v.start()
+            for i in range(5):
+                v.add(("search", 1, str(i)), "d", None, "u%d" % i, lambda flights, partial: saved.append(flights[0]))
+            v.add(("search", 1, "0"), "d", None, "u0", None)  # druhý klik na to isté sa ignoruje
+            until(lambda: len(opened) == 3)
+            time.sleep(.1)
+            self.assertEqual(sorted(opened), ["u0", "u1", "u2"])
+            self.assertEqual([v.states("search", 1)[str(i)]["state"] for i in range(5)], ["running"] * 3 + ["queued"] * 2)
+            go.set()
+            until(lambda: len(saved) == 4)
+            until(lambda: v.states("search", 1)["1"] == {"state": "failed", "message": "closed"})
+            # Okno s kontrolou „nie som robot“ zadrží ďalšie, kým sa nevybaví.
+            v._robot(9, True)
+            v.add(("search", 1, "9"), "d", None, "u9", lambda flights, partial: saved.append(flights[0]))
+            time.sleep(.1)
+            self.assertNotIn("u9", opened)
+            v._robot(9, False)
+            until(lambda: "u9" in saved)
 
     def test_unknown_card_is_skipped(self):
         page = {"cards": [{"a11y": "Reklama", "card": ""}, CARD_DIRECT]}
