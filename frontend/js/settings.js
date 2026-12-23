@@ -14,6 +14,7 @@ function renderSettings() {
   choices($('s-sound'), [...Object.keys(SOUNDS), 'none'].map(k => [k, t('snd_' + k)]), SETTINGS.sound, v => { change({ sound: v }); playSound(v); });
   $('set-background').hidden = $('set-forget').hidden = !SETTINGS.desktop;
   choices($('s-background'), ['off', 'on'].map(k => [k, t('bg_' + k)]), SETTINGS.background, v => change({ background: v }));
+  choices($('s-near'), ['on', 'off'].map(k => [k, t('bg_' + k)]), SETTINGS.near, v => change({ near: v }));
   $('version').textContent = t('version', SETTINGS.version);
   $('s-volume').value = SETTINGS.volume;
   $('s-volume-text').textContent = SETTINGS.volume + ' %';
@@ -37,10 +38,12 @@ async function change(values) {
       await Promise.all(['origin', 'dest'].map(async key => { if (form[key]) form[key] = await freshPlace(form[key]); }));
       form.nearby = await Promise.all(form.nearby.map(freshPlace));
       renderAll();
+      loadNear();
       originChanged(form.nearby);
       state.signature = '';
       watchSearches(); loadFavorites(); refresh();
     }
+    if (values.near) loadNear().then(() => originChanged(form.nearby));
     if (values.currency) { renderAll(); await freshRates(); }
   } catch (e) { toast(e.message); }
 }
