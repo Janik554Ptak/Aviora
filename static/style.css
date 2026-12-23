@@ -116,8 +116,6 @@ tbody tr:last-child td { border-bottom: 0; }
 .badge { display: inline-block; font-size: 13px; padding: 1px 8px; border-radius: 10px; background: var(--sunken); color: var(--ink-2); }
 .badge.ok { background: var(--good-wash); color: var(--good); }
 .badge.fail { background: var(--bad-wash); color: var(--bad); white-space: normal; }
-.go { text-align: right; position: sticky; right: 0; background: inherit; }
-tr.flight { background: var(--surface); }
 .go button { padding: 5px 11px; }
 .none { padding: 28px; text-align: center; color: var(--ink-2); white-space: normal; }
 .detail td { background: var(--page); white-space: normal; cursor: default; padding: 16px 18px; }

@@ -231,9 +231,9 @@ function bestByDate(flights) {
 }
 
 const COLUMNS = [
-  ['price', 'Cena', f => f.price], ['source', 'Stav ceny', f => f.source === 'skyscanner' ? 0 : 1], ['dep', 'Odlet', f => f.out_dep || f.dep],
+  ['price', 'Cena', f => f.price], ['source', 'Stav ceny', f => f.source === 'skyscanner' ? 0 : 1], [null, ''], ['dep', 'Odlet', f => f.out_dep || f.dep],
   ['ret', 'Návrat', f => f.in_dep || f.ret], ['airlines', 'Aerolinka', f => f.airlines || 'žž'], ['out', 'Let tam', f => f.out_min ?? 1e9],
-  ['in', 'Let späť', f => f.in_min ?? 1e9], ['total', 'Spolu v lete', f => total(f) ?? 1e9], [null, ''],
+  ['in', 'Let späť', f => f.in_min ?? 1e9], ['total', 'Spolu v lete', f => total(f) ?? 1e9],
 ];
 function sorted(rows) {
   const value = COLUMNS.find(c => c[0] === state.sort)[2];
@@ -327,10 +327,10 @@ function flightRow(f) {
   return el('tr', { class: 'flight' + (state.open === f.id ? ' open' : ''), 'data-dep': f.dep, tabindex: 0, 'aria-expanded': String(state.open === f.id), onclick: toggle,
     onkeydown: e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(); } } },
     el('td', { class: 'price' }, euro(f.price)), el('td', {}, badge(f)),
+    el('td', { class: 'go' }, el('button', { type: 'button', disabled: working, title: 'Otvorí Skyscanner a uloží jeho cenu pre tento termín', onclick: e => { e.stopPropagation(); verify(f.dep); } }, f.source === 'skyscanner' ? 'Znova' : 'Overiť')),
     el('td', {}, dayText(f.dep), el('small', {}, f.out_dep ? `${clock(f.out_dep)} ${f.out_from || ''}${f.out_to ? ' → ' + f.out_to : ''}` : '')),
     el('td', {}, dayText(f.ret), el('small', {}, f.in_dep ? `${clock(f.in_dep)} ${f.in_from || ''}${f.in_to ? ' → ' + f.in_to : ''}` : '')),
-    el('td', { class: 'wrap' }, f.airlines || '–'), leg(f.out_min, f.out_stops, f.out_via), leg(f.in_min, f.in_stops, f.in_via), el('td', {}, hours(total(f))),
-    el('td', { class: 'go' }, el('button', { type: 'button', disabled: working, title: 'Otvorí Skyscanner a uloží jeho cenu pre tento termín', onclick: e => { e.stopPropagation(); verify(f.dep); } }, f.source === 'skyscanner' ? 'Znova' : 'Overiť')));
+    el('td', { class: 'wrap' }, f.airlines || '–'), leg(f.out_min, f.out_stops, f.out_via), leg(f.in_min, f.in_stops, f.in_via), el('td', {}, hours(total(f))));
 }
 
 function detailRow(f) {
