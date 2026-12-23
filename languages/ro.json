@@ -113,7 +113,7 @@
   "when_exact": "Date exacte",
   "exact_hint": "Apasă pe ziua plecării, apoi pe ziua întoarcerii.",
   "cal_back": "Prețul estimat al întregii călătorii cu întoarcere în acea zi, plecare {0}.",
-  "note_bags": "Prețurile includ bagajul. Skyscanner le arată fără bagaj, de aceea nu pot fi verificate aici.",
+  "note_bags": "Prețurile includ bagajul. Skyscanner se verifică cu același bagaj.",
   "near_dates": "Prețurile zilelor apropiate",
   "near_dates_sub": "Coloana este ziua plecării, rândul ziua întoarcerii. Apasă pe un preț pentru a căuta toate zborurile din acele zile.",
   "load_more": "Încarcă mai multe zboruri",
