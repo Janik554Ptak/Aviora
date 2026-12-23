@@ -406,6 +406,12 @@
   "back_search": "Volver a la búsqueda",
   "show_results": "Ver resultados",
 
+  "tray_keep": "Mantener activa junto al reloj",
+  "tray_keep_hint": "El botón de cerrar solo oculta la ventana y la búsqueda continúa. Haz clic en el icono junto al reloj para volver donde lo dejaste. Para salir del todo, haz clic derecho en él.",
+  "tray_still": "Aviora sigue en marcha",
+  "tray_still_text": "Haz clic en este icono para volver. Clic derecho para salir.",
+  "tray_exit": "Salir de Aviora",
+  "news": "Novedades",
   "tray_open": "Abrir Aviora",
   "tray_quit": "Dejar de vigilar",
   "tray_tip": "Aviora vigila tus vuelos favoritos",
