@@ -267,13 +267,16 @@
   "no_times": "这些航班的旅行时间未知。",
 
   "k_low": "最低价格",
-  "k_avg": "Kiwi 平均价",
   "k_checked": "已核实的日期",
   "k_diff": "Skyscanner 平均比 Kiwi 便宜 {0}%",
   "k_diff_up": "Skyscanner 平均比 Kiwi 贵 {0}%",
   "k_nodiff": "核实几个日期即可看到差别",
-  "k_avg_sub": "基于每个出发日的最低价格",
 
+  "g_scatter": "价格与旅行时间",
+  "g_scatter_sub": "没有其他航班能在价格和时间上同时胜过醒目的圆点。点击圆点可打开航班。",
+  "g_grid": "按出发日期和晚数查看价格",
+  "k_usual": "通常价格",
+  "k_usual_sub": "一半的出发日期在此区间内",
   "g_line": "各出发日的最低价格",
   "g_line_aria": "各出发日的最低价格。用方向键切换日期，按 Enter 打开。",
   "g_cal": "价格日历",
