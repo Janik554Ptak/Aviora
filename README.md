@@ -10,7 +10,7 @@ You pick a place, a period and how many nights you want to stay. Aviora checks e
 - **Your account** – sign in on another computer and your searches, favourites, watched routes and settings are there. Everybody who signs in on the same computer sees only their own. You can also use Aviora without an account
 - **Flexible dates** – choose whole months or an exact period, a fixed stay (also ±1 or ±3 nights) or a range of nights, and only the weekdays you can leave on
 - **Exact dates** – all flights on the chosen days and the prices up to 3 days earlier and later
-- **Price with baggage** – cabin or checked baggage can be included already when searching
+- **Price with baggage** – cabin or checked baggage can be included already when searching, and Skyscanner is then checked with the same baggage
 - **Travel to the airport** – tick it, choose your town and Aviora adds a bus or train there and back, so airports are compared by the whole price
 - **Airports near you** – up to 300 km away, sorted by how many places you can fly to directly. They are chosen by the city in your profile, or by the approximate place of your internet connection, which can be turned off
 - **Up to 3 departure places** – compares them side by side, for example Vienna, Budapest and London
