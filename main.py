@@ -10,7 +10,7 @@ import os
 import sys
 
 if sys.argv[1:2] == ["--logo"]:  # samostatný proces s logom, nič ďalšie nepotrebuje
-    import splash
+    from desktop import splash
     splash.alone(*sys.argv[2:4])
     os._exit(0)
 
@@ -47,7 +47,7 @@ def window(favorites):
         system.fire("window-show")
         return
     system.fire("tray-quit")  # ceny ďalej stráži okno
-    import splash
+    from desktop import splash
     logo = splash.LogoProcess(system.command("--logo"))
     try:
         import webview

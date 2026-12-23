@@ -14,7 +14,7 @@ from System.IO import MemoryStream
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-from splash import BLUE, CYAN, PLANE  # noqa: E402
+from desktop.splash import BLUE, CYAN, PLANE  # noqa: E402
 
 color = lambda value: Color.FromArgb(255, value >> 16, value >> 8 & 255, value & 255)
 
