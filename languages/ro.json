@@ -399,6 +399,13 @@
   "e_update_check": "Nu s-a putut verifica dacă există o versiune nouă. Verifică internetul și încearcă din nou.",
   "e_update": "Actualizarea nu a reușit. Încearcă din nou.",
 
+  "near": "Aeroporturi din apropierea ta",
+  "near_hint": "Aviora le propune după locul aproximativ al conexiunii tale la internet. Nu află locația exactă. Locul este estimat de serviciul GeoJS și se salvează doar pe acest computer.",
+  "near_note": "Distanțele sunt aproximativ de la tine.",
+
+  "back_search": "Înapoi la căutare",
+  "show_results": "Arată rezultatele",
+
   "tray_open": "Deschide Aviora",
   "tray_quit": "Oprește urmărirea",
   "tray_tip": "Aviora îți urmărește zborurile favorite",
