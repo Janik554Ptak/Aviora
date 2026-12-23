@@ -1,0 +1,57 @@
+# Raise the number in app/version.py and push. This builds Aviora-Setup.exe and publishes it,
+# installed apps then offer the new version.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: [app/version.py]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Read version
+        id: version
+        run: |
+          $version = python -c "from app.version import VERSION; print(VERSION)"
+          gh release view "v$version" *> $null
+          $new = if ($LASTEXITCODE -eq 0) { "false" } else { "true" }
+          "version=$version", "new=$new" >> $env:GITHUB_OUTPUT
+          echo "Version $version, new: $new"
+          exit 0
+
+      - name: Install tools
+        if: steps.version.outputs.new == 'true'
+        run: |
+          pip install -r app/requirements.txt pyinstaller==6.22.3
+          if ($LASTEXITCODE) { exit 1 }
+          if (-not (Get-ChildItem "$env:ProgramFiles\Inno Setup*\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup*\ISCC.exe" -ErrorAction SilentlyContinue)) { choco install innosetup -y --no-progress }
+
+      - name: Test
+        if: steps.version.outputs.new == 'true'
+        run: python -X utf8 -m unittest
+
+      - name: Build
+        if: steps.version.outputs.new == 'true'
+        run: |
+          $iscc = (Get-ChildItem "$env:ProgramFiles\Inno Setup*\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup*\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -Last 1).FullName
+          python -X utf8 installer/build.py $iscc "$env:RUNNER_TEMP\work" "$env:RUNNER_TEMP\out"
+
+      - name: Publish
+        if: steps.version.outputs.new == 'true'
+        run: gh release create "v${{ steps.version.outputs.version }}" "$env:RUNNER_TEMP\out\Aviora-Setup.exe" --title "Aviora ${{ steps.version.outputs.version }}" --generate-notes --target $env:GITHUB_SHA
