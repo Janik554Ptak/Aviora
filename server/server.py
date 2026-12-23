@@ -55,7 +55,7 @@ SETTINGS = {  # možnosti nastavení, prvá je predvolená (okrem jazyka a meny)
     "tray": ("on", "off"),
 }
 DEFAULTS = {k: options[0] for k, options in SETTINGS.items()}
-DEFAULTS.update(lang=texts.windows(), currency=rates.windows())  # prvé spustenie sa riadi podľa Windows
+DEFAULTS.update(lang="en", currency=rates.windows())
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 app = Flask(__name__, static_folder=os.path.join(ROOT, "frontend"), static_url_path="/static")
@@ -102,6 +102,8 @@ def start(desktop=None):
         if before or db.list_searches():  # pri úplne prvom spustení nie je čo oznamovať
             fresh = [n["version"] for n in (news.since(news.saved(), before) if before else news.saved()[:1])]
         db.save_settings({"version": VERSION})
+    if before and "lang" not in db.get_settings():  # do verzie 2.0 sa jazyk riadil podľa Windows a kto ho nezmenil, tomu ostane
+        db.save_settings({"lang": texts.windows()})
     places.use(settings()["lang"])
     noticed.update((w.get("key", w["id"]), w["checked_at"]) for w in watched())
     db.queue_favorites(START_RECHECK)
@@ -210,9 +212,9 @@ def page_rates():
 
 @app.get("/api/update")
 def update():
-    """Je vonku novšia verzia? now=1 sa opýta GitHubu hneď."""
+    """Je vonku novšia verzia? now=1 sa opýta GitHubu hneď, za prihláseného sa pýta každých päť minút."""
     try:
-        version = updates.check(now=request.args.get("now") == "1")
+        version = updates.check(now=request.args.get("now") == "1", often=account.user() is not None)
         return jsonify(version=version, news=news.view(updates.whats_new(), settings()["lang"]) if version else [], **updates.state())
     except (OSError, ValueError):
         fail("update_check", status=502)
@@ -221,6 +223,21 @@ def update():
 @app.get("/api/news")
 def whats_new():
     return jsonify(news.view(news.saved(), settings()["lang"]))
+
+
+@app.get("/api/terms")
+def terms():
+    """Podmienky a ochrana súkromia. Slovensky a anglicky, v ostatných jazykoch anglicky."""
+    with open(os.path.join(ROOT, "docs", "terms.%s.md" % ("sk" if settings()["lang"] == "sk" else "en")), encoding="utf-8") as f:
+        lines = [line.strip() for line in f if line.strip()]
+    kinds = (("## ", "h4"), ("# ", "h3"), ("- ", "li"))
+    return jsonify([next(([tag, line[len(mark):]] for mark, tag in kinds if line.startswith(mark)), ["p", line]) for line in lines])
+
+
+@app.get("/api/countries")
+def countries():
+    """Krajiny do profilu v jazyku appky."""
+    return jsonify([[code, places.known({"type": "country", "kiwi": code})["label"]] for code in places.COUNTRIES])
 
 
 @app.post("/api/update")
@@ -441,7 +458,7 @@ def towns():
         found = rides.towns(request.args.get("q", ""))
     except (OSError, ValueError):
         fail("offline", status=502)
-    return jsonify([dict(t, country=(places.known({"type": "country", "kiwi": t["country"]}) or {"label": ""})["label"]) for t in found])
+    return jsonify([dict(t, code=t["country"], country=(places.known({"type": "country", "kiwi": t["country"]}) or {"label": ""})["label"]) for t in found])
 
 
 @app.post("/api/searches/<int(max=2147483647):search_id>/home")
