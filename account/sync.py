@@ -1,6 +1,6 @@
 """Synchronizácia prihláseného človeka: hľadania, obľúbené lety, strážené trasy a nastavenia sú na každom jeho počítači.
 
-Tabuľka cloud v databáze appky si pamätá, ktorý riadok je ktorý v Supabase a ako vyzeral pri poslednom prenose (mark). Podľa toho sa pozná, čo sa kde zmenilo.
+Tabuľka cloud v databáze appky vedie riadky každého účtu zvlášť a pamätá si, ktorý riadok je ktorý v Supabase a ako vyzeral pri poslednom prenose (mark). Podľa toho sa pozná, čo sa kde zmenilo.
 Hľadanie je v Supabase týždeň. Keď tam vyprší, v počítači ostáva, zmazať ho vie iba človek."""
 import base64
 import gzip
@@ -18,6 +18,7 @@ from account.cloud import CloudError
 from database import db
 
 LOCAL, REMOTE, AFTER_ERROR = 15, 300, 60  # po koľkých sekundách sa pozrie na zmeny tu, v Supabase a po chybe
+LIVE = 60  # ako často sa overí, že účet ešte existuje
 SEARCHES, DAYS = 60, 7  # koľko najnovších hľadaní sa posiela a aké staré ceny ešte áno
 BIGGEST = 30_000_000    # rozbalené údaje jedného hľadania
 PREFS = ("lang", "currency", "theme", "sound", "volume")  # čo má zmysel aj na inom počítači
@@ -53,7 +54,7 @@ class Sync(threading.Thread):
         self.settings, self.readable, self.applied = settings, readable, applied
         self.wake, self.busy = threading.Event(), threading.Lock()
         self.state, self.at, self.changes, self.prefs = "", None, 0, 0  # changes a prefs rastú, keď prišlo niečo z iného počítača
-        self.cursor, self.next_remote, self.owner = {}, 0, None
+        self.cursor, self.next_remote, self.next_check, self.owner = {}, 0, 0, None
 
     def view(self):
         return {"state": self.state, "at": self.at, "changes": self.changes, "prefs": self.prefs}
@@ -83,7 +84,12 @@ class Sync(threading.Thread):
         with self.busy:
             me = account.user()["id"]
             if me != self.owner:
-                self.owner, self.cursor, self.next_remote = me, {}, 0
+                self.owner, self.cursor, self.next_remote, self.next_check = me, {}, 0, 0
+            if time.monotonic() >= self.next_check:
+                account.check()
+                self.next_check = time.monotonic() + LIVE
+                if self.state == "error":  # spojenie je späť, dobehne sa zameškané
+                    self.next_remote = 0
             remote, ours = time.monotonic() >= self.next_remote, self._ours(me)
             if not remote and not ours and not self._prefs_changed():
                 return
