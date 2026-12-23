@@ -6,21 +6,26 @@ import threading
 import time
 import urllib.error
 import urllib.request
-from concurrent.futures import ThreadPoolExecutor
-from datetime import date, timedelta
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from datetime import date, datetime, timedelta
 
 from database import db
 from places import places
 
 URL = "https://mcp.kiwi.com"
 PAUSE = 0.4
-AT_ONCE = 3            # toľko požiadaviek naraz Kiwi v skúške zvládlo bez odmietnutia
-CALM_DOWN = 60         # po odmietnutí idú toľko sekúnd iba po jednej
+AT_ONCE = 3            # toľko požiadaviek ide naraz
+BURST = 26             # toľko požiadaviek Kiwi zvládne rýchlo za sebou
+PACE = 2.0             # potom pustí ďalšiu asi každé dve sekundy (vlastné meranie)
+RESERVE = 4            # toľko z rýchlej zásoby hľadanie nechá kalendáru, aby mal farby hneď
+FAST = 0.8             # sekundy na požiadavku, kým zásoba trvá
+WEEK = 7               # toľko dní odletu naraz berie prvý odhad
 FULL = 15              # viac letov Kiwi v jednej odpovedi nepošle
 EMPTY_WAITS = (3, 7)   # Kiwi občas na pár sekúnd vracia prázdne odpovede, preto sa „bez letu“ ešte dvakrát overí
+EMPTY_LATER = 8        # hľadanie prázdny termín overí až na konci, najskôr po toľkých sekundách
 RETRY_WAITS = (4, 12)  # sekundy pred ďalším pokusom po chybe
 RECHECK_HOURS = 12     # ako často sa pri zapnutej appke samy skontrolujú obľúbené
-SPEED = {"economy": 2.6, "premiumeconomy": 5, "business": 5, "first": 5}  # sekundy na požiadavku, spresní sa meraním
+SPEED = {"economy": 2.4, "premiumeconomy": 3, "business": 3, "first": 3}  # sekundy na termín po minutí zásoby, spresní sa meraním
 CABINS = {"economy": "M", "premiumeconomy": "W", "business": "C", "first": "F"}
 
 
@@ -28,25 +33,43 @@ class KiwiError(Exception):
     pass
 
 
+class Stopped(Exception):
+    """Hľadanie niekto zastavil, kým čakalo v rade."""
+
+
 class Gate:
-    """Spoločná vstupenka pre hľadanie aj kalendár, aby spolu neposlali na Kiwi priveľa naraz."""
+    """Spoločná vstupenka pre hľadanie aj kalendár, aby spolu neposlali na Kiwi viac, než pustí.
+
+    stock je zásoba požiadaviek, ktoré môžu ísť hneď, a dopĺňa sa jednou za pace sekúnd. Po odmietnutí sa tempo spomalí."""
     def __init__(self):
-        self.free, self.inside, self.calm_until = threading.Condition(), 0, 0
+        self.free, self.inside = threading.Condition(), 0
+        self.stock, self.pace, self.at = BURST, PACE, time.time()
+
+    def left(self):
+        now = time.time()
+        self.stock, self.at = min(BURST, self.stock + (now - self.at) / self.pace), now
+        return self.stock
 
     def __enter__(self):
         with self.free:
-            while self.inside >= (1 if time.time() < self.calm_until else AT_ONCE):
-                self.free.wait(1)
+            while self.inside >= AT_ONCE or self.left() < 1 + getattr(how, "reserve", 0):
+                if getattr(how, "stopped", bool)():
+                    raise Stopped
+                self.free.wait(.2)
             self.inside += 1
+            self.stock -= 1
 
     def __exit__(self, kind, error, trace):
         with self.free:
             self.inside -= 1
             if kind is KiwiError:
-                self.calm_until = time.time() + CALM_DOWN
+                self.stock, self.pace = min(self.stock, 0) - 2, min(3 * PACE, self.pace * 1.25)
+            else:
+                self.pace = max(PACE, self.pace * .98)
             self.free.notify_all()
 
 
+how = threading.local()  # ako sa má pýtať toto vlákno: reserve (koľko zásoby má nechať iným), later (prázdnu odpoveď overí neskôr), stopped (či už netreba čakať)
 gate = Gate()
 
 
@@ -148,17 +171,19 @@ def _surely(args):
     """Lety, pri prázdnej odpovedi po overení. Trasa, na ktorej sa nikdy nič nenašlo, sa znova neoveruje."""
     key = tuple(args.get(k) for k in ("flyFrom", "flyTo", "cabinClass", "max_sector_stopovers", "exclude_airlines", "dtime_from")) + ("returnDate" in args or "nights_in_dst_from" in args,)
     flights = _flights(args)
-    for wait in EMPTY_WAITS:
+    if getattr(how, "later", False):
+        return flights
+    for pause in EMPTY_WAITS:
         if flights or _flies.get(key) is False:
             break
-        time.sleep(wait)
+        time.sleep(pause)
         flights = _flights(args)
     _flies[key] = bool(flights) or _flies.get(key, False)
     return flights
 
 
-def quick(params, origin, first, last, dest=None):
-    """Najlacnejšie lety pre niekoľko dní odletu naraz. Drahší deň v odpovedi môže chýbať."""
+def quick(params, origin, first, last, dest=None, whole=False):
+    """Najlacnejšie lety pre niekoľko dní odletu naraz. Drahší deň v odpovedi môže chýbať. whole vráti odpoveď bez výberu."""
     args = dict(_common(params), flyFrom=origin, flyTo=dest or params["dest"]["kiwi"], departureDate=first.strftime("%d/%m/%Y"), departureDateTo=last.strftime("%d/%m/%Y"))
     if params.get("days"):  # Kiwi počíta dni od nedele, appka od pondelka
         args["fly_days"] = ",".join(str((d + 1) % 7) for d in params["days"])
@@ -166,7 +191,10 @@ def quick(params, origin, first, last, dest=None):
         later = places.arrives_later(params["origin"], params["dest"])  # Kiwi počíta noci od príletu, appka dni od odletu
         args.update(nights_in_dst_from=max(0, params["nights"] - later), nights_in_dst_to=max(0, params["nights_to"] - later))
     stay = lambda f: (date.fromisoformat(f["in_dep"][:10]) - date.fromisoformat(f["out_dep"][:10])).days if f.get("in_dep") else 0
-    return [f for f in _surely(args) if params["nights"] <= stay(f) <= params["nights_to"] and not (kinds(params) == "via" and is_direct(f))]
+    found = _surely(args)
+    if whole:
+        return found
+    return [f for f in found if params["nights"] <= stay(f) <= params["nights_to"] and not (kinds(params) == "via" and is_direct(f))]
 
 
 def search(params, origin, dep, ret, ret_to=None, dest=None, **more):
@@ -181,13 +209,13 @@ def search(params, origin, dep, ret, ret_to=None, dest=None, **more):
 
 def _patiently(ask):
     """Po chybe to skúsi ešte dvakrát, s prestávkou."""
-    for wait in RETRY_WAITS + (None,):
+    for pause in RETRY_WAITS + (None,):
         try:
             return ask()
         except KiwiError:
-            if wait is None:
+            if pause is None:
                 raise
-            time.sleep(wait)
+            time.sleep(pause)
 
 
 def fetch(params, origin, dep, ret, ret_to=None, **more):
@@ -211,14 +239,14 @@ def fetch_country(params, country, first, last):
     return [f for f in flights if (f.get("in_dep") or f["out_dep"])[:10] <= last.isoformat()]
 
 
-def fetch_kinds(params, origin, dep, ret, ret_to=None, both=True):
-    """Lety zvoleného druhu. Kiwi pošle len 15 najlacnejších, preto sa chýbajúci druh dohľadá zvlášť."""
+def fetch_kinds(params, origin, dep, ret, ret_to=None, both=True, direct=lambda: True):
+    """Lety zvoleného druhu. Kiwi pošle len 15 najlacnejších, preto sa chýbajúci druh dohľadá zvlášť. direct povie, či v ten deň niečo priame letí."""
     wanted, flights = kinds(params), fetch(params, origin, dep, ret, ret_to)
     normal = [f for f in flights if usual(f)]
     more = []
     if len(flights) >= FULL and wanted != "direct":
-        if wanted == "both" and both and not any(is_direct(f) for f in normal):
-            more = fetch(dict(params, kinds="direct"), origin, dep, ret, ret_to)
+        if wanted == "both" and both and not any(is_direct(f) for f in normal):  # len ak v ten deň niečo priame letí
+            more = fetch(dict(params, kinds="direct"), origin, dep, ret, ret_to) if direct() else []
         elif (wanted == "via" or both) and all(is_direct(f) for f in normal):
             flying = sorted({c for f in normal for c in f.get("codes", [])})  # bez aeroliniek, ktoré tam letia priamo
             more = fetch(params, origin, dep, ret, ret_to, exclude_airlines=",".join(flying)) if flying else []
@@ -233,8 +261,37 @@ def same_flight(a, b):
     return all(a.get(k) == b.get(k) for k in FLIGHT_KEY)
 
 
+class DirectDays:
+    """V ktoré dni sa na trase lieta priamo. Kiwi to povie jednou odpoveďou za celý týždeň, takže sa netreba pýtať pri každom termíne."""
+    def __init__(self, params):
+        self.params, self.lock, self.known = dict(params, kinds="direct"), threading.Lock(), {}
+
+    def maybe(self, origin, dep):
+        day = date.fromisoformat(dep)
+        first = day - timedelta(day.toordinal() % WEEK)
+        with self.lock:
+            if (origin, first) not in self.known:
+                before, how.later = getattr(how, "later", False), False  # prázdna odpoveď sa overí hneď, rozhoduje o celom týždni
+                try:
+                    flights = quick(self.params, origin, max(first, date.today() + timedelta(1)), first + timedelta(WEEK - 1), whole=True)
+                except KiwiError:
+                    return True
+                finally:
+                    how.later = before
+                self.known[origin, first] = None if len(flights) >= FULL else {f["out_dep"][:10] for f in flights}  # plná odpoveď nemusí mať všetky dni
+            days = self.known[origin, first]
+        return days is None or dep in days
+
+
+def with_days(params, flights):
+    """Doplní deň odletu, deň návratu a miesto odletu, ku ktorým let patrí."""
+    origins = [p["kiwi"] for p in [params["origin"]] + params.get("nearby", [])]
+    of = lambda f: next((o for o in origins if f["out_from"] in places.codes_of(o)), origins[0])
+    return [dict(f, dep=f["out_dep"][:10], ret=(f.get("in_dep") or f["out_dep"])[:10], origin=of(f)) for f in flights]
+
+
 class Worker(threading.Thread):
-    """Vlákno, ktoré robí hľadania a kontroly obľúbených. Termíny jedného hľadania načíta po troch naraz."""
+    """Vlákno, ktoré robí hľadania a kontroly obľúbených. Z jedného hľadania načítava tri termíny naraz."""
 
     def __init__(self):
         super().__init__(daemon=True, name="kiwi")
@@ -277,47 +334,79 @@ class Worker(threading.Thread):
             return
         params = db.get_search(search_id)["params"]
         db.skip_past(search_id)
-        failed_in_row, times, width = 0, [], AT_ONCE
+        direct = DirectDays(params)
+        failed_in_row, last, width, count, started, running = 0, None, AT_ONCE, 0, time.time(), {}
+        key = lambda job: (job["dep"], job["ret"], job["origin"], job["rough"])
         with ThreadPoolExecutor(AT_ONCE) as pool:
-            while db.get_status(search_id) == "running":
-                self.check_favorites()  # jeden kliknutý termín nemá čakať na celé hľadanie
-                jobs = db.next_jobs(search_id, width)
-                if not jobs:
-                    db.set_status(search_id, "done", only_from=("running",))
+            if not places_search(params):
+                self.preview(search_id, params, pool)
+            while True:
+                if failed_in_row < 4 and db.get_status(search_id) == "running":
+                    self.check_favorites()  # jeden kliknutý termín nemá čakať na celé hľadanie
+                    jobs = [j for j in db.next_jobs(search_id, width + len(running)) if key(j) not in running.values()]
+                    for job in jobs[:max(0, width - len(running))]:
+                        running[pool.submit(self.do, params, job, direct)] = key(job)
+                if not running:
                     break
-                started = time.time()
-                errors = [e for e in pool.map(lambda job: self.do(params, job), jobs) if e]
-                failed_in_row = failed_in_row + len(errors) if errors else 0
-                if failed_in_row >= 4:
-                    db.set_status(search_id, "error", str(errors[-1]), only_from=("running",))
-                    break
-                width = 1 if errors else AT_ONCE
-                times.append((time.time() - started) / len(jobs))
-                time.sleep(PAUSE)
-        if len(times) >= 3:
-            self.remember_speed(params["cabin"], sum(times) / len(times))
+                for done in wait(running, return_when=FIRST_COMPLETED).done:
+                    del running[done]
+                    error, count = done.result(), count + 1
+                    failed_in_row, last, width = (failed_in_row + 1, error, 1) if error else (0, last, AT_ONCE)
+        if failed_in_row >= 4:
+            db.set_status(search_id, "error", str(last), only_from=("running",))
+        else:
+            db.set_status(search_id, "done", only_from=("running",))
+        if count >= 2 * BURST:
+            self.remember_speed(params["cabin"], (time.time() - started - BURST * FAST) / (count - BURST))
 
-    def do(self, params, job):
+    @staticmethod
+    def preview(search_id, params, pool):
+        """Kiwi vie dať ceny celého týždňa jednou odpoveďou. Prvé ceny sú tak hneď a presné sa začnú od najlacnejších dní."""
+        days = [date.fromisoformat(d) for d in db.days_without_price(search_id)]
+        if len(days) <= WEEK:
+            return
+        origins = ",".join(",".join(sorted(places.codes_of(p["kiwi"]))) for p in [params["origin"]] + params.get("nearby", []))
+
+        def load(first):
+            how.reserve, how.later, how.stopped = RESERVE, True, lambda: db.get_status(search_id) != "running"
+            try:
+                flights = quick(params, origins, first, min(first + timedelta(WEEK - 1), days[-1]))
+            except (KiwiError, Stopped):
+                return  # odhad nie je nutný, presné ceny prídu aj tak
+            db.save_preview(search_id, with_days(params, [f for f in flights if (f.get("in_dep") or f["out_dep"])[:10] <= params["date_to"]]))
+        weeks = [days[0] + timedelta(i) for i in range(0, (days[-1] - days[0]).days + 1, WEEK)]
+        list(pool.map(load, [w for w in weeks if any(w <= d < w + timedelta(WEEK) for d in days)]))
+
+    def do(self, params, job, direct):
         """Načíta a uloží jeden termín. Vráti chybu, ak sa to nepodarilo."""
+        how.reserve, how.later, how.stopped = RESERVE, True, lambda: db.get_status(job["search_id"]) != "running"
+        again = job["status"] == "again"
+        if again:
+            time.sleep(max(0, EMPTY_LATER - (datetime.now() - datetime.fromisoformat(job["fetched_at"])).total_seconds()))
         try:
             if job["rough"] == 2:
                 flights = fetch_country(params, job["origin"], job["dep"], job["ret"])
             elif job["rough"]:
                 flights = fetch(params, job["origin"], job["dep"], job["ret"], job["ret_to"])
             else:
-                flights = fetch_kinds(params, job["origin"], job["dep"], job["ret"])
+                flights = fetch_kinds(params, job["origin"], job["dep"], job["ret"], direct=lambda: direct.maybe(job["origin"], job["dep"]))
         except KiwiError as e:
             db.set_job(job, "error")
             return e
+        except Stopped:
+            return  # termín ostáva na pokračovanie
+        if not flights and not again and job["rough"] != 1:
+            db.set_job(job, "again")  # overí sa na konci, aby naň nečakali ostatné termíny
+            return
         self.save(params, job, flights)
         db.set_job(job, "ok" if flights else "empty")
+        if not flights:
+            db.give_up(job["search_id"], job["origin"])
 
     @staticmethod
     def save(params, job, flights):
         if job["rough"]:
-            origins = [p["kiwi"] for p in [params["origin"]] + params.get("nearby", [])]
-            of = lambda f: next((o for o in origins if f["out_from"] in places.codes_of(o)), origins[0])
-            flights = [dict(f, dep=f["out_dep"][:10], ret=(f.get("in_dep") or f["out_dep"])[:10], origin=of(f)) for f in flights]
+            flights = with_days(params, flights)
             if job["rough"] == 2:
                 db.save_places(job["search_id"], places.codes_of(job["origin"]), flights)
             else:
@@ -333,8 +422,7 @@ class Worker(threading.Thread):
 
     @staticmethod
     def remember_speed(cabin, seconds):
-        old = speed()[cabin]
-        db.save_settings({"speed_" + cabin: round((old + seconds) / 2, 2)})
+        db.save_settings({"pace_" + cabin: round((speed()[cabin] + max(.5, min(10, seconds))) / 2, 2)})
 
     # ---------- obľúbené ----------
     def check_favorites(self):
@@ -375,4 +463,10 @@ class Worker(threading.Thread):
 
 def speed():
     saved = db.get_settings()
-    return {cabin: saved.get("speed_" + cabin, seconds) for cabin, seconds in SPEED.items()}
+    return {cabin: saved.get("pace_" + cabin, seconds) for cabin, seconds in SPEED.items()}
+
+
+def time_left(count, cabin):
+    """Odhad v sekundách: časť termínov pôjde rýchlo zo zásoby, zvyšok stálym tempom."""
+    fast = min(count, max(0, gate.left()))
+    return round(fast * FAST + (count - fast) * speed()[cabin])
