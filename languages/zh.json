@@ -494,7 +494,7 @@
   "ac_man": "男",
   "ac_else": "其他",
   "ac_unset": "未填写",
-  "ac_origin": "原籍国",
+  "town_none": "找不到这个地方。请选择附近较大的城市。",
   "ac_post": "邮政编码",
   "ac_country": "国家",
   "ac_blank": "任何一项都可以留空。",
