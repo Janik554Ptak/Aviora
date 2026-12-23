@@ -1,2 +1,2 @@
 """Pred každou novou inštalačkou toto číslo zvýš."""
-VERSION = "1.3.0"
+VERSION = "1.4.0"
