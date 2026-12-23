@@ -409,6 +409,12 @@
   "back_search": "Back to search",
   "show_results": "Show results",
 
+  "tray_keep": "Keep running in the tray",
+  "tray_keep_hint": "The close button only hides the window and searches go on. Click the icon next to the clock to return where you left off. To quit completely, right-click that icon.",
+  "tray_still": "Aviora is still running",
+  "tray_still_text": "Click this icon to return where you left off. Right-click it to quit.",
+  "tray_exit": "Quit Aviora",
+  "news": "What’s new",
   "tray_open": "Open Aviora",
   "tray_quit": "Stop watching",
   "tray_tip": "Aviora is watching your favourite flights",
