@@ -274,29 +274,3 @@ tbody tr:last-child td { border-bottom: 0; }
 .detail td { background: var(--sunken); white-space: normal; padding: 16px 18px; }
 
 .filter-toggle { display: none; }
-
-/* obľúbené */
-.fav-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
-.fav-card { display: grid; gap: 11px; align-content: start; }
-.fav-card.past { opacity: .65; }
-.fav-card header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; }
-.fav-legs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; font-variant-numeric: tabular-nums; }
-.fav-legs b { font-weight: 600; font-size: 14px; display: block; }
-.fav-note { font-style: italic; color: var(--ink-2); }
-.fav-price, .fav-now { display: flex; align-items: center; gap: 16px; }
-.fav-price strong { font-size: 27px; font-weight: 600; white-space: nowrap; }
-.trend { display: block; font-size: 14px; color: var(--ink-2); }
-.trend.down { color: var(--good); font-weight: 600; }
-.trend.up { color: var(--bad); font-weight: 600; }
-.fav-card .badge { justify-self: start; }
-#fav { width: min(640px, calc(100vw - 24px)); }
-#fav-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding-top: 8px; }
-.fav-now { background: var(--sunken); border-radius: 12px; padding: 14px 18px; }
-.fav-now strong { font-size: 36px; font-weight: 600; line-height: 1.1; white-space: nowrap; }
-.fav-now.wait strong { opacity: .5; }
-.fav-flight { display: grid; gap: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
-.fav-scroll { max-height: 210px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; }
-.fav-history th { padding: 9px 12px; }
-.fav-history td { padding: 7px 12px; }
-.fav-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-#fav-body .links { margin-top: 0; }
