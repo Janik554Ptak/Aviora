@@ -54,4 +54,7 @@ jobs:
 
       - name: Publish
         if: steps.version.outputs.new == 'true'
-        run: gh release create "v${{ steps.version.outputs.version }}" "$env:RUNNER_TEMP\out\Aviora-Setup.exe" --title "Aviora ${{ steps.version.outputs.version }}" --generate-notes --target $env:GITHUB_SHA
+        run: |
+          python -X utf8 updates/news.py "${{ steps.version.outputs.version }}" "$env:RUNNER_TEMP\news.md"
+          if ($LASTEXITCODE) { exit 1 }
+          gh release create "v${{ steps.version.outputs.version }}" "$env:RUNNER_TEMP\out\Aviora-Setup.exe" --title "Aviora ${{ steps.version.outputs.version }}" --notes-file "$env:RUNNER_TEMP\news.md" --generate-notes --target $env:GITHUB_SHA
