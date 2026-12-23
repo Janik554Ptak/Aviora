@@ -406,6 +406,12 @@
   "back_search": "Nazaj na iskanje",
   "show_results": "Pokaži rezultate",
 
+  "tray_keep": "Naj teče ob uri",
+  "tray_keep_hint": "Križec okno samo skrije, iskanje pa teče naprej. Klik na ikono ob uri te vrne tja, kjer si končal. Aplikacijo povsem zapreš z desnim klikom na to ikono.",
+  "tray_still": "Aviora še teče",
+  "tray_still_text": "Klikni to ikono za vrnitev. Z desnim klikom jo zapreš.",
+  "tray_exit": "Zapri Aviora",
+  "news": "Kaj je novega",
   "tray_open": "Odpri Aviora",
   "tray_quit": "Ustavi spremljanje",
   "tray_tip": "Aviora spremlja tvoje priljubljene lete",
