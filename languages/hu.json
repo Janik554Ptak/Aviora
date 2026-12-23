@@ -406,6 +406,12 @@
   "back_search": "Vissza a kereséshez",
   "show_results": "Találatok",
 
+  "tray_keep": "Fusson tovább az óra mellett",
+  "tray_keep_hint": "A bezárás csak elrejti az ablakot, a keresés folytatódik. Az óra melletti ikonra kattintva oda térsz vissza, ahol abbahagytad. A teljes kilépéshez kattints jobb gombbal az ikonra.",
+  "tray_still": "Az Aviora tovább fut",
+  "tray_still_text": "Kattints erre az ikonra a visszatéréshez. Kilépés jobb gombbal.",
+  "tray_exit": "Kilépés az Aviora appból",
+  "news": "Újdonságok",
   "tray_open": "Aviora megnyitása",
   "tray_quit": "Figyelés leállítása",
   "tray_tip": "Az Aviora figyeli a kedvenc járataidat",
