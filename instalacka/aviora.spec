@@ -14,5 +14,5 @@ a = Analysis([os.path.join(root, "app", "main.py")], pathex=[root],
              datas=[(os.path.join(root, "places", "airports.json"), "places"), (os.path.join(root, "frontend"), "frontend")],
              hiddenimports=["server.server", "desktop.window", "desktop.splash", "webview.platforms.winforms", "clr"],
              excludes=["tkinter", "unittest", "pydoc", "test_app", "PIL", "numpy", "setuptools", "pip", "webview.platforms.qt", "webview.platforms.gtk", "webview.platforms.cocoa"])
-exe = EXE(PYZ(a.pure), a.scripts, exclude_binaries=True, name="Aviora", icon=os.path.join(root, "frontend", "aviora.ico"), version=info, console=False, upx=False)
+exe = EXE(PYZ(a.pure), a.scripts, exclude_binaries=True, name="Aviora", icon=os.path.join(root, "frontend", "img", "aviora.ico"), version=info, console=False, upx=False)
 COLLECT(exe, a.binaries, a.datas, upx=False, name="Aviora")

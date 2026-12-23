@@ -1,4 +1,4 @@
-﻿"""Vyrobí frontend/aviora.ico z rovnakých tvarov, aké má logo pri štarte."""
+﻿"""Vyrobí frontend/img/aviora.ico z rovnakých tvarov, aké má logo pri štarte."""
 import os
 import struct
 import sys
@@ -42,7 +42,7 @@ images, offset, head, data = [picture(s) for s in sizes], 6 + 16 * len(sizes), s
 for size, png in zip(sizes, images):
     head += struct.pack("<BBBBHHII", size % 256, size % 256, 0, 0, 1, 32, len(png), offset + len(data))
     data += png
-with open(os.path.join(ROOT, "frontend", "aviora.ico"), "wb") as f:
+with open(os.path.join(ROOT, "frontend", "img", "aviora.ico"), "wb") as f:
     f.write(head + data)
 if len(sys.argv) > 1:  # ukážka na pozretie
     open(sys.argv[1], "wb").write(images[-1])
