@@ -399,6 +399,13 @@
   "e_update_check": "Tidak dapat memeriksa versi baru. Periksa internet Anda dan coba lagi.",
   "e_update": "Pembaruan gagal. Coba lagi.",
 
+  "near": "Bandara di dekat Anda",
+  "near_hint": "Aviora menyarankannya berdasarkan perkiraan tempat koneksi internet Anda. Lokasi persis Anda tidak dicari. Tempat diperkirakan oleh layanan GeoJS dan hanya disimpan di komputer ini.",
+  "near_note": "Jarak dihitung kira-kira dari tempat Anda.",
+
+  "back_search": "Kembali ke pencarian",
+  "show_results": "Lihat hasil",
+
   "tray_open": "Buka Aviora",
   "tray_quit": "Berhenti memantau",
   "tray_tip": "Aviora memantau penerbangan favorit Anda",
