@@ -1,5 +1,38 @@
 [
   {
+    "version": "1.7.0",
+    "en": {
+      "new": [
+        "Exact dates: pick the departure and return day in the calendar and see all flights on those days, not only the cheapest one. More flights can be loaded with a button.",
+        "For exact dates, a grid shows the prices up to 3 days earlier and later.",
+        "For an exact number of nights, you can also search 1 or 3 nights shorter and longer.",
+        "You can include cabin or checked baggage in the price already when searching.",
+        "When a search finishes while Aviora is hidden, Windows tells you."
+      ],
+      "changed": [
+        "Links to Skyscanner and Kiwi are now on every flight card."
+      ],
+      "fixed": [
+        "The bar with the last search no longer covers the Done button in the calendar."
+      ]
+    },
+    "sk": {
+      "new": [
+        "Presné dátumy: v kalendári vyber deň odletu a návratu a uvidíš všetky lety v tie dni, nie iba najlacnejší. Ďalšie lety načítaš tlačidlom.",
+        "Pri presných dátumoch tabuľka ukáže aj ceny do 3 dní skôr a neskôr.",
+        "Pri presnom počte nocí sa dá hľadať aj o 1 alebo 3 noci kratší a dlhší pobyt.",
+        "Cenu s príručnou alebo podanou batožinou si zvolíš už pri hľadaní.",
+        "Keď hľadanie dobehne, kým je Aviora skrytá, oznámi ti to Windows."
+      ],
+      "changed": [
+        "Odkazy na Skyscanner a Kiwi sú priamo na karte každého letu."
+      ],
+      "fixed": [
+        "Pásik s posledným hľadaním už nezakrýva tlačidlo Hotovo v kalendári."
+      ]
+    }
+  },
+  {
     "version": "1.6.0",
     "en": {
       "new": [
