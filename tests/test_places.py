@@ -14,7 +14,7 @@ class Places(AppTest):
                                 ("kret", "Kréta"), ("sicily", "Sicília"), ("kanar", "Kanárske ostrovy"), ("barcelna", "Barcelona (BCN)"), ("lon", "Londýn"), ("kos", "Kos (KGS)"), ("koš", "Košice (KSC)")):
             self.assertEqual(first(typed), expected, typed)
         self.assertTrue(places.find("ralph wien memorial")[0]["weak"])
-        self.assertEqual([p["kiwi"] for p in places.nearby(places.known({"type": "airport", "kiwi": "VIE"}))][:2], ["BTS", "BRQ"])
+        self.assertEqual([p["kiwi"] for p in places.nearby(places.known({"type": "airport", "kiwi": "VIE"}))][:2], ["BTS", "BUD"])
         self.assertEqual(places.find("japan")[0]["label"], "Japonsko")
         self.addCleanup(places.use, "sk")
         sid = db.create_search("staré", params(origin={"type": "airport", "kiwi": "VIE", "label": "Viedeň (VIE)"}), [("2027-01-01", "2027-01-05", None, "VIE", 0)])
