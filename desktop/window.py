@@ -3,6 +3,8 @@
 Stránka si zmenu okna pýta cez /api/window v server/server.py, k objektom Pythonu prístup nemá. Okno je
 Windows Forms, preto sa mení priamo cez jeho vlastnosti. Všetky rozmery sú v skutočných bodoch obrazovky.
 """
+import threading
+
 from database import db
 from desktop import system
 
@@ -19,6 +21,7 @@ class Frame:
         self._words, self._clicked = {}, self.front
         self.hidden = self._leaving = False
         self.on_quit = lambda: None
+        self.on_hide = lambda: False  # vráti, či má stránka začať odznova
 
     def _attach(self, window, mode, theme, keep, words):
         self._window, self._mode, self._theme = window, "window", theme
@@ -156,11 +159,19 @@ class Frame:
             args.Cancel = True
             self._window.native.Hide()
             self.hidden = True
+            threading.Thread(target=self._after_hide, daemon=True).start()  # nech okno na nič nečaká
             if not db.get_settings().get("tray_told"):  # povie sa to iba raz
                 db.save_settings({"tray_told": 1})
                 self.notify(self._words["tray_still"], self._words["tray_still_text"], self.front)
         else:
             self._drop_icon()
+
+    def _after_hide(self):
+        if self.on_hide():
+            self._run("freshPage()")
+
+    def _run(self, script):
+        self._ui(lambda: self._window.native.browser.webview.CoreWebView2.ExecuteScriptAsync(script) and None)
 
     def notify(self, title, text, clicked):
         """Upozornenie Windows. clicked sa zavolá po kliknutí naň."""
@@ -179,7 +190,7 @@ class Frame:
     def show(self, address):
         """Otvorí okno na stránke appky: oblubene alebo číslo hľadania."""
         self.front()
-        self._ui(lambda: self._window.native.browser.webview.CoreWebView2.ExecuteScriptAsync("location.hash = '%s'" % address) and None)
+        self._run("location.hash = '%s'" % address)
 
     def quit(self):
         """Naozaj ukončí appku."""
