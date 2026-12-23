@@ -1,5 +1,36 @@
 [
   {
+    "version": "1.8.0",
+    "en": {
+      "new": [
+        "Watch a whole route: set your price in the results and Aviora checks the entire period twice a day. When something drops to your price, it tells you, also with a Windows notification.",
+        "Compare 2 or 3 flights side by side: price, times, stops and baggage. The best value in each row is green.",
+        "New filter in the detailed view: departure time of the return flight."
+      ],
+      "changed": [
+        "Settings are split into sections and sounds are in a list with a play button.",
+        "Search cards on the home page show when prices were last loaded, and you can delete a search right there.",
+        "Watched prices are now reported also when they drop in the check right after Aviora starts.",
+        "A favourite flight that reaches your price now triggers a notification even when background watching is off, as long as Aviora is running.",
+        "The empty Favourites page has a button that takes you to the search."
+      ]
+    },
+    "sk": {
+      "new": [
+        "Stráženie celej trasy: pri výsledkoch si nastavíš cenu a Aviora dvakrát denne prejde celé obdobie. Keď niečo klesne na tvoju cenu, povie ti to, aj cez upozornenie Windows.",
+        "Porovnanie 2 alebo 3 letov vedľa seba: cena, časy, prestupy a batožina. Najlepšia hodnota v riadku je zelená.",
+        "Nový filter v podrobnom zobrazení: čas odletu späť."
+      ],
+      "changed": [
+        "Nastavenia sú rozdelené do častí a zvuky sú v zozname s tlačidlom na prehratie.",
+        "Karty hľadaní na úvodnej stránke ukazujú, kedy sa ceny naposledy načítali, a hľadanie vymažeš priamo tam.",
+        "Upozornenie príde aj vtedy, keď cena klesne pri kontrole hneď po spustení Aviory.",
+        "Keď obľúbený let klesne na tvoju cenu, upozornenie príde aj pri vypnutom strážení na pozadí, stačí, že Aviora beží.",
+        "Prázdna stránka Obľúbené má tlačidlo, ktoré ťa vezme na hľadanie."
+      ]
+    }
+  },
+  {
     "version": "1.7.1",
     "en": {
       "new": [
