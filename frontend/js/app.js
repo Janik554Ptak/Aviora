@@ -1,32 +1,38 @@
 /* Štart appky: prepínanie domov / výsledky a uložené hľadania. Adresa #5 znamená hľadanie číslo 5, #oblubene obľúbené. */
-let searches = [], shown = '', behind = null;  // shown: zobrazená adresa, behind: kam sa z obľúbených vráti šípka späť
+let searches = [], shown = '', behind = { hash: '', scroll: 0 };  // shown: zobrazená adresa, behind: kam sa z obľúbených vráti šípka späť
+let last = null;  // naposledy otvorené hľadanie a ako vyzeralo, ponúka ho pásik dole
 const lastStatus = new Map();
 
 /* Stráži všetky hľadania. Keď niektoré dobehne, zahrá zvuk, nech je otvorené čokoľvek. */
 async function watchSearches() {
   clearTimeout(watchSearches.timer);
+  const mine = watchSearches.seq = (watchSearches.seq || 0) + 1;
   let wait = 0;
   try {
-    searches = await api('/searches');
+    const found = await api('/searches');
+    if (mine !== watchSearches.seq) return;  // medzitým sa pýtalo znova
+    searches = found;
     for (const s of searches) {
       const before = lastStatus.get(s.id);
       if ((before === 'running' || before === 'queued') && (s.status === 'done' || s.status === 'error')) {
         playSound();
         const name = searchName(s.params);
-        toast(s.status === 'error' ? t('finished_error', name) : s.best == null ? t('finished_none', name) : t('finished', name, money(s.best)));
+        if (document.body.dataset.page === 'results' || !lastShown(s.id)) toast(s.status === 'error' ? t('finished_error', name) : s.best == null ? t('finished_none', name) : t('finished', name, money(s.best)));
       }
       lastStatus.set(s.id, s.status);
     }
     if (searches.some(s => s.status === 'running' || s.status === 'queued')) wait = 1500;
     if (state.id == null) renderHome();
   } catch (e) { wait = 4000; }
+  if (mine !== watchSearches.seq) return;
   if (wait) watchSearches.timer = setTimeout(watchSearches, wait);
 }
 
 function renderHome() {
-  $('search-list').replaceChildren(...(searches.length ? searches.map(s => {
+  renderLast();
+  updateList($('search-list'), (searches.length ? searches.map(s => {
     const p = s.params, busy = s.status === 'running' || s.status === 'queued';
-    return el('button', { type: 'button', class: 'card saved', onclick: () => { location.hash = s.id; } },
+    return el('button', { type: 'button', 'data-id': s.id, class: 'card saved', onclick: () => { location.hash = s.id; } },
       el('strong', {}, searchName(p)),
       el('span', {}, `${tripText(p)}, ${dayShort(p.date_from)} – ${dayFull(p.date_to)}`),
       el('span', {}, `${t('n_people', persons(p))}, ${lower(t(p.cabin))}`),
@@ -35,16 +41,43 @@ function renderHome() {
   }) : [el('p', { class: 'hint' }, t('no_searches'))]));
 }
 
+/* Počas hľadania sa zoznam mení každú chvíľu. Tlačidlá ostávajú, mení sa iba ich obsah, inak by sa klik stratil. */
+function updateList(box, items) {
+  items.forEach((item, i) => {
+    const old = box.children[i];
+    if (!old) box.append(item);
+    else if (!item.dataset.id || old.dataset.id !== item.dataset.id) old.replaceWith(item);
+    else if (old.innerHTML !== item.innerHTML) old.replaceChildren(...item.childNodes);
+  });
+  while (box.children.length > items.length) box.lastChild.remove();
+}
+
+/* Pásik dole: kým je otvorená iná stránka, vedie späť k poslednému hľadaniu. */
+const lastShown = id => !!last && last.id === id && !last.closed;
+function renderLast() {
+  const s = document.body.dataset.page !== 'results' && last && !last.closed && searches.find(x => x.id === last.id), busy = s && isBusy(s);
+  $('last').hidden = !s;
+  document.body.classList.toggle('has-last', !!s);
+  if (!s) return;
+  $('last-name').textContent = searchName(s.params);
+  $('last-state').textContent = s.status === 'running' ? t('s_running', Math.round(100 * s.done / s.total)) : busy ? t('s_queued') : s.best != null ? `${t('from_price')} ${money(s.best)}` : t('s_none');
+  $('last-open').textContent = t(busy ? 'back_search' : 'show_results');
+  $('last-bar').style.width = (busy ? 100 * s.done / s.total : 100) + '%';
+}
+
 function route() {
   const id = +location.hash.slice(1) || null, page = id != null ? 'results' : location.hash === '#oblubene' ? 'favorites' : 'home';
   if (id === state.id && page === document.body.dataset.page && (id == null || state.data)) return;
   clearTimeout(refresh.timer);
-  const back = behind && document.body.dataset.page === 'favorites' && behind.hash === location.hash ? behind : null;
-  if (page === 'favorites') behind = { hash: shown, state: { ...state }, filter, scroll: scrollY };
+  const from = document.body.dataset.page;
+  if (from === 'results') last = { id: state.id, data: state.data, state: { ...state }, filter, scroll: scrollY };
+  const back = id != null && last && last.id === id && last.data ? last : null;
+  const homeAgain = page === 'home' && from === 'favorites' && behind.hash === location.hash;
+  if (page === 'favorites') behind = { hash: shown, scroll: scrollY };
   shown = location.hash;
   Object.assign(state, { id, data: null, view: 'simple', order: 'cheapest', all: false, scope: 'dates', rows: ROWS, sort: 'price', dir: 1, open: null, signature: '' });
   filter = noFilters();
-  if (back && id != null) { Object.assign(state, back.state, { signature: '' }); filter = back.filter; }  // výsledky ostanú tak, ako boli
+  if (back) { Object.assign(state, back.state, { signature: '' }); filter = back.filter; fillForm(state.data.params); }  // výsledky ostanú tak, ako boli
   document.body.dataset.page = page;
   if (page === 'home') { heroIndex = null; renderHero(); }
   $('r-fly').replaceChildren();
@@ -55,7 +88,8 @@ function route() {
   $('result-view').hidden = !state.data;
   $('form-error').hidden = true;
   if (state.data) render();
-  scrollTo(0, back ? back.scroll : 0);
+  scrollTo(0, back ? back.scroll : homeAgain ? behind.scroll : 0);
+  renderLast();
   if (id == null) watchSearches();
   else refresh().then(() => { $('result-view').hidden = !state.data; if (state.data) renderView(); });
 }
@@ -74,7 +108,9 @@ function renderHero() {
 
 translatePage(); setupWindow(); setupForm(); setupResults(); setupFavorites(); setupUpdates(); renderSettings();
 $('logo').addEventListener('click', () => { location.hash = ''; });
-document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => { location.hash = state.id == null && behind ? behind.hash : ''; }));
+document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => { location.hash = state.id == null ? behind.hash : ''; }));
+$('last-open').addEventListener('click', () => { location.hash = last.id; });
+$('last-close').addEventListener('click', () => { last.closed = true; renderLast(); });
 $('open-settings').addEventListener('click', () => $('settings').showModal());
 document.querySelectorAll('[data-dismiss]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
@@ -94,3 +130,4 @@ route();
 loadFavorites().then(() => { if (state.data) renderView(); });
 if (state.id != null) watchSearches();
 freshRates();
+loadNear().then(() => { if (form.origin) originChanged(form.nearby); });
