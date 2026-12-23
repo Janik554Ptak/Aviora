@@ -23,7 +23,7 @@ function renderSettings() {
 
 /* Prekreslí celú stránku po zmene jazyka alebo meny. */
 function renderAll() {
-  translatePage(); renderHero(); renderSettings(); renderForm(); renderHome(); renderFavorites();
+  translatePage(); renderHero(); renderSettings(); renderForm(); renderHome(); renderQueue(); renderFavorites();
   if (state.data) render();
 }
 async function change(values) {
