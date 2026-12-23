@@ -73,7 +73,7 @@ function card(f) {
       isPlaces() ? thereButton(f, true) : verified ? link(skyUrl(f), '', t('open_sky'), true) : withBags() ? link(kiwiUrl, '', t('open_kiwi'), true)
         : el('button', { type: 'button', class: 'primary', disabled: working(f), title: t('verify_tip'), onclick: () => verify(f) }, t('verify')),
       el('div', { class: 'buy' }, verified || f.open_jaw ? null : link(skyUrl(f), 'Skyscanner', t('open_sky')), withBags() && !isPlaces() ? null : link(kiwiUrl, 'Kiwi', t('open_kiwi'))),
-      el('button', { type: 'button', class: 'link', 'aria-expanded': String(open), onclick: () => { state.open = open ? null : f.id; renderSimple(); } }, t(open ? 'hide_details' : 'details'))),
+      el('div', { class: 'card-links' }, el('button', { type: 'button', class: 'link', 'aria-expanded': String(open), onclick: () => { state.open = open ? null : f.id; renderSimple(); } }, t(open ? 'hide_details' : 'details')), compareButton(f))),
     open ? el('div', { class: 'card-details' }, details(f, true)) : null);
 }
 
