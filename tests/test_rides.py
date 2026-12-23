@@ -61,7 +61,7 @@ class Whole(AppTest):
             con.execute("DELETE FROM rides")
 
     def work(self, found):
-        with mock.patch.object(rides, "SERVICES", (lambda home, air, day, there: found(air["code"], day.isoformat(), there),)), mock.patch.object(rides, "road", return_value=100):
+        with mock.patch.object(rides, "SERVICES", (lambda home, air, day, there: found(air["code"], day.isoformat(), there),)), mock.patch.object(rides, "road", return_value=500):
             for _ in range(200):
                 items = server.travel.next_items()
                 if not items:
@@ -98,7 +98,7 @@ class Whole(AppTest):
         self.assertEqual({p for p, _ in data["rides"]["prices"].values()}, {63, 183})  # ostatné sa odhadnú podľa známych
         self.assertEqual([s["best"] for s in self.http.get("/api/searches").get_json() if s["id"] == sid], [163])
         one = self.http.get("/api/flights/%d/rides" % best["id"]).get_json()
-        self.assertEqual((one["left"], one["there"]["offers"][0]["price"], one["back"]["offers"][0]["price"], one["there"]["km"], one["there"]["fuel"]), (0, 30, 33, 100, 12))
+        self.assertEqual((one["left"], one["there"]["offers"][0]["price"], one["back"]["offers"][0]["price"], one["there"]["km"], one["there"]["fuel"]), (0, 30, 33, 500, 60))
         self.http.post("/api/searches/%d/home" % sid, json={"home": None})
         self.assertNotIn("rides", look())
         self.assertEqual(self.http.get("/api/flights/%d/rides" % best["id"]).status_code, 400)
@@ -110,8 +110,19 @@ class Whole(AppTest):
         see(HOME)
         self.work(lambda code, day, there: [])
         got = see(HOME)
-        self.assertEqual((got["prices"][1], got["left"], got["found"]), ([24, 0], 0, False))  # palivo za auto, nie za osobu
+        self.assertEqual((got["prices"][1], got["left"], got["found"]), ([120, 0], 0, False))  # palivo za auto, nie za osobu
         see(HOME, out_from="QQQ", in_to=None, out_dep=None, in_arr=None)  # ručná cena ani neznáme letisko nič nepokazia
+
+    def test_no_car_across_the_sea(self):
+        travel, york = server.travel, {"label": "New York", "lat": 40.71, "lon": -74.0}
+        self.assertIsNone(travel.car(york, "VIE"))
+        dublin = {"label": "Dublin", "lat": 53.35, "lon": -6.26}
+        self.assertGreater(travel.car(dublin, "LHR"), 450)
+        travel.known[travel.key(dublin, "LHR", "car", "")] = ("9999", 210)  # mapa skrátila cestu po breh
+        self.assertIsNone(travel.car(dublin, "LHR"))
+        f = dict(flight(50, "2027-05-01", "2027-05-05"), id=1, origin="VIE")
+        self.assertEqual(travel.view([f], york, False, 1, lambda f: "VIE", lambda f: f["id"])["prices"], {1: [0, 0]})
+        self.assertEqual([travel.details(f, york, False, 1, "VIE")["there"][k] for k in ("km", "fuel")], [None, None])
 
     def test_unsold_day_and_outage(self):
         far = date.today() + timedelta(200)
