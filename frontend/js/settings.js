@@ -11,7 +11,8 @@ function renderSettings() {
   dropdown($('s-currency'), SETTINGS.currencies.map(key => ({ key, label: key, note: currency(key) })), SETTINGS.currency, v => change({ currency: v }));
   $('s-rate').hidden = SETTINGS.currency === 'EUR';
   $('s-rate').textContent = SETTINGS.currency === 'EUR' ? '' : `1 € = ${rate().toLocaleString(LOCALE(), { maximumSignificantDigits: 5 })} ${SETTINGS.currency}. ${t('rate_note', dayFull(SETTINGS.rates.day))}`;
-  choices($('s-sound'), [...Object.keys(SOUNDS), 'none'].map(k => [k, t('snd_' + k)]), SETTINGS.sound, v => { change({ sound: v }); playSound(v); });
+  dropdown($('s-sound'), [...Object.keys(SOUNDS), 'none'].map(key => ({ key, label: t('snd_' + key) })), SETTINGS.sound, v => { change({ sound: v }); playSound(v); });
+  $('play-sound').disabled = SETTINGS.sound === 'none';
   $('set-tray').hidden = $('set-background').hidden = $('set-forget').hidden = !SETTINGS.desktop;
   choices($('s-tray'), ['on', 'off'].map(k => [k, t('bg_' + k)]), SETTINGS.tray, v => change({ tray: v }));
   choices($('s-background'), ['off', 'on'].map(k => [k, t('bg_' + k)]), SETTINGS.background, v => change({ background: v }));
@@ -19,6 +20,31 @@ function renderSettings() {
   $('version').textContent = t('version', SETTINGS.version);
   $('s-volume').value = SETTINGS.volume;
   $('s-volume-text').textContent = SETTINGS.volume + ' %';
+}
+
+const PARTS = ['general', 'alerts', 'privacy', 'about'];
+function showPart(name) {
+  for (const p of PARTS) {
+    const tab = document.querySelector(`[data-part="${p}"]`);
+    $('part-' + p).hidden = p !== name;
+    tab.setAttribute('aria-selected', String(p === name));
+    tab.tabIndex = p === name ? 0 : -1;
+  }
+}
+function setupSettings() {
+  $('open-settings').addEventListener('click', () => { showPart('general'); $('settings').showModal(); });
+  for (const p of PARTS) document.querySelector(`[data-part="${p}"]`).addEventListener('click', () => showPart(p));
+  $('settings-tabs').addEventListener('keydown', e => {
+    const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!by) return;
+    const next = PARTS[(PARTS.indexOf(document.activeElement.dataset.part) + by + PARTS.length) % PARTS.length];
+    showPart(next);
+    document.querySelector(`[data-part="${next}"]`).focus();
+  });
+  $('play-sound').addEventListener('click', () => playSound());
+  $('forget').addEventListener('click', () => api('/window/forget', { method: 'POST' }).then(() => toast(t('forgotten')), e => toast(e.message)));
+  $('s-volume').addEventListener('input', e => { $('s-volume-text').textContent = e.target.value + ' %'; });
+  $('s-volume').addEventListener('change', e => { change({ volume: +e.target.value }); playSound(); });
 }
 
 /* Prekreslí celú stránku po zmene jazyka alebo meny. */
