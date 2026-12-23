@@ -1,9 +1,10 @@
-"""Režimy okna: obyčajné okno, malé okno, bez okrajov a celá obrazovka.
+"""Režimy okna: obyčajné okno, malé okno, bez okrajov a celá obrazovka. Krížik okno iba skryje k hodinám.
 
 Stránka si zmenu okna pýta cez /api/window v server/server.py, k objektom Pythonu prístup nemá. Okno je
 Windows Forms, preto sa mení priamo cez jeho vlastnosti. Všetky rozmery sú v skutočných bodoch obrazovky.
 """
 from database import db
+from desktop import system
 
 SIZE, SMALL, SMALLEST = (1360, 900), (430, 780), (380, 520)
 EDGE = 60  # toľko bodov okna musí ostať na obrazovke, aby sa nedalo stratiť
@@ -13,11 +14,16 @@ class Frame:
     def __init__(self):
         self._window = self._grabbed = self._normal = None
         self._mode, self._theme = "window", "system"
+        self._icon = None          # ikona pri hodinách
+        self._keep = False         # krížik okno iba skryje
+        self._words, self._clicked = {}, self.front
+        self.hidden = self._leaving = False
+        self.on_quit = lambda: None
 
-    def _attach(self, window, mode, theme):
+    def _attach(self, window, mode, theme, keep, words):
         self._window, self._mode, self._theme = window, "window", theme
         self._normal = db.get_settings().get("bounds")
-        window.events.before_show += lambda: self._first(mode)
+        window.events.before_show += lambda: self._first(mode, keep, words)
         window.events.closing += self._remember
 
     # ---------- pomôcky ----------
@@ -32,13 +38,15 @@ class Frame:
         import System.Windows.Forms as forms
         return forms
 
-    def _first(self, mode):
+    def _first(self, mode, keep, words):
         def action():
             form = self._window.native
+            form.FormClosing += self._closing
             form.is_dark_theme = self._dark
             form.update_title_bar_theme()
             self._place(self._usual(self._forms().Screen.FromControl(form).WorkingArea))
         self._ui(action)
+        self.tray(keep, words)
         if mode != "window":
             self.mode(mode)
 
@@ -123,12 +131,60 @@ class Frame:
         self._ui(action)
 
     def close(self):
+        """To isté ako krížik okna."""
+        self._ui(lambda: self._window.native.Close())
+
+    # ---------- pri hodinách ----------
+    def tray(self, keep, words):
+        """keep: krížik okno iba skryje a appka beží ďalej, kým ju človek neukončí cez ikonu."""
+        def action():
+            self._drop_icon()
+            self._keep, self._words = keep, words
+            if keep:
+                self._icon = system.icon(words, "tray_exit", self.front, self.quit)
+                self._icon.BalloonTipClicked += lambda *_: self._clicked()
+        self._ui(action)
+
+    def _drop_icon(self):
+        if self._icon:
+            self._icon.Visible = False
+            self._icon.Dispose()
+            self._icon = None
+
+    def _closing(self, _, args):
+        if self._keep and not self._leaving and args.CloseReason == self._forms().CloseReason.UserClosing:  # vypnutie počítača sa nezdržiava
+            args.Cancel = True
+            self._window.native.Hide()
+            self.hidden = True
+            if not db.get_settings().get("tray_told"):  # povie sa to iba raz
+                db.save_settings({"tray_told": 1})
+                self.notify(self._words["tray_still"], self._words["tray_still_text"], self.front)
+        else:
+            self._drop_icon()
+
+    def notify(self, title, text, clicked):
+        """Upozornenie Windows. clicked sa zavolá po kliknutí naň."""
+        def action():
+            if self._icon:
+                self._clicked = clicked
+                self._icon.ShowBalloonTip(15000, title, text, getattr(self._forms().ToolTipIcon, "None"))
+        self._ui(action)
+
+    def favorites(self):
+        self.front()
+        self._ui(lambda: self._window.native.browser.webview.CoreWebView2.ExecuteScriptAsync("location.hash = 'oblubene'") and None)
+
+    def quit(self):
+        """Naozaj ukončí appku."""
+        self._leaving = True
+        self.on_quit()
         self._window.destroy()
 
     def front(self):
         """Ukáže okno a dá ho dopredu, aj keď bolo skryté alebo minimalizované."""
         def action():
             forms, form = self._forms(), self._window.native
+            self.hidden = False
             form.Show()
             if form.WindowState == forms.FormWindowState.Minimized:
                 form.WindowState = forms.FormWindowState.Normal
