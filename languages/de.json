@@ -113,7 +113,7 @@
   "when_exact": "Genaue Daten",
   "exact_hint": "Klicke auf den Abflugtag und dann auf den Rückflugtag.",
   "cal_back": "Ungefährer Preis der ganzen Reise bei Rückflug an diesem Tag, Abflug {0}.",
-  "note_bags": "Die Preise enthalten Gepäck. Skyscanner zeigt sie ohne Gepäck, deshalb lassen sie sich hier nicht prüfen.",
+  "note_bags": "Die Preise enthalten Gepäck. Skyscanner wird mit demselben Gepäck geprüft.",
   "near_dates": "Preise der umliegenden Tage",
   "near_dates_sub": "Spalten sind Abflugtage, Zeilen Rückflugtage. Klicke auf einen Preis, um alle Flüge an diesen Tagen zu suchen.",
   "load_more": "Weitere Flüge laden",
