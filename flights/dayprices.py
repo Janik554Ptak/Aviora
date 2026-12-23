@@ -16,11 +16,12 @@ from places import places
 FRESH_HOURS = 48   # staršie ceny sa načítajú znova
 WINDOWS = (7, 3)   # toľko dní odletu naraz berú rýchle požiadavky
 RETRY = 20         # po toľkých sekundách sa skúsia znova dni, ktoré sa nepodarilo načítať
+RESERVE = 14       # toľko zásoby požiadaviek nechajú presné ceny rýchlym farbám ďalšieho mesiaca
 FORGET = 12        # keď sa kalendár toľko sekúnd nepýta, je zavretý a načítavanie sa zastaví
 BASE = ("adults", "children", "infants", "cabin", "max_stops")
 
 
-def _base(params):
+def trip_key(params):
     origins = sorted(p["kiwi"] for p in [params["origin"]] + params.get("nearby", []))
     return [origins, params["dest"]["kiwi"], kiwi.kinds(params)] + [params.get(k) for k in BASE] + [bool(params.get(k)) for k in ("self_transfer", "oneway")]
 
@@ -43,7 +44,7 @@ class DayPrices:
     def view(self, params, first, last):
         """Známe ceny v období a počet dní, ktoré ešte chýbajú. Chýbajúce sa začnú načítavať."""
         first = max(first, date.today() + timedelta(1))
-        key = json.dumps([_base(params), params["nights"], params["nights_to"]])
+        key = json.dumps([trip_key(params), params["nights"], params["nights_to"]])
         limit = (datetime.now() - timedelta(hours=FRESH_HOURS)).isoformat()
         days = db.day_prices(key, first.isoformat(), last.isoformat(), limit)
         for dep, found in self._from_searches(params, first, last, limit).items():
@@ -80,10 +81,10 @@ class DayPrices:
     @staticmethod
     def _from_searches(params, first, last, limit):
         """Čo už našlo hľadanie s rovnakým zadaním, netreba načítavať znova. Rýchly prechod hľadania dá iba odhad."""
-        out, base = {}, _base(params)
+        out, base = {}, trip_key(params)
         for s in db.list_searches():
             p = s["params"]
-            if p["nights"] > params["nights"] or p.get("nights_to", p["nights"]) < params["nights_to"] or _base(p) != base:
+            if p["nights"] > params["nights"] or p.get("nights_to", p["nights"]) < params["nights_to"] or trip_key(p) != base:
                 continue
             unfinished = db.unfinished_days(s["id"])
             for f in db.get_flights(s["id"]):
@@ -103,10 +104,12 @@ class DayPrices:
                 self.tasks.clear()
                 self.plan = None  # po otvorení kalendára sa pokračuje tam, kde sa skončilo
                 return None
-            if self.tasks[0][0] == "exact" and self.busy:
-                return None  # presné ceny idú po jednej, inak by Kiwi odmietalo aj rýchle farby ďalšieho mesiaca
             self.busy += 1
             return self.plan, self.params, self.tasks.popleft()
+
+    def _left(self, plan):
+        """Kalendár už ukazuje niečo iné alebo je zavretý, na túto cenu netreba čakať."""
+        return plan != self.plan or time.time() - self.asked > FORGET
 
     @staticmethod
     def _known(plan, kind, first, last):
@@ -125,9 +128,12 @@ class DayPrices:
                 self.wake.clear()
                 continue
             plan, params, task = job
+            kiwi.how.reserve, kiwi.how.stopped = RESERVE if task[0] == "exact" else 0, lambda: self._left(plan)
             try:
                 if not self._known(plan, *task):
                     self.load(plan[0], params, *task)
+                failed = None
+            except kiwi.Stopped:
                 failed = None
             except kiwi.KiwiError as e:
                 failed = str(e)
