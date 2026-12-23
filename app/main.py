@@ -59,6 +59,7 @@ def window(favorites):
         if not winforms.is_chromium:
             raise RuntimeError("Vo Windows chýba Microsoft Edge WebView2 Runtime. Stiahni ho z developer.microsoft.com/microsoft-edge/webview2 a spusti Aviora znova.\n\n"
                                "Microsoft Edge WebView2 Runtime is missing.")
+        from account import account
         from languages import texts
         from server import server
         from desktop.window import SIZE, SMALLEST, Frame
@@ -94,6 +95,7 @@ def window(favorites):
             server.on_background = None
 
         frame.on_quit = stop_background
+        frame.on_hide = account.drop_unfinished
         view.events.loaded += ready.set
         view.events.closed += close_others
         threading.Thread(target=show, daemon=True).start()
