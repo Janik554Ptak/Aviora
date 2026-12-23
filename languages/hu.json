@@ -530,7 +530,7 @@
   "ac_logout_all": "Kijelentkezés mindenhol",
   "ac_wipe": "A kereséseim és kedvenceim törlése erről a számítógépről is",
   "ac_delete": "Fiók törlése",
-  "ac_delete_text": "A fiók és minden benne mentett adat törlődik. Ez nem vonható vissza. Ami ezen a számítógépen van, megmarad.",
+  "ac_delete_text": "A fiók és minden benne mentett adat törlődik. Ez nem vonható vissza.",
   "ac_deleted": "A fiók törölve.",
   "ac_page_ok": "Kész. Bezárhatod ezt az oldalt, és visszatérhetsz az Aviorához.",
   "ac_page_bad": "Nem sikerült. Térj vissza az Aviorához, és próbáld újra.",
