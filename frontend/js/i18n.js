@@ -1,181 +1,36 @@
-/* Všetky texty appky v slovenčine a angličtine. Obe časti musia mať rovnaké kľúče. */
+/* Texty appky v zvolenom jazyku. Samotné vety sú v priečinku languages, každý jazyk v jednom súbore. */
 const SETTINGS = JSON.parse(document.getElementById('settings-data').textContent);
-const plural = (n, one, few, many) => `${n.toLocaleString(LOCALE())} ${n === 1 ? one : n >= 2 && n <= 4 ? few : many}`;
-const LOCALE = () => SETTINGS.lang === 'en' ? 'en-GB' : 'sk-SK';
+let TEXT, wordRules, wordForms;
+const LOCALE = () => TEXT.locale;
 
-const TEXT = {
-  sk: {
-    home: 'Domov', settings: 'Nastavenia', close: 'Zavrieť', language: 'Jazyk',
-    hero: [
-      ['Ty povieš kam. Aviora nájde kedy.', 'Prejde každý deň a ukáže ti ten najlacnejší.'],
-      ['Leť vtedy, keď je to lacné.', 'Zelené dni v kalendári ti ukážu, kedy to je.'],
-      ['Nevieš kam? To nevadí.', 'Vyber Kamkoľvek a Aviora nájde najlacnejšie miesta.'],
-      ['Zbaľ sa. Termín nájde Aviora.', 'Vyber miesto a obdobie, ceny porovná za teba.'],
-      ['Rovnaké more, lepšia cena.', 'Niekedy stačí posunúť odlet o pár dní.'],
-      ['Kam to bude?', 'Vyber si cestu, Aviora ti nájde najlacnejší termín.'],
-      ['Menej za let, viac na dovolenku.', 'Povedz, kedy máš voľno. Aviora vyberie deň.'],
-    ],
-    trip: 'Cesta', trip_return: 'Tam a späť', trip_oneway: 'Iba tam', no_return: 'Bez návratu', fly_days: 'Odlet iba v dňoch', only_days: list => `odlet ${list}`, when_days: list => `Odlet ${list}`,
-    c_place: 'Miesto', search_there: 'Hľadať tam', search_there_tip: 'Prejde každý deň obdobia pre toto miesto', note_places: 'Najlacnejší nájdený let do každého miesta. Tlačidlo Hľadať tam prejde pre miesto všetky dni.', k_places: 'Nájdené miesta', k_places_sub: 'na každé je uložený najlacnejší let',
-    n_places: n => plural(n, 'miesto', 'miesta', 'miest'), rest_places: n => `Zobraziť zvyšných ${plural(n, 'miesto', 'miesta', 'miest')}`, scope_places: n => `Všetky miesta (${n})`, estimate_places: (n, time) => `Prejde ${plural(n, 'krajinu', 'krajiny', 'krajín')}, potrvá to ${time}.`, progress_places: (a, b, time) => `Prejdené krajiny: ${a} z ${b}, zostáva ${time}. Prvé miesta už vidíš nižšie.`,
-    bg: 'Stráženie cien na pozadí', bg_off: 'Vypnuté', bg_on: 'Zapnuté', bg_hint: 'Po zatvorení okna ostane Aviora pri hodinách a dvakrát denne skontroluje ceny obľúbených. Keď niečo zlacnie, Windows ti to oznámi. Zapne sa aj po štarte počítača.',
-    version: v => `Aviora, verzia ${v}`, forget: 'Súkromie', forget_hint: 'Skyscanner si pri overovaní ukladá do appky cookies. Po vymazaní sa ťa znova spýta na súhlas.', forget_btn: 'Vymazať cookies', forgotten: 'Cookies sú vymazané.', past_trip: 'Toto obdobie už prešlo. Uprav hľadanie a vyber nové dni.',
-    which: 'Lety', kind_direct: 'Priame', kind_via: 'S prestupom', kind_via_only: 'Iba s prestupom', kind_all: 'Všetky', kinds_direct: 'iba priame lety', kinds_via: 'iba s prestupom', kinds_both: 'priame aj s prestupom',
-    cal_need: 'Vyber odkiaľ a kam letíš, dni potom dostanú farbu podľa ceny.', cal_what: stay => `Orientačná cena v € pri odlete v daný deň, ${stay}.`, cal_left: n => `Načítavam ceny (${n})…`, g_middle: 'stredné', about: 'asi',
-    win: 'Okno', w_window: 'Okno', w_small: 'Malé okno', w_borderless: 'Bez okrajov', w_fullscreen: 'Celá obrazovka', w_hint: 'Celú obrazovku zapne a vypne aj kláves F11. Okno bez okrajov ťaháš za hornú lištu.', w_browser: 'Režim okna sa dá meniť v appke na ploche.', w_min: 'Minimalizovať', w_max: 'Zväčšiť', w_leave: 'Zavrieť celú obrazovku',
-    from: 'Odkiaľ', to: 'Kam', from_ph: 'Mesto alebo letisko', to_ph: 'Krajina, mesto alebo letisko', swap: 'Vymeniť odlet a prílet',
-    when: 'Kedy môžeš cestovať', when_empty: 'Vyber obdobie', nights: 'Dĺžka pobytu', days_range: (a, b) => `${a} – ${plural(b, 'noc', 'noci', 'nocí')}`, stay_exact: 'Presne', stay_range: 'Rozsah od – do', stay_from: 'Od (nocí)', stay_to: 'Do (nocí)', stay_length: 'Počet nocí', stay_empty: 'Zadaj počet nocí',
-    nearby: 'Porovnať aj odlet z', nearby_label: 'Miesto odletu', extra_ph: 'Iné mesto či letisko', origins_max: n => `Najviac ${n} miesta odletu.`, all_origins: 'Všetky odlety', e_origins: n => `Naraz sa dajú porovnať najviac ${n} miesta odletu.`, place_none: 'Také miesto nepoznám. Skús iný názov alebo kód letiska.', child_age: n => `Vek ${n}. dieťaťa`, years: n => plural(n, 'rok', 'roky', 'rokov'), travellers: 'Cestujúci a trieda', search: 'Hľadať',
-    cal_hint: 'Klikni na celý mesiac alebo na prvý a posledný deň. Celý pobyt sa musí zmestiť do obdobia.', prev_month: 'Predošlý mesiac', next_month: 'Ďalší mesiac', done: 'Hotovo',
-    pick_end: 'teraz vyber koniec',
-    adults: 'Dospelí', children: 'Deti', children_age: '2 – 11 rokov', infants: 'Deti do 2 rokov', infants_age: 'na kolenách', less: 'Menej', more_n: 'Viac', cabin: 'Trieda',
-    economy: 'Turistická', premiumeconomy: 'Vylepšená turistická', business: 'Biznis', first: 'Prvá',
-    stops: 'Prestupy', stops_any: 'Nezáleží', stops_0: 'Iba priame', stops_1: 'Najviac 1', stops_2: 'Najviac 2',
-    estimate_two: (n, first, all) => `Prejde ${plural(n, 'deň odletu', 'dni odletu', 'dní odletu')}. Prvé ceny: ${first}, presné: ${all}.`,
-    self_transfer: 'Aj lety z viacerých leteniek', self_transfer_hint: 'Bývajú lacnejšie, ale pri zmeškanom prestupe ďalší let prepadne.',
-    estimate: (n, time) => `Prejde ${plural(n, 'termín', 'termíny', 'termínov')}, potrvá to ${time}.`, no_fit: 'V tomto období sa taká cesta nedá.',
-    under_minute: 'do minúty', about_min: m => `asi ${m} min`,
-    my_searches: 'Moje hľadania', no_searches: 'Zatiaľ tu nič nie je. Tvoje hľadania sa ukladajú a nájdeš ich na tomto mieste.',
-    s_running: p => `Hľadá sa, hotové ${p} %`, s_queued: 'Čaká v poradí', s_none: 'Bez výsledkov', from_price: 'od', edit: 'Upraviť hľadanie',
-    days: n => plural(n, 'noc', 'noci', 'nocí'), dates: n => plural(n, 'termín', 'termíny', 'termínov'), flights: n => plural(n, 'let', 'lety', 'letov'),
-    n_adults: n => plural(n, 'dospelý', 'dospelí', 'dospelých'), n_children: n => plural(n, 'dieťa', 'deti', 'detí'), n_infants: n => plural(n, 'dieťa do 2 rokov', 'deti do 2 rokov', 'detí do 2 rokov'),
-    n_people: n => plural(n, 'cestujúci', 'cestujúci', 'cestujúcich'),
-    direct: 'Priamy let', n_stops: n => plural(n, 'prestup', 'prestupy', 'prestupov'), max_stops: n => n === 0 ? 'iba priame lety' : `najviac ${plural(n, 'prestup', 'prestupy', 'prestupy')}`,
-    stop_btn: 'Zastaviť', resume: n => `Dokončiť zvyšných ${n}`, refresh: 'Aktualizovať ceny', delete: 'Vymazať',
-    waiting_other: 'Čaká, kým sa dokončí iné hľadanie.', progress_rough: (first, all) => `Rýchly prechod všetkých termínov, zostáva ${first}. Potom spresním každú dĺžku pobytu, spolu ${all}.`, progress_exact: (a, b, time) => `Spresňujem ceny od najlacnejších termínov, hotové ${a} z ${b}, zostáva ${time}. Môžeš to kedykoľvek zastaviť.`,
-    progress: (a, b, time) => `Hotové ${a} z ${b}, zostáva ${time}. Prvé ceny už vidíš nižšie.`,
-    failed_dates: n => `${plural(n, 'cenu', 'ceny', 'cien')} sa nepodarilo načítať.`, try_later: 'Skús to dokončiť o pár minút.',
-    tab_simple: 'Jednoduché', tab_advanced: 'Podrobné', tab_charts: 'Grafy', views: 'Zobrazenie',
-    cheapest: 'Najlacnejšie', best: 'Najvýhodnejšie', fastest: 'Najrýchlejšie', best_tip: 'Pomer ceny a dĺžky cesty', per_leg: time => `Priemerne ${time}`,
-    show_rest: n => `Zobraziť zvyšných ${plural(n, 'termín', 'termíny', 'termínov')}`, show_top: 'Zobraziť len 10 najlepších', show_more: n => `Zobraziť ďalších ${plural(n, 'let', 'lety', 'letov')}`,
-    note_all: 'Ceny sú spolu za všetkých.', note_kiwi: 'Ceny sú z Kiwi, na Skyscanneri bývajú nižšie.', note_better: n => `${plural(n, 'neoverený termín môže', 'neoverené termíny môžu', 'neoverených termínov môže')} byť na Skyscanneri ešte lacnejšie.`,
-    verify_top: n => n === 1 ? 'Overiť najlepší' : `Overiť ${n} najlepšie`, verify_next: n => n === 1 ? 'Overiť ďalší' : `Overiť ďalšie ${n}`, ceiling: p => `na Skyscanneri asi do ${p}`, ceiling_tip: 'Opatrný odhad. Tie isté lety tam boli zatiaľ vždy lacnejšie než na Kiwi.', kiwi_price: p => `na Kiwi ${p}`, kiwi_less: p => `na Kiwi menej: ${p}`,
-    total_for: n => `spolu za ${n}`, estimated: 'orientačná', verified: 'overená', verified_part: 'overená čiastočne', verified_hand: 'zapísaná ručne',
-    verify: 'Overiť cenu', verify_short: 'Overiť', again: 'Znova', verify_again: 'Overiť znova', verify_tip: 'Otvorí Skyscanner a uloží jeho cenu pre tento termín', open_sky: 'Otvoriť Skyscanner', open_kiwi: 'Otvoriť Kiwi',
-    details: 'Podrobnosti', hide_details: 'Skryť podrobnosti',
-    v_queued: 'Čaká v poradí…', v_loading: 'Načítava sa Skyscanner…', v_done: 'Overené', v_closed: 'Okno bolo zatvorené skôr, než sa cena načítala',
-    v_empty: 'Skyscanner pre tento termín nič nenašiel', v_timeout: 'Skyscanner sa nenačítal, skús to znova', v_unreadable: 'Cena sa nedala prečítať', v_changed: 'Skyscanner zmenil stránku. Cenu si pozri priamo tam.',
-    now: 'práve teraz', min_ago: n => `pred ${n} min`, h_ago: n => `pred ${n} h`, days_ago: n => `pred ${n} dňami`,
-    c_price: 'Cena', c_state: 'Stav ceny', c_dep: 'Odlet', c_ret: 'Návrat', c_airline: 'Aerolinka', c_out: 'Let tam', c_in: 'Let späť', c_total: 'Spolu v lete',
-    via: 'cez', no_leg: 'Pri ručne zapísanej cene podrobnosti nie sú.', history: 'Vývoj najnižšej ceny termínu', loading: 'Načítavam…', history_fail: 'Vývoj ceny sa nenačítal.',
-    bags: 'Batožina v cene', f_bags: 'Batožina v cene', f_cabin: 'Príručná', f_checked: 'Podaná', no_flight_days: n => `Bez letu (${n}):`, bag_cabin: n => `${n}× príručná`, bag_checked: n => `${n}× podaná`, bag_small: 'iba malá taška pod sedadlo',
-    filters: 'Filtre', filters_on: n => `Zapnuté filtre: ${n}`, clear: 'Zrušiť filtre', f_price: 'Cena najviac', f_hours: 'Let v jednom smere najviac', any_length: 'akokoľvek dlhý', any_price: 'bez obmedzenia',
-    f_time: 'Čas odletu', t_night: 'Noc', t_morning: 'Ráno', t_afternoon: 'Poobede', t_evening: 'Večer', f_airlines: 'Aerolinky', f_verified: 'Iba overené ceny',
-    f_jaw: 'Aj návrat z iného mesta', f_jaw_hint: 'Také lety sa na Skyscanneri overiť nedajú.', scope_dates: n => `Všetky termíny (${n})`, scope_all: n => `Všetky lety (${n})`, table_scope: 'Čo je v tabuľke',
-    none_filter: 'Týmto filtrom nevyhovuje žiadny let.', none_yet: 'Hľadám prvé lety…', none_found: 'Na tejto trase a v tomto období sa nič nenašlo.', no_times: 'Pri týchto letoch nie je známa dĺžka cesty.',
-    k_low: 'Najnižšia cena', k_avg: 'Priemer na Kiwi', k_checked: 'Overené termíny', k_diff: p => `Skyscanner je priemerne o ${p} % lacnejší než Kiwi`, k_diff_up: p => `Skyscanner je priemerne o ${p} % drahší než Kiwi`, k_nodiff: 'Over pár termínov a uvidíš rozdiel', k_avg_sub: 'z najnižších cien každého dňa odletu',
-    g_line: 'Najnižšia cena podľa dňa odletu', g_line_aria: 'Najnižšia cena podľa dňa odletu. Šípkami prechádzaš dni, Enter otvorí termín.', g_cal: 'Kalendár cien', g_cal_sub: 'Najnižšia cena pri odlete v daný deň. Kliknutím otvoríš termín.', g_cal_dot: 'Farebná bodka ukazuje, odkiaľ sa letí.', g_cheap: 'lacné', g_dear: 'drahé',
-    g_air: 'Najnižšia cena podľa aerolinky', g_length: 'Najnižšia cena podľa dĺžky pobytu', g_week: 'Priemerná cena podľa dňa odletu v týždni', g_week_low: 'Najnižšia cena podľa dňa odletu v týždni', focus_hint: 'Klikni na miesto odletu a v grafoch sa zvýrazní.', focus_off: 'Ďalším kliknutím sa zvýraznenie zruší.',
-    l_kiwi: 'Kiwi, orientačná', l_sky: 'Skyscanner, overená', no_prices: 'Zatiaľ tu nie sú žiadne ceny.', no_flight: 'bez letu',
-    theme: 'Vzhľad', theme_dark: 'Tmavý', theme_light: 'Svetlý', theme_system: 'Podľa Windows', sound: 'Zvuk po dokončení hľadania', sound_hint: 'Kliknutím si zvuk hneď vypočuješ.', volume: 'Hlasitosť',
-    snd_cabin: 'Gong v lietadle', snd_airport: 'Letisková znelka', snd_drop: 'Kvapka', snd_bell: 'Zvonček', snd_marimba: 'Marimba', snd_harp: 'Harfa', snd_beep: 'Pípnutie', snd_sonar: 'Sonar', snd_fanfare: 'Fanfára', snd_crystal: 'Kryštál', snd_none: 'Bez zvuku',
-    m_title: 'Zapísať cenu zo Skyscannera', m_text: 'V prehliadači ju Aviora prečítať nevie. Otvor Skyscanner, pozri celkovú cenu za všetkých cestujúcich a zapíš ju sem.', m_price: 'Celková cena v €', m_save: 'Uložiť cenu',
-    d_title: 'Vymazať hľadanie?', d_text: name => `${name}: vymažú sa všetky uložené lety aj vývoj cien. Nedá sa to vrátiť.`, d_keep: 'Ponechať',
-    finished: (name, price) => `${name}: hľadanie je hotové, najlacnejšie za ${price}.`, finished_none: name => `${name}: hľadanie je hotové, nič sa nenašlo.`, finished_error: name => `${name}: hľadanie sa prerušilo.`,
-    favorites: 'Obľúbené', show_all: 'Zobraziť všetky', fav_hint: 'Ceny sa skontrolujú po každom spustení appky, v nastaveniach zapneš aj stráženie na pozadí. Porovnáva sa vždy cena z Kiwi.', check_all: 'Skontrolovať všetky', fav_empty: 'Zatiaľ nič. Klikni pri lete na srdiečko a Aviora bude sledovať jeho cenu.',
-    fav_add: 'Uložiť do obľúbených', fav_remove: 'Odobrať z obľúbených', fav_added: 'Uložené. Cenu nájdeš v Obľúbených.', fav_open: 'História a podrobnosti',
-    price_down: (p, since) => `o ${p} menej ${since}`, price_up: (p, since) => `o ${p} viac ${since}`, same_price: since => `rovnako ako ${since.replace('než ', '')}`, since_last: 'než naposledy', since_saved: 'než pri uložení', no_compare: 'Zmenu ukážem po ďalšej kontrole.',
-    last_check: when => `Naposledy pozreté ${when}`, check_now: 'Skontrolovať cenu', checking: 'Pozerám cenu…', departed: 'Tento let už odletel.', verify_sky: 'Overiť na Skyscanneri',
-    fav_gone: 'Presne tento let už Kiwi neponúka. Cena je za najlacnejší let v tie isté dni.', fav_cheaper: (p, air, time) => `V tie isté dni ide aj lacnejší let za ${p} (${air}, odlet ${time}).`,
-    past_prices: 'Predošlé kontroly', h_when: 'Kedy', h_change: 'Zmena', h_same: 'rovnako', h_lowest: 'Najlacnejšie v tie dni', target: 'Upozorniť pri cene do (€)', target_hit: p => `Cena je pod ${p}`, note: 'Poznámka', note_ph: 'napríklad: s rodinou',
-    fav_lower: n => `${plural(n, 'obľúbený let zlacnel', 'obľúbené lety zlacneli', 'obľúbených letov zlacnelo')}.`, fav_hit: n => `${plural(n, 'obľúbený let je', 'obľúbené lety sú', 'obľúbených letov je')} pod tvojou cenou.`,
-    e_offline: 'Aviora neodpovedá, skús to znova.', e_bad_request: 'Toto sa nepodarilo, skús to znova.', e_not_found: 'Nenašlo sa to, medzitým sa to asi zmenilo.', e_pick_origin: 'Vyber miesto odletu zo zoznamu.', e_pick_dest: 'Vyber miesto príletu zo zoznamu.',
-    e_same_place: 'Odlet a prílet sú to isté miesto.', e_need_dates: 'Vyber, kedy môžeš cestovať.', e_past: 'Najskorší odlet nemôže byť v minulosti.', e_too_short: n => n ? `Do tohto obdobia sa pobyt na ${plural(+n, 'noc', 'noci', 'nocí')} nezmestí, alebo v ňom nie je zvolený deň odletu.` : 'V tomto období nie je zvolený deň odletu.', e_too_far: 'Tak ďaleko dopredu sa letenky ešte nepredávajú.', e_all_past: 'Toto obdobie už prešlo. Uprav hľadanie a vyber nové dni.',
-    e_too_long: (n, max) => `Toto je naraz priveľa (${plural(n, 'cena', 'ceny', 'cien')}, najviac ${max}). Skráť obdobie alebo rozsah nocí, prípadne uber letisko.`, e_spread: n => `Rozsah pobytu môže byť najviac ${n} nocí a musí ísť od menšieho čísla k väčšiemu.`, e_departed: 'Tento let už odletel.', e_too_many: 'Naraz sa dá hľadať najviac pre 9 cestujúcich.', e_too_many_infants: 'Detí do 2 rokov nemôže byť viac než dospelých.',
-    e_range: (key, a, b) => key.startsWith('nights') ? `Dĺžka pobytu musí byť od ${a} do ${b} nocí.` : `Počet cestujúcich musí byť od ${a} do ${b}.`, e_no_airport: 'Pre tento termín ešte nie je známe letisko, najprv ho nechaj vyhľadať.', e_price: 'Zadaj cenu v eurách.',
-    e_kiwi_http: n => `Kiwi odpovedalo chybou ${n}.`, e_kiwi_silent: 'Kiwi neodpovedá.', e_kiwi_refused: 'Kiwi odmietlo požiadavku.', e_unexpected: what => `Neočakávaná chyba: ${what}`,
-  },
-  en: {
-    home: 'Home', settings: 'Settings', close: 'Close', language: 'Language',
-    hero: [
-      ['You say where. Aviora finds when.', 'It checks every day and shows you the cheapest.'],
-      ['Fly when it is cheap.', 'Green days in the calendar show you when that is.'],
-      ['No idea where? No problem.', 'Pick Anywhere and Aviora finds the cheapest places.'],
-      ['Pack your bag. Aviora finds the date.', 'Pick a place and a period, it compares the prices.'],
-      ['Same sea, better price.', 'Sometimes moving the flight by a few days is enough.'],
-      ['Where to?', 'Choose your trip and Aviora finds the cheapest dates.'],
-      ['Less for the flight, more for the holiday.', 'Say when you are free. Aviora picks the day.'],
-    ],
-    trip: 'Trip', trip_return: 'Return', trip_oneway: 'One way', no_return: 'No return', fly_days: 'Depart only on', only_days: list => `departing ${list}`, when_days: list => `Departing ${list}`,
-    c_place: 'Place', search_there: 'Search there', search_there_tip: 'Checks every day of the period for this place', note_places: 'The cheapest flight found to each place. Search there checks every day for that place.', k_places: 'Places found', k_places_sub: 'with the cheapest flight to each',
-    n_places: n => `${n} ${n === 1 ? 'place' : 'places'}`, rest_places: n => `Show the remaining ${n} ${n === 1 ? 'place' : 'places'}`, scope_places: n => `All places (${n})`, estimate_places: (n, time) => `Checks ${n} ${n === 1 ? 'country' : 'countries'}, done ${time}.`, progress_places: (a, b, time) => `Countries checked: ${a} of ${b}, finished ${time}. The first places are already below.`,
-    bg: 'Watch prices in the background', bg_off: 'Off', bg_on: 'On', bg_hint: 'After you close the window, Aviora stays by the clock and checks your favourites twice a day. Windows tells you when something gets cheaper. It also starts with the computer.',
-    version: v => `Aviora, version ${v}`, forget: 'Privacy', forget_hint: 'Skyscanner stores cookies in the app when verifying prices. After clearing them it will ask for consent again.', forget_btn: 'Clear cookies', forgotten: 'Cookies are cleared.', past_trip: 'This period is over. Edit the search and choose new days.',
-    which: 'Flights', kind_direct: 'Direct', kind_via: 'With stops', kind_via_only: 'With stops only', kind_all: 'All', kinds_direct: 'direct flights only', kinds_via: 'with stops only', kinds_both: 'direct and with stops',
-    cal_need: 'Choose where you fly from and to, and the days will be coloured by price.', cal_what: stay => `Estimated price in € when departing that day, ${stay}.`, cal_left: n => `Loading prices (${n})…`, g_middle: 'medium', about: 'about',
-    win: 'Window', w_window: 'Window', w_small: 'Small window', w_borderless: 'Borderless', w_fullscreen: 'Full screen', w_hint: 'F11 also turns full screen on and off. Drag a borderless window by its top bar.', w_browser: 'The window mode can be changed in the desktop app.', w_min: 'Minimise', w_max: 'Maximise', w_leave: 'Leave full screen',
-    from: 'From', to: 'To', from_ph: 'City or airport', to_ph: 'Country, city or airport', swap: 'Swap origin and destination',
-    when: 'When you can travel', when_empty: 'Choose a period', nights: 'Length of stay', days_range: (a, b) => `${a} – ${b} nights`, stay_exact: 'Exact', stay_range: 'Range from – to', stay_from: 'From (nights)', stay_to: 'To (nights)', stay_length: 'Number of nights', stay_empty: 'Enter the nights',
-    nearby: 'Also compare from', nearby_label: 'Departure place', extra_ph: 'Another city or airport', origins_max: n => `At most ${n} departure places.`, all_origins: 'All departures', e_origins: n => `At most ${n} departure places can be compared at once.`, place_none: 'No such place. Try another name or an airport code.', child_age: n => `Age of child ${n}`, years: n => `${n} years`, travellers: 'Travellers and class', search: 'Search',
-    cal_hint: 'Click a whole month, or the first and last day. The whole stay has to fit in the period.', prev_month: 'Previous month', next_month: 'Next month', done: 'Done',
-    pick_end: 'now choose the end',
-    adults: 'Adults', children: 'Children', children_age: 'aged 2 – 11', infants: 'Under 2', infants_age: 'on lap', less: 'Fewer', more_n: 'More', cabin: 'Class',
-    economy: 'Economy', premiumeconomy: 'Premium economy', business: 'Business', first: 'First',
-    stops: 'Stops', stops_any: 'Any', stops_0: 'Direct only', stops_1: 'Up to 1', stops_2: 'Up to 2',
-    estimate_two: (n, first, all) => `Checks ${n} departure ${n === 1 ? 'day' : 'days'}. First prices ${first}, exact ones ${all}.`,
-    self_transfer: 'Include flights on separate tickets', self_transfer_hint: 'Often cheaper, but if you miss a connection the next flight is lost.',
-    estimate: (n, time) => `Checks ${n} ${n === 1 ? 'date' : 'dates'}, done ${time}.`, no_fit: 'Such a trip does not fit in this period.',
-    under_minute: 'within a minute', about_min: m => `in about ${m} min`,
-    my_searches: 'My searches', no_searches: 'Nothing here yet. Your searches are saved and will appear here.',
-    s_running: p => `Searching, ${p}% done`, s_queued: 'Waiting in line', s_none: 'No results', from_price: 'from', edit: 'Edit search',
-    days: n => `${n} ${n === 1 ? 'night' : 'nights'}`, dates: n => `${n} ${n === 1 ? 'date' : 'dates'}`, flights: n => `${n} ${n === 1 ? 'flight' : 'flights'}`,
-    n_adults: n => `${n} ${n === 1 ? 'adult' : 'adults'}`, n_children: n => `${n} ${n === 1 ? 'child' : 'children'}`, n_infants: n => `${n} under 2`,
-    n_people: n => `${n} ${n === 1 ? 'traveller' : 'travellers'}`,
-    direct: 'Direct', n_stops: n => `${n} ${n === 1 ? 'stop' : 'stops'}`, max_stops: n => n === 0 ? 'direct flights only' : `up to ${n} ${n === 1 ? 'stop' : 'stops'}`,
-    stop_btn: 'Stop', resume: n => `Finish the remaining ${n}`, refresh: 'Update prices', delete: 'Delete',
-    waiting_other: 'Waiting for another search to finish.', progress_rough: (first, all) => `Quick pass over all dates, ready ${first}. Then every length of stay gets an exact price, finished ${all}.`, progress_exact: (a, b, time) => `Getting exact prices, cheapest dates first. ${a} of ${b} done, finished ${time}. You can stop at any time.`,
-    progress: (a, b, time) => `${a} of ${b} done, finished ${time}. The first prices are already below.`,
-    failed_dates: n => `${n} ${n === 1 ? 'price' : 'prices'} could not be loaded.`, try_later: 'Try finishing it in a few minutes.',
-    tab_simple: 'Simple', tab_advanced: 'Detailed', tab_charts: 'Charts', views: 'View',
-    cheapest: 'Cheapest', best: 'Best', fastest: 'Fastest', best_tip: 'Balance of price and travel time', per_leg: time => `${time} on average`,
-    show_rest: n => `Show the remaining ${n} ${n === 1 ? 'date' : 'dates'}`, show_top: 'Show only the top 10', show_more: n => `Show ${n} more ${n === 1 ? 'flight' : 'flights'}`,
-    note_all: 'Prices are the total for everyone.', note_kiwi: 'Prices are from Kiwi, Skyscanner is usually lower.', note_better: n => `${n} unverified ${n === 1 ? 'date' : 'dates'} may be even cheaper on Skyscanner.`,
-    verify_top: n => n === 1 ? 'Verify the best' : `Verify the best ${n}`, verify_next: n => n === 1 ? 'Verify the next' : `Verify the next ${n}`, ceiling: p => `about ${p} or less on Skyscanner`, ceiling_tip: 'A careful estimate. So far the same flights have always been cheaper there than on Kiwi.', kiwi_price: p => `${p} on Kiwi`, kiwi_less: p => `Less on Kiwi: ${p}`,
-    total_for: n => `total for ${n}`, estimated: 'estimated', verified: 'verified', verified_part: 'partly verified', verified_hand: 'entered by hand',
-    verify: 'Verify price', verify_short: 'Verify', again: 'Again', verify_again: 'Verify again', verify_tip: 'Opens Skyscanner and saves its price for these dates', open_sky: 'Open Skyscanner', open_kiwi: 'Open Kiwi',
-    details: 'Details', hide_details: 'Hide details',
-    v_queued: 'Waiting in line…', v_loading: 'Loading Skyscanner…', v_done: 'Verified', v_closed: 'The window was closed before the price loaded',
-    v_empty: 'Skyscanner found nothing for these dates', v_timeout: 'Skyscanner did not load, try again', v_unreadable: 'The price could not be read', v_changed: 'Skyscanner has changed its page. Check the price there.',
-    now: 'just now', min_ago: n => `${n} min ago`, h_ago: n => `${n} h ago`, days_ago: n => `${n} days ago`,
-    c_price: 'Price', c_state: 'Price status', c_dep: 'Departure', c_ret: 'Return', c_airline: 'Airline', c_out: 'Outbound', c_in: 'Inbound', c_total: 'Total travel',
-    via: 'via', no_leg: 'A price entered by hand has no flight details.', history: 'Lowest price over time for these dates', loading: 'Loading…', history_fail: 'The price history did not load.',
-    bags: 'Baggage included', f_bags: 'Baggage included', f_cabin: 'Cabin bag', f_checked: 'Checked bag', no_flight_days: n => `No flight (${n}):`, bag_cabin: n => `${n}× cabin bag`, bag_checked: n => `${n}× checked bag`, bag_small: 'only a small bag under the seat',
-    filters: 'Filters', filters_on: n => `Filters on: ${n}`, clear: 'Clear filters', f_price: 'Maximum price', f_hours: 'Maximum time each way', any_length: 'any length', any_price: 'no limit',
-    f_time: 'Departure time', t_night: 'Night', t_morning: 'Morning', t_afternoon: 'Afternoon', t_evening: 'Evening', f_airlines: 'Airlines', f_verified: 'Verified prices only',
-    f_jaw: 'Include return from another city', f_jaw_hint: 'These flights cannot be verified on Skyscanner.', scope_dates: n => `All dates (${n})`, scope_all: n => `All flights (${n})`, table_scope: 'Table contents',
-    none_filter: 'No flight matches these filters.', none_yet: 'Looking for the first flights…', none_found: 'Nothing was found on this route in this period.', no_times: 'Travel time is not known for these flights.',
-    k_low: 'Lowest price', k_avg: 'Average on Kiwi', k_checked: 'Verified dates', k_diff: p => `Skyscanner is ${p}% cheaper than Kiwi on average`, k_diff_up: p => `Skyscanner is ${p}% dearer than Kiwi on average`, k_nodiff: 'Verify a few dates to see the difference', k_avg_sub: 'of the lowest price on each departure day',
-    g_line: 'Lowest price by departure day', g_line_aria: 'Lowest price by departure day. Use the arrow keys to move between days and Enter to open one.', g_cal: 'Price calendar', g_cal_sub: 'Lowest price when departing that day. Click to open the dates.', g_cal_dot: 'The coloured dot shows where it departs from.', g_cheap: 'cheap', g_dear: 'expensive',
-    g_air: 'Lowest price by airline', g_length: 'Lowest price by length of stay', g_week: 'Average price by departure weekday', g_week_low: 'Lowest price by departure weekday', focus_hint: 'Click a departure place to highlight it in the charts.', focus_off: 'Click it again to remove the highlight.',
-    l_kiwi: 'Kiwi, estimated', l_sky: 'Skyscanner, verified', no_prices: 'There are no prices here yet.', no_flight: 'no flight',
-    theme: 'Appearance', theme_dark: 'Dark', theme_light: 'Light', theme_system: 'Same as Windows', sound: 'Sound when a search finishes', sound_hint: 'Click a sound to hear it.', volume: 'Volume',
-    snd_cabin: 'Cabin chime', snd_airport: 'Airport jingle', snd_drop: 'Drop', snd_bell: 'Bell', snd_marimba: 'Marimba', snd_harp: 'Harp', snd_beep: 'Beep', snd_sonar: 'Sonar', snd_fanfare: 'Fanfare', snd_crystal: 'Crystal', snd_none: 'No sound',
-    m_title: 'Enter the Skyscanner price', m_text: 'Aviora cannot read it in a browser. Open Skyscanner, check the total price for all travellers and enter it here.', m_price: 'Total price in €', m_save: 'Save price',
-    d_title: 'Delete this search?', d_text: name => `${name}: all saved flights and price history will be deleted. This cannot be undone.`, d_keep: 'Keep',
-    finished: (name, price) => `${name}: search finished, cheapest at ${price}.`, finished_none: name => `${name}: search finished, nothing was found.`, finished_error: name => `${name}: the search was interrupted.`,
-    favorites: 'Favourites', show_all: 'Show all', fav_hint: 'Prices are checked each time you start the app, and you can turn on background watching in the settings. Kiwi is always compared with Kiwi.', check_all: 'Check all', fav_empty: 'Nothing yet. Click the heart next to a flight and Aviora will follow its price.',
-    fav_add: 'Save to favourites', fav_remove: 'Remove from favourites', fav_added: 'Saved. You will find the price in Favourites.', fav_open: 'History and details',
-    price_down: (p, since) => `${p} less ${since}`, price_up: (p, since) => `${p} more ${since}`, same_price: since => `same price as ${since.replace('than ', '')}`, since_last: 'than last time', since_saved: 'than when saved', no_compare: 'The change will show after the next check.',
-    last_check: when => `Last checked ${when}`, check_now: 'Check price', checking: 'Checking the price…', departed: 'This flight has already left.', verify_sky: 'Verify on Skyscanner',
-    fav_gone: 'Kiwi no longer offers this exact flight. The price is for the cheapest flight on the same days.', fav_cheaper: (p, air, time) => `There is a cheaper flight on the same days for ${p} (${air}, departs ${time}).`,
-    past_prices: 'Previous checks', h_when: 'When', h_change: 'Change', h_same: 'same', h_lowest: 'Cheapest on those days', target: 'Alert me at a price up to (€)', target_hit: p => `The price is under ${p}`, note: 'Note', note_ph: 'for example: with family',
-    fav_lower: n => `${n} favourite ${n === 1 ? 'flight is' : 'flights are'} cheaper.`, fav_hit: n => `${n} favourite ${n === 1 ? 'flight is' : 'flights are'} under your price.`,
-    e_offline: 'Aviora is not responding, try again.', e_bad_request: 'That did not work, try again.', e_not_found: 'Not found, it has probably changed in the meantime.', e_pick_origin: 'Choose the origin from the list.', e_pick_dest: 'Choose the destination from the list.',
-    e_same_place: 'Origin and destination are the same place.', e_need_dates: 'Choose when you can travel.', e_past: 'The earliest departure cannot be in the past.', e_too_short: n => n ? `A stay of ${n} ${+n === 1 ? 'night' : 'nights'} does not fit in this period, or it has none of the chosen departure days.` : 'This period has none of the chosen departure days.', e_too_far: 'Flights are not on sale that far ahead yet.', e_all_past: 'This period is over. Edit the search and choose new days.',
-    e_too_long: (n, max) => `That is too much at once (${n} prices, at most ${max}). Shorten the period or the range of nights, or remove an airport.`, e_spread: n => `The range of stay can span at most ${n} nights and must go from the smaller number to the larger.`, e_departed: 'This flight has already left.', e_too_many: 'You can search for at most 9 travellers.', e_too_many_infants: 'There cannot be more children under 2 than adults.',
-    e_range: (key, a, b) => key.startsWith('nights') ? `The stay must be between ${a} and ${b} nights.` : `The number of travellers must be between ${a} and ${b}.`, e_no_airport: 'The airport for these dates is not known yet, let the search finish first.', e_price: 'Enter a price in euros.',
-    e_kiwi_http: n => `Kiwi answered with error ${n}.`, e_kiwi_silent: 'Kiwi is not responding.', e_kiwi_refused: 'Kiwi refused the request.', e_unexpected: what => `Unexpected error: ${what}`,
-  },
-};
-
-function t(key, ...args) {
-  const value = TEXT[SETTINGS.lang][key];
-  return value == null ? key : typeof value === 'function' ? value(...args) : value;
+function useTexts(data) {
+  TEXT = data;
+  wordRules = new Intl.PluralRules(TEXT.locale);
+  // Tvary slova, ktoré jazyk pri celých číslach používa: v slovenčine 1 noc, 2 noci, 5 nocí.
+  const used = new Set([...Array(200).keys()].map(n => wordRules.select(n)));
+  wordForms = ['zero', 'one', 'two', 'few', 'many', 'other'].filter(f => used.has(f));
 }
+useTexts(JSON.parse(document.getElementById('text-data').textContent));
+
+/* {0} je údaj, {0:noc|noci|nocí} číslo so správnym tvarom slova, {0;je|sú} iba tvar slova. */
+function t(key, ...args) {
+  return (TEXT[key] ?? key).replace(/\{(\d)(?:([:;])([^}]*))?\}/g, (_, i, kind, words) => {
+    const value = args[i], shown = typeof value === 'number' ? value.toLocaleString(LOCALE()) : value ?? '';
+    if (!kind) return shown;
+    const word = words.split('|')[wordForms.indexOf(wordRules.select(+value))];
+    return kind === ':' ? `${shown} ${word}` : word;
+  });
+}
+/* Názov uprostred vety. V nemčine sa podstatné mená píšu s veľkým písmenom všade. */
+const lower = text => LOCALE().startsWith('de') ? text : text.toLocaleLowerCase(LOCALE());
+
 /* Chyba zo servera: kód a prípadné údaje. Neznámy text (starší záznam) sa ukáže tak, ako je. */
 function errorText(code, args = []) {
-  const [key, ...rest] = String(code).split('|');
-  return TEXT[SETTINGS.lang]['e_' + key] ? t('e_' + key, ...rest, ...args) : String(code);
+  let [key, ...rest] = String(code).split('|');
+  rest = [...rest, ...args];
+  if (key === 'range') key = rest.shift().startsWith('nights') ? 'range_nights' : 'range_people';
+  if (key === 'too_short' && !+rest[0]) key = 'no_day';
+  return TEXT['e_' + key] ? t('e_' + key, ...rest) : String(code);
 }
 function translatePage() {
   document.documentElement.lang = SETTINGS.lang;
