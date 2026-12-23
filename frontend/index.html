@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="/static/css/table.css">
 <link rel="stylesheet" href="/static/css/favorites.css">
 <link rel="stylesheet" href="/static/css/compare.css">
+<link rel="stylesheet" href="/static/css/rides.css">
 <link rel="stylesheet" href="/static/css/charts.css">
 <link rel="stylesheet" href="/static/css/window.css">
 <link rel="stylesheet" href="/static/css/dialogs.css">
@@ -97,6 +98,7 @@
         <div class="extra" id="stops-box"><span data-t="stops"></span><div class="choices slim" id="stops"></div></div>
         <div class="extra"><span data-t="bags"></span><div class="choices slim" id="bags"></div></div>
         <label class="tick"><input type="checkbox" id="self-transfer"><span><span data-t="self_transfer"></span></span></label>
+        <div class="extra home-pick"><label class="tick"><input type="checkbox" id="home-on"><span data-t="home"></span></label><div class="add-place" id="home-box" hidden><input id="home-town" autocomplete="off" data-t-ph="home_ph" data-t-label="home_ph" role="combobox" aria-expanded="false" aria-controls="home-options"><ul class="pop options" id="home-options" role="listbox" hidden></ul></div><small id="home-note" aria-live="polite"></small></div>
         <span id="estimate"></span>
       </div>
       <p class="form-error" id="form-error" role="alert" hidden></p>
@@ -128,6 +130,8 @@
       </div>
       <p class="filter-note" id="filter-note" hidden><span></span><button type="button" class="link" data-clear data-t="clear"></button></p>
     </div>
+
+    <div class="home-line" id="r-home-line"><div class="extra home-pick"><label class="tick"><input type="checkbox" id="r-home-on"><span data-t="home"></span></label><div class="add-place" id="r-home-box" hidden><input id="r-home-town" autocomplete="off" data-t-ph="home_ph" data-t-label="home_ph" role="combobox" aria-expanded="false" aria-controls="r-home-options"><ul class="pop options" id="r-home-options" role="listbox" hidden></ul></div><small id="r-home-note" aria-live="polite"></small></div></div>
 
     <div id="view-simple" role="tabpanel" aria-labelledby="tab-simple">
       <div class="sorts" id="sorts" role="group"></div>
@@ -229,8 +233,8 @@
   <div class="dialog-end"><button class="primary" type="button" id="manual-save" data-t="m_save"></button><button type="submit" data-t="close"></button></div>
 </form></dialog>
 <dialog id="confirm-delete"><form method="dialog">
-  <h3 data-t="d_title"></h3><p id="delete-text"></p>
-  <div class="dialog-end"><button class="danger" type="button" id="delete-yes" data-t="delete"></button><button type="submit" data-t="d_keep"></button></div>
+  <h3 id="delete-title"></h3><p id="delete-text"></p>
+  <div class="dialog-end"><button class="danger" type="button" id="delete-yes"></button><button type="submit" data-t="d_keep"></button></div>
 </form></dialog>
 <dialog id="update" aria-labelledby="update-title"><form method="dialog">
   <h3 id="update-title"></h3><p id="update-text"></p>
@@ -258,6 +262,7 @@
 <script src="/static/js/charts.js"></script>
 <script src="/static/js/form.js"></script>
 <script src="/static/js/places.js"></script>
+<script src="/static/js/home.js"></script>
 <script src="/static/js/calendar.js"></script>
 <script src="/static/js/results.js"></script>
 <script src="/static/js/verify.js"></script>
