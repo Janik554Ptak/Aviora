@@ -21,6 +21,7 @@ from flights import kiwi
 from languages import texts
 from places import places
 from flights import skyscanner
+from updates import updates
 from app.version import VERSION
 
 MAX_ID = 2147483647
@@ -72,6 +73,7 @@ def start(desktop=None):
         verifier = skyscanner.Verifier()
         verifier.start()
         frame = desktop
+        updates.clean()
 
 
 @app.before_request
@@ -128,7 +130,7 @@ def index():
         page = f.read()
     now = settings()
     page = page.replace('<html lang="sk" data-theme="system">', '<html lang="%s" data-theme="%s" data-window="%s">' % (now["lang"], now["theme"], now["window"] if verifier else "browser"))
-    values = dict(now, key=KEY, desktop=verifier is not None, speed=kiwi.speed(), version=VERSION, languages=texts.names(), currencies=rates.CODES, rates=rates.saved(), max_jobs=MAX_JOBS, max_origins=MAX_ORIGINS,
+    values = dict(now, key=KEY, desktop=verifier is not None, speed=kiwi.speed(), version=VERSION, updates=updates.able(), languages=texts.names(), currencies=rates.CODES, rates=rates.saved(), max_jobs=MAX_JOBS, max_origins=MAX_ORIGINS,
                   countries={kiwi_name: len(places.countries({"kiwi": kiwi_name}, {"type": "airport", "kiwi": "VIE"})) for _, kiwi_name, _ in places.ANYWHERE})
     for mark, data in (("/*SETTINGS*/{}", values), ("/*TEXT*/{}", texts.load(now["lang"]))):
         page = page.replace(mark, app.json.dumps(data).replace("<", "\\u003c"))
@@ -157,6 +159,22 @@ def page_texts():
 @app.get("/api/rates")
 def page_rates():
     return jsonify(rates.current())
+
+
+@app.get("/api/update")
+def update():
+    """Je vonku novšia verzia? now=1 sa opýta GitHubu hneď."""
+    try:
+        return jsonify(version=updates.check(now=request.args.get("now") == "1"), **updates.state())
+    except (OSError, ValueError):
+        fail("update_check", status=502)
+
+
+@app.post("/api/update")
+def start_update():
+    if not updates.install(settings()["lang"]):
+        fail("not_found", status=404)
+    return jsonify(ok=True)
 
 
 @app.post("/api/window/<action>")
