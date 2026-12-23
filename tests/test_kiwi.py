@@ -1,0 +1,54 @@
+"""Otázky na Kiwi a výber letov z odpovedí."""
+import unittest
+from unittest import mock
+
+from tests.common import flight, params
+from flights import kiwi, skyscanner
+from places import places
+
+
+class Kiwi(unittest.TestCase):
+    def test_direct_and_connecting_flights(self):
+        direct, via = [flight(100 + i, out_dep="2027-05-01T%02d:00" % i, codes=["FR"]) for i in range(15)], [flight(50 + i, out_stops=1, out_dep="2027-05-01T%02d:30" % i) for i in range(15)]
+        ask = lambda kinds, answers: self.fetched(params(kinds=kinds), answers)
+        got, calls = ask("both", [via, direct[:1]])            # najlacnejšie sú len s prestupom, priamy sa dohľadá
+        self.assertEqual((len(got), sum(map(kiwi.is_direct, got)), kiwi.kinds(calls[1].args[0])), (16, 1, "direct"))
+        got, calls = ask("both", [direct, via[:1]])            # a naopak
+        self.assertEqual((len(got), calls[1].kwargs["exclude_airlines"]), (16, "FR"))
+        self.assertEqual(len(ask("both", [direct[:3]])[1]), 1)  # neúplná odpoveď znamená, že viac letov nie je
+        got, _ = ask("via", [direct[:3] + via[:2]])
+        self.assertEqual(len(got), 2)
+        self.assertEqual(kiwi._common(params(kinds="direct"))["max_sector_stopovers"], 0)
+        self.assertNotIn("max_sector_stopovers", kiwi._common(params(kinds="both")))
+        self.assertTrue(skyscanner.build_url(params(kinds="via", max_stops=1), "2027-08-20", "2027-09-09").endswith("&stops=!direct,!twoPlusStops"))
+        self.assertTrue(skyscanner.build_url(params(max_stops=0), "2027-08-20", "2027-09-09").endswith("&stops=!oneStop,!twoPlusStops"))
+
+    def fetched(self, p, answers):
+        with mock.patch.object(kiwi, "search", side_effect=answers) as search:
+            return kiwi.fetch_kinds(p, "VIE", "2027-05-01", "2027-05-21"), search.call_args_list
+
+    def test_empty_answer_is_checked_again(self):
+        seg = lambda a, b: {"from": a, "to": b, "departureTime": "2027-05-01T10:00:00", "arrivalTime": "2027-05-01T12:00:00", "durationSeconds": 7200, "stops": 0, "route": [a, b], "segments": [{"carrier": "FR"}]}
+        item, p = {"price": 50, "outbound": seg("VIE", "NAP"), "inbound": seg("NAP", "VIE"), "bookingUrl": "javascript:alert(1)"}, params(dest=places.find("neapol")[0])
+        ask = lambda answers: (mock.patch.object(kiwi, "_call", side_effect=answers), mock.patch.object(kiwi.time, "sleep"))
+        for answers, found in (([[], [item]], 1), ([[], [], []], 0)):  # výpadok sa prekoná, naozaj prázdny deň ostane prázdny
+            call, sleep = ask(answers)
+            with call as c, sleep:
+                got = kiwi.search(p, "VIE", "2027-05-01", "2027-05-05")
+            self.assertEqual((len(got), c.call_count), (found, len(answers)))
+        never = params(dest=places.find("tokio")[0], kinds="direct")
+        for answers in ([[], [], []], [[]]):  # kde nič nelieta, tam sa druhýkrát nečaká
+            call, sleep = ask(answers)
+            with call as c, sleep:
+                self.assertEqual((kiwi.search(never, "KSC", "2027-05-01", "2027-05-05"), c.call_count), ([], len(answers)))
+        self.assertIsNone(kiwi.to_flight(item)["url"])  # odkaz smie viesť iba na https
+
+    def test_return_to_other_airport_is_not_usual(self):
+        self.assertFalse(kiwi.usual(flight(1, out_from="BTS", in_to="KSC")))
+        self.assertTrue(kiwi.usual(flight(1, out_to="HND", in_from="NRT")))
+
+    def test_country_tries_one_city_when_all_returns_differ(self):
+        jaw, normal = flight(50, out_to="MXP", in_from="FCO"), flight(60, out_to="MXP", in_from="MXP")
+        with mock.patch.object(kiwi, "search", side_effect=[[jaw], [normal]]) as search, mock.patch.object(kiwi.time, "sleep"):
+            self.assertEqual(kiwi.fetch(params(), "SK", "2027-05-01", "2027-05-05"), [jaw, normal])
+        self.assertEqual((search.call_args.args[1], search.call_args.kwargs["dest"]), ("VIE", "MXP"))
