@@ -40,6 +40,8 @@ def _accept(answer, recovery=False):
         providers = (who.get("app_metadata") or {}).get("providers") or []
         db.save_settings(dict({"account": {"id": who["id"], "email": who.get("email") or "", "google": "email" not in providers, "secret": secret.lock(answer["refresh_token"])}, "account_flow": None},
                               **({} if same else {"profile": None, "account_prefs": None})))
+        if not same:
+            db.pause_running()
         _access.update(token=answer["access_token"], until=time.monotonic() + int(answer.get("expires_in") or 3600) - 90)
         _state.update(recovery=recovery, error=None, out=False)
 
@@ -72,10 +74,29 @@ def ask(method, path, data=None, prefer=None):
         return cloud.call(method, path, data, token(fresh=True), prefer)
 
 
+def check():
+    """Či účet ešte existuje a prihlásenie platí. Prístupový kľúč by bez toho platil aj hodinu po zmazaní účtu alebo odhlásení odinakiaľ."""
+    try:
+        cloud.call("GET", "/auth/v1/user", None, token())
+    except CloudError as e:
+        if not e.lost or e.code == "ac_out":
+            raise
+        if e.detail != "user_not_found":
+            return token(fresh=True)
+        with _lock:  # účet je zmazaný, s ním zmizne aj to, čo k nemu patrilo v počítači
+            me = user()
+            forget()
+            _state["out"] = True
+        if me:
+            db.wipe_owner(me["id"])
+        raise CloudError("ac_out", lost=True) from e
+
+
 def forget():
     """Odhlási iba tento počítač."""
     with _lock:
         db.save_settings({"account": None, "account_flow": None, "account_prefs": None, "profile": None})
+        db.pause_running()
         _access.update(token=None, until=0)
         _state.update(recovery=False, error=None, out=False)
 
