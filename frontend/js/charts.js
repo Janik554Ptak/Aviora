@@ -32,7 +32,7 @@ function makeTip(box) {
    focus = zvýraznené miesto, ostatné zoslabnú. */
 const priceAt = (s, dep) => s.sky.get(dep) ?? s.kiwi.get(dep);  // overená cena má prednosť
 const dimmed = (s, focus) => focus != null && s.key !== focus;
-function drawLine(box, points, series, focus, onPick) {
+function drawLine(box, points, series, focus, usual, onPick) {
   const values = series.flatMap(s => [...s.kiwi.values(), ...s.sky.values()]);
   if (!values.length) return emptyPlot(box);
   box.replaceChildren();
@@ -42,6 +42,7 @@ function drawLine(box, points, series, focus, onPick) {
   const y = v => H - B - (v - lo) / (hi - lo || 1) * (H - T - B);
   const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, tabindex: 0, role: 'img', 'aria-label': t('g_line_aria') });
   for (const v of scale) svg.append(svgEl('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: v === lo ? 'axis' : 'grid' }), svgEl('text', { x: L - 8, y: y(v) + 4, 'text-anchor': 'end' }, moneyShort(v)));
+  if (usual) svg.append(svgEl('rect', { x: L, y: y(usual[1]), width: W - R - L, height: Math.max(2, y(usual[0]) - y(usual[1])), class: 'band' }));
   const every = Math.max(1, Math.ceil(points.length / Math.max(2, Math.floor((W - L - R) / 76))));
   points.forEach((p, i) => { if (i % every === 0 && (i === 0 || W - R - x(i) > 14)) svg.append(svgEl('text', { x: x(i), y: H - 7, 'text-anchor': i === 0 ? 'start' : 'middle' }, p.short)); });
 
@@ -99,6 +100,68 @@ function drawLine(box, points, series, focus, onPick) {
     else return;
     e.preventDefault();
   });
+}
+
+/* Každý bod je let: vpravo dlhšia cesta, hore vyššia cena. Zvýraznené sú tie, ktoré žiadny iný neprekoná oboma naraz. */
+function drawScatter(box, flights, colorOf, onPick) {
+  if (!flights.length) return emptyPlot(box);
+  box.replaceChildren();
+  const W = box.clientWidth, H = box.clientHeight, R = 20, T = 14, B = 42, prices = flights.map(f => f.price), times = flights.map(f => total(f) / 60);
+  const rows = moneyTicks(prices), cols = ticks(Math.min(...times), Math.max(...times), Math.max(3, Math.floor(W / 130))), L = axisWidth(rows);
+  const x = v => L + (v - cols[0]) / (cols[cols.length - 1] - cols[0] || 1) * (W - L - R), y = v => H - B - (v - rows[0]) / (rows[rows.length - 1] - rows[0] || 1) * (H - T - B);
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, tabindex: 0, role: 'img', 'aria-label': t('g_scatter') });
+  for (const v of rows) svg.append(svgEl('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: v === rows[0] ? 'axis' : 'grid' }), svgEl('text', { x: L - 8, y: y(v) + 4, 'text-anchor': 'end' }, moneyShort(v)));
+  cols.forEach(v => svg.append(svgEl('text', { x: x(v), y: H - B + 17, 'text-anchor': 'middle' }, `${v.toLocaleString(LOCALE())} h`)));
+  svg.append(svgEl('text', { x: (L + W - R) / 2, y: H - 4, 'text-anchor': 'middle' }, t(isOneway() ? 'c_out' : 'c_total')));
+  let fastest = Infinity;
+  const list = [...flights].sort((a, b) => a.price - b.price || total(a) - total(b)).map(f => {
+    const top = total(f) < fastest;
+    fastest = Math.min(fastest, total(f));
+    return { f, top, x: x(total(f) / 60), y: y(f.price) };
+  });
+  for (const p of [...list].reverse().sort((a, b) => a.top - b.top)) svg.append(svgEl('circle', { cx: p.x, cy: p.y, r: p.top ? 6 : 4, class: p.top ? 'ring' : 'weak', style: `fill: var(${colorOf(p.f)})` }));
+  const mark = svgEl('circle', { r: 9, class: 'mark', visibility: 'hidden' });
+  svg.append(mark);
+  box.append(svg);
+  const tip = makeTip(box), best = list.filter(p => p.top);
+  let at = null;
+  const show = p => {
+    at = p;
+    mark.setAttribute('visibility', p ? 'visible' : 'hidden');
+    svg.style.cursor = p ? 'pointer' : '';
+    if (!p) return tip.hide();
+    mark.setAttribute('cx', p.x); mark.setAttribute('cy', p.y);
+    tip.show(p.x, p.y - 30, isPlaces() ? placeOf(p.f).label : datesText(p.f), [[money(p.f.price), hours(total(p.f)), colorOf(p.f)], ['', p.f.airlines || '']]);
+  };
+  svg.addEventListener('pointermove', e => {
+    const r = svg.getBoundingClientRect(), far = p => Math.hypot(p.x - (e.clientX - r.left), p.y - (e.clientY - r.top)) - (p.top ? 5 : 0), near = list.reduce((a, b) => far(a) <= far(b) ? a : b);
+    show(far(near) < 22 ? near : null);
+  });
+  svg.addEventListener('pointerleave', () => show(null));
+  svg.addEventListener('blur', () => show(null));
+  svg.addEventListener('click', () => at && onPick(at.f));
+  svg.addEventListener('keydown', e => {  // šípkami po zvýraznených letoch
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (step) show(best[Math.min(Math.max(best.indexOf(at) + step, 0), best.length - 1)]);
+    else if (e.key === 'Enter' && at) onPick(at.f);
+    else return;
+    e.preventDefault();
+  });
+}
+
+/* Riadok je počet nocí, stĺpec deň odletu. flights: najlacnejší let každej dvojice. */
+function drawGrid(box, flights, days, colorOf, onPick) {
+  if (!flights.length) return emptyPlot(box);
+  const lengths = [...new Set(flights.map(stayOf))].sort((a, b) => a - b), prices = flights.map(f => f.price), low = Math.min(...prices), limits = priceLimits(prices), cells = new Map();
+  for (const f of flights) { const key = `${stayOf(f)}|${f.dep}`, old = cells.get(key); if (!old || f.price < old.price) cells.set(key, f); }
+  const cell = f => {
+    const text = `${datesText(f)}: ${money(f.price)}`;
+    return el('button', { type: 'button', class: (f.price <= limits[0] ? 'c1' : f.price <= limits[1] ? 'c2' : 'c3') + (f.price === low ? ' lowest' : ''), title: text, 'aria-label': text, onclick: () => onPick(f) },
+      moneyShort(f.price), colorOf ? el('i', { class: 'from', style: `background: var(${colorOf(f)})` }) : null);
+  };
+  box.replaceChildren(el('div', { class: 'price-grid', style: `grid-template-columns: max-content repeat(${days.length}, minmax(52px, 1fr))` },
+    el('span'), days.map(dep => el('span', { class: 'day' }, dateText(dep, { weekday: 'short' }), el('b', {}, dayShort(dep)))),
+    lengths.map(n => [el('span', { class: 'side' }, t('days', n)), days.map(dep => { const f = cells.get(`${n}|${dep}`); return f ? cell(f) : el('span', { class: 'empty' }, '–'); })])));
 }
 
 /* Deň má cenu zvýrazneného miesta odletu, bez zvýraznenia najnižšiu zo všetkých. Bodka ukazuje, z ktorého miesta je. */
