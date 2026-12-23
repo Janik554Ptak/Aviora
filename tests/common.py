@@ -12,6 +12,8 @@ from flights import kiwi  # noqa: E402
 from places import places  # noqa: E402
 from server import server  # noqa: E402
 
+server.DEFAULTS.update(lang="sk", currency="EUR")  # nech výsledok nezávisí od jazyka Windows
+
 
 def params(**over):
     base = {"origin": places.find("viedeň")[0], "dest": places.find("tokio")[0], "nights": 20, "adults": 1, "children": 0,
