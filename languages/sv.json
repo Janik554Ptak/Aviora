@@ -530,7 +530,7 @@
   "ac_logout_all": "Logga ut överallt",
   "ac_wipe": "Ta bort mina sökningar och favoriter även från den här datorn",
   "ac_delete": "Ta bort konto",
-  "ac_delete_text": "Kontot och allt som är sparat i det tas bort. Det går inte att ångra. Det som finns på den här datorn stannar kvar.",
+  "ac_delete_text": "Kontot och allt som är sparat i det tas bort. Det går inte att ångra.",
   "ac_deleted": "Kontot är borttaget.",
   "ac_page_ok": "Klart. Du kan stänga den här sidan och gå tillbaka till Aviora.",
   "ac_page_bad": "Det fungerade inte. Gå tillbaka till Aviora och försök igen.",
