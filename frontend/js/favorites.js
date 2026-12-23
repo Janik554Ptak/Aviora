@@ -52,29 +52,29 @@ const change1 = v => v.current && v.previous ? Math.round(v.current.value - v.pr
 const changeAll = v => v.current && v.first && v.current !== v.first ? Math.round(v.current.value - v.first.value) : 0;  // od uloženia
 const nowPrice = v => Math.min(...[v.current, v.sky].filter(Boolean).map(p => p.value));
 const reached = v => v.target != null && nowPrice(v) <= v.target;
-function trend(diff, since) {
-  if (!diff) return el('span', { class: 'trend' }, t('same_price', since));
-  return el('span', { class: 'trend ' + (diff < 0 ? 'down' : 'up') }, `${diff < 0 ? '▼' : '▲'} ${t(diff < 0 ? 'price_down' : 'price_up', euro(Math.abs(diff)), since)}`);
+function trend(diff, since) {  // since: last (od minula) alebo saved (od uloženia)
+  if (!diff) return el('span', { class: 'trend' }, t('same_' + since));
+  return el('span', { class: 'trend ' + (diff < 0 ? 'down' : 'up') }, `${diff < 0 ? '▼' : '▲'} ${t((diff < 0 ? 'down_' : 'up_') + since, money(Math.abs(diff)))}`);
 }
 function trends(v) {
   if (v.prices.filter(p => p.source === 'kiwi').length < 2) return el('span', { class: 'trend' }, t('no_compare'));
   const several = v.prices.filter(p => p.source === 'kiwi').length > 2;
-  return [trend(change1(v), t('since_last')), several ? trend(changeAll(v), t('since_saved')) : null];
+  return [trend(change1(v), 'last'), several ? trend(changeAll(v), 'saved') : null];
 }
 
 /* ---------- karty ---------- */
 const smallLeg = (f, prefix) => !f[prefix + 'dep'] ? null : el('p', {}, el('b', {}, `${clock(f[prefix + 'dep'])} ${f[prefix + 'from'] || ''} → ${clock(f[prefix + 'arr'])} ${f[prefix + 'to'] || ''}`),
-  el('small', {}, `${hours(f[prefix + 'min'])}, ${stopsText(f[prefix + 'stops']).toLowerCase()}`));
+  el('small', {}, `${hours(f[prefix + 'min'])}, ${lower(stopsText(f[prefix + 'stops']))}`));
 
 function favoriteCard(v) {
   const f = v.flight, busy = v.status === 'queued' || v.status === 'running';
   return el('article', { class: 'card fav-card' + (v.past ? ' past' : '') },
-    el('header', {}, airlineLogo(oneName(f.airlines)), el('div', {}, el('h3', {}, `${f.out_from} – ${placeName(v.params.dest)}`), el('small', {}, datesOf(v.dep, v.ret, v.params.oneway))),
+    el('header', {}, airlineLogo(oneName(f.airlines)), el('div', {}, el('h3', {}, `${f.out_from} – ${v.params.dest.label}`), el('small', {}, datesOf(v.dep, v.ret, v.params.oneway))),
       el('button', { type: 'button', class: 'heart', 'aria-pressed': 'true', 'aria-label': t('fav_remove'), title: t('fav_remove'), onclick: () => removeFavorite(v) }, icon('heart'))),
     el('div', { class: 'fav-legs' }, smallLeg(f, 'out_'), smallLeg(f, 'in_')),
     v.note ? el('p', { class: 'fav-note' }, v.note) : null,
-    el('div', { class: 'fav-price' }, el('strong', {}, v.current ? euro(v.current.value) : '–'), el('div', {}, trends(v))),
-    reached(v) ? el('p', { class: 'badge ok' }, t('target_hit', euro(v.target))) : null,
+    el('div', { class: 'fav-price' }, el('strong', {}, v.current ? money(v.current.value) : '–'), el('div', {}, trends(v))),
+    reached(v) ? el('p', { class: 'badge ok' }, t('target_hit', money(v.target))) : null,
     el('small', { class: v.status === 'error' ? 'bad' : null }, v.past ? t('departed') : v.status === 'error' ? errorText(v.error) : t('last_check', ago(v.checked_at))),
     el('div', { class: 'links' },
       v.past ? null : el('button', { type: 'button', class: 'primary', disabled: busy, onclick: () => checkFavorite(v.id) }, t(busy ? 'checking' : 'check_now')),
@@ -120,7 +120,7 @@ function renderFavorite() {
   const v = favorites.find(x => x.id === openFavorite);
   if (!v) return;
   const f = v.flight, p = v.params, busy = checking(v), at = d => new Date(d).toLocaleString(LOCALE(), { day: 'numeric', month: monthStyle(), year: 'numeric', hour: 'numeric', minute: '2-digit' });
-  $('fav-title').textContent = `${f.out_from} – ${placeName(p.dest)}`;
+  $('fav-title').textContent = `${f.out_from} – ${p.dest.label}`;
   const typing = $('fav-body').contains(document.activeElement) && ['INPUT'].includes(document.activeElement.tagName);
   if (typing) return;  // rozpísaná poznámka sa neprepíše
 
@@ -129,27 +129,27 @@ function renderFavorite() {
   const table = el('table', { class: 'fav-history' }, el('thead', {}, el('tr', {}, [t('h_when'), t('c_price'), t('h_change'), t('h_lowest')].map(x => el('th', {}, x)))),
     el('tbody', {}, rows.map((x, i) => {
       const old = previous(i), diff = old && x.value != null ? Math.round(x.value - old.value) : null;
-      return el('tr', {}, el('td', {}, at(x.at), el('small', {}, x.source === 'kiwi' ? 'Kiwi' : 'Skyscanner')), el('td', {}, x.price != null ? euro(x.price) : '–'),
-        el('td', { class: diff < 0 ? 'good' : diff > 0 ? 'bad' : null }, diff == null ? '' : diff === 0 ? t('h_same') : `${diff < 0 ? '−' : '+'}${euro(Math.abs(diff))}`), el('td', {}, x.lowest != null ? euro(x.lowest) : '–'));
+      return el('tr', {}, el('td', {}, at(x.at), el('small', {}, x.source === 'kiwi' ? 'Kiwi' : 'Skyscanner')), el('td', {}, x.price != null ? money(x.price) : '–'),
+        el('td', { class: diff < 0 ? 'good' : diff > 0 ? 'bad' : null }, diff == null ? '' : diff === 0 ? t('h_same') : `${diff < 0 ? '−' : '+'}${money(Math.abs(diff))}`), el('td', {}, x.lowest != null ? money(x.lowest) : '–'));
     })));
   const chart = el('div', { class: 'plot small' });
-  const note = el('input', { id: 'fav-note', maxlength: 200, value: v.note, placeholder: t('note_ph') }), target = el('input', { id: 'fav-target', type: 'number', min: 1, value: v.target ?? '' });
+  const note = el('input', { id: 'fav-note', maxlength: 200, value: v.note, placeholder: t('note_ph') }), target = el('input', { id: 'fav-target', type: 'number', min: 1, value: v.target == null ? '' : Math.round(v.target * rate()) }), before = target.value;
   const save = async () => {
-    try { await api('/favorites/' + v.id, { method: 'POST', body: { note: note.value, target: target.value === '' ? null : +target.value } }); note.blur(); target.blur(); await loadFavorites(); } catch (err) { toast(err.message); }
+    try { await api('/favorites/' + v.id, { method: 'POST', body: { note: note.value, target: target.value === '' ? null : target.value === before ? v.target : +target.value / rate() } }); note.blur(); target.blur(); await loadFavorites(); } catch (err) { toast(err.message); }
   };
   for (const input of [note, target]) { input.addEventListener('change', save); input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); input.blur(); } }); }
   const kiwiUrl = (v.current && v.current.lowest_flight || f).url;
 
   $('fav-body').replaceChildren(...[
-    el('p', { class: 'hint' }, `${datesOf(v.dep, v.ret, v.params.oneway)}, ${v.params.oneway ? t('trip_oneway').toLowerCase() : t('days', daysBetween(v.dep, v.ret))} · ${peopleText(p)} · ${t(p.cabin)}`),
+    el('p', { class: 'hint' }, `${datesOf(v.dep, v.ret, v.params.oneway)}, ${v.params.oneway ? lower(t('trip_oneway')) : t('days', daysBetween(v.dep, v.ret))} · ${peopleText(p)} · ${t(p.cabin)}`),
     busy ? el('div', { class: 'fly busy' }, flyScene(f.out_from, f.out_to || placeCode(p.dest), .5)) : null,
-    el('div', { class: 'fav-now' + (busy ? ' wait' : '') }, el('strong', {}, v.current ? euro(v.current.value) : '–'), el('div', {}, busy ? el('span', { class: 'trend' }, v.verify && v.verify.state !== 'done' && v.status === 'idle' ? t('v_' + v.verify.message) : t('checking')) : trends(v),
+    el('div', { class: 'fav-now' + (busy ? ' wait' : '') }, el('strong', {}, v.current ? money(v.current.value) : '–'), el('div', {}, busy ? el('span', { class: 'trend' }, v.verify && v.verify.state !== 'done' && v.status === 'idle' ? t('v_' + v.verify.message) : t('checking')) : trends(v),
       el('small', {}, t('last_check', ago(v.checked_at))))),
     v.status === 'error' ? el('p', { class: 'notice' }, `${errorText(v.error)} ${t('try_later')}`) : null,
     v.verify && v.verify.state === 'failed' ? el('p', { class: 'notice' }, t('v_' + v.verify.message)) : null,
     v.gone ? el('p', { class: 'notice' }, t('fav_gone')) : null,
-    v.sky && v.current !== v.sky ? el('p', {}, el('span', { class: 'badge ok' }, '✓ Skyscanner'), ` ${euro(v.sky.value)}, ${ago(v.sky.at)}`) : null,
-    cheaper ? el('p', { class: 'hint' }, t('fav_cheaper', euro(cheaper.lowest), oneName((cheaper.lowest_flight || {}).airlines) || '', clock((cheaper.lowest_flight || {}).out_dep))) : null,
+    v.sky && v.current !== v.sky ? el('p', {}, el('span', { class: 'badge ok' }, '✓ Skyscanner'), ` ${money(v.sky.value)}, ${ago(v.sky.at)}`) : null,
+    cheaper ? el('p', { class: 'hint' }, t('fav_cheaper', money(cheaper.lowest), oneName((cheaper.lowest_flight || {}).airlines) || '', clock((cheaper.lowest_flight || {}).out_dep))) : null,
     el('div', { class: 'fav-flight' }, legRow(Object.assign({}, f, { airlines: oneName(f.airlines), out_airlines: oneName(f.out_airlines) }), 'out_'), legRow(Object.assign({}, f, { airlines: oneName(f.airlines), in_airlines: oneName(f.in_airlines) }), 'in_'),
       el('p', { class: 'hint' }, [oneName(f.airlines), bagText(f)].filter(Boolean).join(' · '))),
     el('div', { class: 'links' },
@@ -158,21 +158,21 @@ function renderFavorite() {
       el('a', { class: 'button', href: `/api/favorites/${v.id}/skyscanner`, target: '_blank', rel: 'noopener' }, t('open_sky')),
       kiwiUrl ? el('a', { class: 'button', href: kiwiUrl, target: '_blank', rel: 'noopener' }, t('open_kiwi')) : null),
     el('h4', {}, t('past_prices')), v.prices.filter(x => x.source === 'kiwi').length > 2 ? chart : null, el('div', { class: 'fav-scroll' }, table),
-    el('div', { class: 'fav-fields' }, el('div', { class: 'field' }, el('label', { for: 'fav-target' }, t('target')), target), el('div', { class: 'field' }, el('label', { for: 'fav-note' }, t('note')), note))].filter(Boolean));
+    el('div', { class: 'fav-fields' }, el('div', { class: 'field' }, el('label', { for: 'fav-target' }, t('target', currencySign())), target), el('div', { class: 'field' }, el('label', { for: 'fav-note' }, t('note')), note))].filter(Boolean));
   if (chart.isConnected) drawTrend(chart, v.prices.filter(x => x.source === 'kiwi' && x.value != null));
 }
 
 /* Vývoj ceny v čase kontrol. Presné čísla sú v tabuľke pod ním. */
 function drawTrend(box, points) {
-  const W = box.clientWidth, H = box.clientHeight, L = 58, R = 48, T = 12, B = 22, values = points.map(p => p.value), times = points.map(p => +new Date(p.at));
-  const scale = ticks(Math.min(...values), Math.max(...values), 2), lo = scale[0], hi = scale[scale.length - 1];
+  const W = box.clientWidth, H = box.clientHeight, T = 12, B = 22, values = points.map(p => p.value), times = points.map(p => +new Date(p.at));
+  const scale = moneyTicks(values, 2), L = axisWidth(scale), last = moneyShort(values[values.length - 1]), R = 16 + 8 * last.length, lo = scale[0], hi = scale[scale.length - 1];
   const x = v => L + (v - times[0]) / (times[times.length - 1] - times[0] || 1) * (W - L - R), y = v => H - B - (v - lo) / (hi - lo || 1) * (H - T - B);
   const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': t('past_prices') });
-  for (const v of scale) svg.append(svgEl('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: v === lo ? 'axis' : 'grid' }), svgEl('text', { x: L - 8, y: y(v) + 4, 'text-anchor': 'end' }, euro(v)));
+  for (const v of scale) svg.append(svgEl('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: v === lo ? 'axis' : 'grid' }), svgEl('text', { x: L - 8, y: y(v) + 4, 'text-anchor': 'end' }, moneyShort(v)));
   svg.append(svgEl('path', { class: 'line', d: points.map((p, i) => `${i ? 'L' : 'M'}${x(times[i])},${y(p.value)}`).join('') }));
-  points.forEach((p, i) => { const dot = svgEl('circle', { cx: x(times[i]), cy: y(p.value), r: 4, class: 'kiwi ring' }); dot.append(svgEl('title', {}, `${dayFull(p.at)}: ${euro(p.value)}`)); svg.append(dot); });
+  points.forEach((p, i) => { const dot = svgEl('circle', { cx: x(times[i]), cy: y(p.value), r: 4, class: 'kiwi ring' }); dot.append(svgEl('title', {}, `${dayFull(p.at)}: ${money(p.value)}`)); svg.append(dot); });
   svg.append(svgEl('text', { x: L, y: H - 5 }, dayShort(points[0].at)), svgEl('text', { x: W - R, y: H - 5, 'text-anchor': 'end' }, dayShort(points[points.length - 1].at)));
-  svg.append(svgEl('text', { x: W - R + 8, y: y(values[values.length - 1]) + 4, class: 'strong' }, euro(values[values.length - 1])));
+  svg.append(svgEl('text', { x: W - R + 8, y: y(values[values.length - 1]) + 4, class: 'strong' }, last));
   box.replaceChildren(svg);
 }
 
