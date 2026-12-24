@@ -572,5 +572,10 @@
   "split_none": "Împărțirea grupului nu economisește nimic aici.",
   "progress_split": "Prețurile sunt gata, încerc să împart grupul: {0} din {1} zile.",
   "split_unseen": "Skyscanner nu afișează acest zbor",
-  "split_buy": "Cumpără fiecare parte separat, una imediat după alta. Prețurile se pot schimba."
+  "split_buy": "Cumpără fiecare parte separat, una imediat după alta. Prețurile se pot schimba.",
+  "by_hours": "Întreabă și despre orele exacte",
+  "by_hours_hint": "Uneori Kiwi arată unui grup un preț mai mare decât cel cu care vinde de fapt. Îl spune pe cel mai mic abia când Aviora întreabă despre orele exacte de plecare. Căutarea durează mai mult.",
+  "hours_usual": "Kiwi arată de obicei de la {0}",
+  "hours_found": "Întrebările despre orele exacte au scăzut prețul în {0:zi|zile|de zile}, cu până la {1}.",
+  "hours_none": "Întrebările despre orele exacte nu au găsit nimic mai ieftin de data aceasta."
 }

@@ -572,5 +572,10 @@
   "split_none": "Chia nhóm ở đây không tiết kiệm được gì.",
   "progress_split": "Đã có giá, đang thử chia nhóm: {0} trên {1} ngày.",
   "split_unseen": "Skyscanner không hiển thị chuyến bay này",
-  "split_buy": "Mua riêng từng phần, ngay sau nhau. Giá có thể thay đổi."
+  "split_buy": "Mua riêng từng phần, ngay sau nhau. Giá có thể thay đổi.",
+  "by_hours": "Hỏi cả giờ chính xác",
+  "by_hours_hint": "Đôi khi Kiwi hiển thị cho nhóm mức giá cao hơn giá bán thật. Nó chỉ đưa ra giá thấp hơn khi Aviora hỏi đúng giờ khởi hành. Tìm kiếm sẽ lâu hơn.",
+  "hours_usual": "Kiwi thường hiển thị từ {0}",
+  "hours_found": "Hỏi giờ chính xác đã giảm giá trong {0:ngày}, nhiều nhất {1}.",
+  "hours_none": "Lần này hỏi giờ chính xác không tìm được gì rẻ hơn."
 }

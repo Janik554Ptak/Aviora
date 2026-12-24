@@ -22,6 +22,8 @@ _write_lock = threading.RLock()
 # Pri presných dátumoch zisťuje rough 3 ceny okolitých dní, tie sú v tabuľke around. Prázdna cena znamená, že v tie dni nič neletí.
 # splits: najlacnejšie rozdelenie skupiny v jednom termíne (flights/split.py). whole je cena pre všetkých spolu, total po rozdelení, parts sú časti aj s letmi. status: pending, ok (ušetrí sa), none (neušetrí sa) alebo error.
 # rough 4 je druhá kontrola: či v ten deň odletu nie je niečo ešte lacnejšie. Ide nakoniec a jedna platí pre všetky dĺžky pobytu, ret a ret_to je najskorší a najneskorší návrat.
+# rough 5 sú otázky na presné hodiny (flights/hours.py), keď si ich človek zapne. Idú až po druhej kontrole a tiež po dňoch odletu.
+# flights.usual: let, ktorý Kiwi na bežnú otázku zamlčalo, a najnižšia cena, ktorú v tie dni ukázalo namiesto neho.
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS searches (
   id INTEGER PRIMARY KEY, name TEXT NOT NULL, params TEXT NOT NULL,
@@ -42,7 +44,7 @@ CREATE TABLE IF NOT EXISTS flights (
   fetched_at TEXT NOT NULL, price REAL NOT NULL, airlines TEXT,
   out_from TEXT, out_to TEXT, out_dep TEXT, out_arr TEXT, out_min INTEGER, out_stops INTEGER, out_via TEXT, out_airlines TEXT,
   in_from TEXT, in_to TEXT, in_dep TEXT, in_arr TEXT, in_min INTEGER, in_stops INTEGER, in_via TEXT, in_airlines TEXT,
-  cabin_bags INTEGER, checked_bags INTEGER, url TEXT
+  cabin_bags INTEGER, checked_bags INTEGER, url TEXT, usual REAL
 );
 CREATE INDEX IF NOT EXISTS flights_by_day ON flights (search_id, dep, source);
 CREATE TABLE IF NOT EXISTS price_history (
@@ -88,7 +90,7 @@ CREATE TABLE IF NOT EXISTS splits (
 
 FLIGHT_COLS = ("airlines", "out_from", "out_to", "out_dep", "out_arr", "out_min", "out_stops", "out_via", "out_airlines",
                "in_from", "in_to", "in_dep", "in_arr", "in_min", "in_stops", "in_via", "in_airlines",
-               "cabin_bags", "checked_bags", "url")
+               "cabin_bags", "checked_bags", "url", "usual")
 
 
 FLIGHT_KEY = ("out_dep", "out_arr", "in_dep", "in_arr", "out_from", "out_to", "in_from", "in_to")  # podľa čoho sa spozná ten istý let
@@ -189,7 +191,7 @@ def _rescue(old, con, table):
 def _upgrade(con):
     """Stĺpce, ktoré v databáze zo staršej verzie chýbajú."""
     owner, added = "TEXT NOT NULL DEFAULT ''", set()
-    for table, column, kind in (("flights", "rough", "INTEGER NOT NULL DEFAULT 0"), ("searches", "turn", "REAL NOT NULL DEFAULT 0"), ("routes", "sky", "TEXT"),
+    for table, column, kind in (("flights", "rough", "INTEGER NOT NULL DEFAULT 0"), ("flights", "usual", "REAL"), ("searches", "turn", "REAL NOT NULL DEFAULT 0"), ("routes", "sky", "TEXT"),
                                 ("searches", "owner", owner), ("favorites", "owner", owner), ("routes", "owner", owner)):
         if column not in {r["name"] for r in con.execute("PRAGMA table_info(%s)" % table)}:
             con.execute("ALTER TABLE %s ADD COLUMN %s %s" % (table, column, kind))
@@ -237,11 +239,11 @@ def create_search(name, params, jobs):
         return cur.lastrowid
 
 
-def add_checks(search_id):
-    """Naplánuje druhú kontrolu každého dňa a miesta odletu. Čo už naplánované je, ostane."""
+def add_checks(search_id, kind=4):
+    """Naplánuje druhú kontrolu každého dňa a miesta odletu, s kind 5 otázky na presné hodiny. Čo už naplánované je, ostane."""
     with connect(write=True) as con:
         con.execute("""INSERT OR IGNORE INTO jobs (search_id, dep, ret, ret_to, origin, rough)
-                       SELECT search_id, dep, MIN(ret), NULLIF(MAX(ret), MIN(ret)), origin, 4 FROM jobs WHERE search_id = ? AND NOT rough GROUP BY dep, origin""", (search_id,))
+                       SELECT search_id, dep, MIN(ret), NULLIF(MAX(ret), MIN(ret)), origin, ? FROM jobs WHERE search_id = ? AND NOT rough GROUP BY dep, origin""", (kind, search_id))
 
 
 def _search_row(row):
@@ -254,8 +256,9 @@ COUNTS = """(SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id) AS total,
             (SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id AND j.status NOT IN ('pending', 'again')) AS done,
             (SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id AND j.status = 'error') AS failed,
             (SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id AND j.rough IN (1, 2) AND j.status = 'pending') AS rough_left,
-            (SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id AND j.rough = 4) AS check_total,
-            (SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id AND j.rough = 4 AND j.status = 'pending') AS check_left,
+            (SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id AND j.rough IN (4, 5)) AS check_total,
+            (SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id AND j.rough IN (4, 5) AND j.status = 'pending') AS check_left,
+            (SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id AND j.rough = 5 AND j.status = 'pending') AS hours_left,
             (SELECT MAX(fetched_at) FROM jobs j WHERE j.search_id = s.id) AS loaded_at"""
 
 
@@ -281,7 +284,7 @@ def get_search(search_id):
         out["days"] = [dict(r) for r in con.execute("""
             SELECT dep, MIN(ret) AS ret, MAX(fetched_at) AS fetched_at,
                    CASE WHEN SUM(status = 'ok') THEN 'ok' WHEN SUM(status IN ('pending', 'again')) THEN 'pending' WHEN SUM(status = 'empty') THEN 'empty' WHEN SUM(status = 'past') THEN 'past' ELSE 'error' END AS status
-            FROM jobs WHERE search_id = ? AND rough NOT IN (3, 4) GROUP BY dep ORDER BY dep""", (search_id,))]
+            FROM jobs WHERE search_id = ? AND rough NOT IN (3, 4, 5) GROUP BY dep ORDER BY dep""", (search_id,))]
     return out
 
 
@@ -332,7 +335,7 @@ def statuses():
 
 
 def next_jobs(search_id, count, stay=None):
-    """Najprv rýchly prechod, potom presné ceny od najsľubnejších termínov, okolité dni, overenie prázdnych (again) a nakoniec druhá kontrola. Časti sa nemiešajú.
+    """Najprv rýchly prechod, potom presné ceny od najsľubnejších termínov, okolité dni, overenie prázdnych (again), druhá kontrola a nakoniec presné hodiny. Časti sa nemiešajú.
     Druhá kontrola čaká na presné ceny toho istého dňa. Keď sa nepodarili, ostane na dokončenie s nimi.
 
     stay: táto dĺžka pobytu má prednosť pred ostatnými."""
@@ -341,8 +344,8 @@ def next_jobs(search_id, count, stay=None):
             SELECT j.* FROM jobs j
             LEFT JOIN (SELECT dep, MIN(price) AS low FROM flights WHERE search_id = :id AND source = 'kiwi' GROUP BY dep) f ON f.dep = j.dep
             WHERE j.search_id = :id AND j.status IN ('pending', 'again')
-              AND NOT (j.rough = 4 AND EXISTS (SELECT 1 FROM jobs e WHERE e.search_id = :id AND e.dep = j.dep AND e.origin = j.origin AND NOT e.rough AND e.status IN ('pending', 'again', 'error')))
-            ORDER BY j.rough = 4, j.status = 'again', CASE j.rough WHEN 3 THEN -1 ELSE j.rough END DESC, j.rough = 0 AND :stay IS NOT NULL AND julianday(j.ret) - julianday(j.dep) != :stay, CASE WHEN j.rough IN (0, 4) THEN COALESCE(f.low, 1e9) END, j.dep, j.ret, j.rowid
+              AND NOT (j.rough IN (4, 5) AND EXISTS (SELECT 1 FROM jobs e WHERE e.search_id = :id AND e.dep = j.dep AND e.origin = j.origin AND NOT e.rough AND e.status IN ('pending', 'again', 'error')))
+            ORDER BY CASE WHEN j.rough IN (4, 5) THEN j.rough ELSE 0 END, j.status = 'again', CASE j.rough WHEN 3 THEN -1 ELSE j.rough END DESC, j.rough = 0 AND :stay IS NOT NULL AND julianday(j.ret) - julianday(j.dep) != :stay, CASE WHEN j.rough IN (0, 4, 5) THEN COALESCE(f.low, 1e9) END, j.dep, j.ret, j.rowid
             LIMIT :count""", {"id": search_id, "count": count, "stay": stay}).fetchall()
     part = lambda r: (r["rough"], r["status"] == "again")
     return [dict(r) for r in rows if part(r) == part(rows[0])]
@@ -383,9 +386,10 @@ def reuse(search_id, older, sure, newer_than):
             copy(old, map(day, found))
             finish(found, 0)
             taken = {day(j) for j in found}
-            checks = con.execute("SELECT n.dep, n.ret, n.origin, o.status, o.fetched_at FROM jobs n JOIN jobs o USING (dep, ret, origin) %s AND n.rough = 4 AND o.rough = 4 AND n.ret_to IS o.ret_to" % ready, (search_id, old, sure)).fetchall()
             stays = lambda c: con.execute("SELECT dep, ret, origin FROM jobs WHERE search_id = ? AND dep = ? AND origin = ? AND NOT rough", (search_id, c["dep"], c["origin"]))
-            finish([c for c in checks if all(day(j) in taken for j in stays(c))], 4)  # druhá kontrola platí iba pre ceny, pri ktorých sa robila
+            for kind in (4, 5):
+                checks = con.execute("SELECT n.dep, n.ret, n.origin, o.status, o.fetched_at FROM jobs n JOIN jobs o USING (dep, ret, origin, rough) %s AND n.rough = %d AND n.ret_to IS o.ret_to" % (ready, kind), (search_id, old, sure)).fetchall()
+                finish([c for c in checks if all(day(j) in taken for j in stays(c))], kind)  # kontrola platí iba pre ceny, pri ktorých sa robila
         shown = set()
         for old in older:
             found = [d for d in map(day, con.execute(exact, (search_id, old, newer_than))) if d not in shown]
@@ -506,8 +510,8 @@ def save_lower(search_id, dep, origin, flights):
         if con.execute("SELECT 1 FROM searches WHERE id = ?", (search_id,)).fetchone() is None:
             return
         for f in flights:
-            cheaper = con.execute("UPDATE flights SET price = ?, url = ?, fetched_at = ? WHERE %s AND NOT rough AND %s" % (where, " AND ".join(k + " IS ?" for k in FLIGHT_KEY)),
-                                  (f["price"], f.get("url"), now()) + args(f["ret"]) + tuple(f.get(k) for k in FLIGHT_KEY)).rowcount
+            cheaper = con.execute("UPDATE flights SET price = ?, url = ?, usual = COALESCE(?, usual), fetched_at = ? WHERE %s AND NOT rough AND %s" % (where, " AND ".join(k + " IS ?" for k in FLIGHT_KEY)),
+                                  (f["price"], f.get("url"), f.get("usual"), now()) + args(f["ret"]) + tuple(f.get(k) for k in FLIGHT_KEY)).rowcount
             if not cheaper:
                 _insert_flights(con, search_id, "kiwi", [dict(f, dep=dep, origin=origin)])
         for ret in {f["ret"] for f in flights}:

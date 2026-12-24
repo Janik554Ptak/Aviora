@@ -31,9 +31,7 @@ EACH = 4               # toľko otázok stojí priemerne jeden deň (vlastné me
 AT_ONCE = 3            # toľko dní sa skúša naraz
 
 
-def people(params):
-    """Koľko ľudí potrebuje sedadlo. Dieťa do 2 rokov letí na kolenách, ostatné deti stoja na Kiwi takmer toľko čo dospelý."""
-    return params["adults"] + params["children"]
+people = kiwi.seats
 
 
 def wanted(params):
@@ -161,12 +159,8 @@ class Day:
 
     def exact(self, key, who):
         """Predá sa ten istý let presne takej skupine? Otázka na hodinu odletu tam aj späť, na ňu Kiwi nič nezamlčí."""
-        size, more = who["adults"] + who["children"], {}
-        for name, at in (("dtime", key[0]), ("ret_dtime", key[2])):
-            if at:
-                hour = int(at[11:13])
-                more.update({name + "_from": hour}, **({name + "_to": hour + 1} if hour < 23 else {}))  # hodinu 24 Kiwi nepozná
-        complete = self.ask(dict(who), **more)
+        size = who["adults"] + who["children"]
+        complete = self.ask(dict(who), **kiwi.at_hours(dict(out_dep=key[0], in_dep=key[2])))
         same = lambda k: all((a or "")[:13] == (b or "")[:13] for a, b in ((k[0], key[0]), (k[2], key[2])))
         for k in self.prices:  # povedalo zároveň o všetkých letoch tej hodiny
             if (k == key or complete and same(k)) and (k, _who(who)) not in self.offers:
@@ -274,7 +268,7 @@ def try_day(search_id, params, key, lowest, reserve, stopped):
     except kiwi.Stopped:
         return None  # termín ostáva na pokračovanie
     if day.better:  # let pre celú skupinu, ktorý Kiwi predtým zamlčalo
-        db.save_lower(search_id, key[0], key[2], [dict(day.better, dep=key[0], ret=key[1])])
+        db.save_lower(search_id, key[0], key[2], [dict(day.better, dep=key[0], ret=key[1], usual=lowest)])
     db.save_split(search_id, key, "ok" if best else "none", day.whole, *(best or (None, None)))
     return None
 

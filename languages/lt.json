@@ -572,5 +572,10 @@
   "split_none": "Grupės padalijimas čia nieko nesutaupo.",
   "progress_split": "Kainos paruoštos, bandau padalyti grupę: {0} iš {1} dienų.",
   "split_unseen": "Skyscanner šio skrydžio nerodo",
-  "split_buy": "Kiekvieną dalį pirk atskirai, iškart vieną po kitos. Kainos gali pasikeisti."
+  "split_buy": "Kiekvieną dalį pirk atskirai, iškart vieną po kitos. Kainos gali pasikeisti.",
+  "by_hours": "Klausti ir tikslių valandų",
+  "by_hours_hint": "Grupei „Kiwi“ kartais rodo didesnę kainą, nei iš tikrųjų parduoda. Mažesnę pasako tik tada, kai „Aviora“ klausia tikslių išvykimo valandų. Paieška truks ilgiau.",
+  "hours_usual": "„Kiwi“ paprastai rodo nuo {0}",
+  "hours_found": "Klausiant tikslių valandų kaina sumažėjo: {0:diena|dienos|dienų}, daugiausia {1}.",
+  "hours_none": "Klausiant tikslių valandų šį kartą nieko pigesnio nerasta."
 }

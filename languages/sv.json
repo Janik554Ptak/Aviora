@@ -572,5 +572,10 @@
   "split_none": "Att dela gruppen sparar inget här.",
   "progress_split": "Priserna är klara, försöker dela gruppen: {0} av {1} dagar.",
   "split_unseen": "Skyscanner visar inte det här flyget",
-  "split_buy": "Köp varje del för sig, direkt efter varandra. Priserna kan ändras."
+  "split_buy": "Köp varje del för sig, direkt efter varandra. Priserna kan ändras.",
+  "by_hours": "Fråga även efter exakta tider",
+  "by_hours_hint": "Ibland visar Kiwi en grupp ett högre pris än det verkligen säljer för. Det lägre får man först när Aviora frågar efter exakta avgångstimmar. Sökningen tar längre tid.",
+  "hours_usual": "Kiwi visar vanligtvis från {0}",
+  "hours_found": "Frågor om exakta tider sänkte priset på {0:dag|dagar}, med upp till {1}.",
+  "hours_none": "Frågor om exakta tider hittade inget billigare den här gången."
 }

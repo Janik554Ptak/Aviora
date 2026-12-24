@@ -572,5 +572,10 @@
   "split_none": "Grupas sadalīšana šeit neko neietaupa.",
   "progress_split": "Cenas ir gatavas, mēģinu sadalīt grupu: {0} no {1} dienām.",
   "split_unseen": "Skyscanner šo reisu nerāda",
-  "split_buy": "Katru daļu pērc atsevišķi, uzreiz vienu pēc otras. Cenas var mainīties."
+  "split_buy": "Katru daļu pērc atsevišķi, uzreiz vienu pēc otras. Cenas var mainīties.",
+  "by_hours": "Jautāt arī par precīzām stundām",
+  "by_hours_hint": "Grupai Kiwi dažreiz rāda augstāku cenu nekā to, par kuru tiešām pārdod. Zemāko tas pasaka tikai tad, kad Aviora jautā par precīzām izlidošanas stundām. Meklēšana ilgs vairāk.",
+  "hours_usual": "Kiwi parasti rāda no {0}",
+  "hours_found": "Jautājumi par precīzām stundām samazināja cenu: {0:dienu|diena|dienas}, visvairāk par {1}.",
+  "hours_none": "Jautājumi par precīzām stundām šoreiz neko lētāku neatrada."
 }

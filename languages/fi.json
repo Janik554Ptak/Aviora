@@ -572,5 +572,10 @@
   "split_none": "Ryhmän jakaminen ei säästä tässä mitään.",
   "progress_split": "Hinnat ovat valmiit, kokeilen jakaa ryhmän: {0}/{1} päivää.",
   "split_unseen": "Skyscanner ei näytä tätä lentoa",
-  "split_buy": "Osta jokainen osa erikseen, heti peräkkäin. Hinnat voivat muuttua."
+  "split_buy": "Osta jokainen osa erikseen, heti peräkkäin. Hinnat voivat muuttua.",
+  "by_hours": "Kysy myös tarkkoja tunteja",
+  "by_hours_hint": "Kiwi näyttää ryhmälle joskus korkeamman hinnan kuin millä se oikeasti myy. Alemman se kertoo vasta, kun Aviora kysyy tarkkoja lähtötunteja. Haku kestää pidempään.",
+  "hours_usual": "Kiwi näyttää yleensä alkaen {0}",
+  "hours_found": "Tarkkojen tuntien kysyminen laski hintaa {0:päivänä|päivänä}, enintään {1}.",
+  "hours_none": "Tarkkojen tuntien kysyminen ei tällä kertaa löytänyt mitään halvempaa."
 }

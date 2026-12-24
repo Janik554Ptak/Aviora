@@ -316,6 +316,21 @@ def fetch_lower(params, origin, dep, ret, ret_to, price):
     return found
 
 
+def at_hours(f):
+    """Otázka na presné hodiny odletu tohto letu, tam aj späť. Pri nej Kiwi cenu nezamlčí ani skupine."""
+    more = {}
+    for name, at in (("dtime", f["out_dep"]), ("ret_dtime", f.get("in_dep"))):
+        if at:
+            hour = int(at[11:13])
+            more.update({name + "_from": hour}, **({name + "_to": hour + 1} if hour < 23 else {}))  # hodinu 24 Kiwi nepozná
+    return more
+
+
+def seats(params):
+    """Koľko ľudí potrebuje sedadlo. Dieťa do 2 rokov letí na kolenách, ostatné deti stoja na Kiwi takmer toľko čo dospelý."""
+    return params["adults"] + params["children"]
+
+
 def merge(flights, more):
     """Pridá lety, ktoré v zozname nie sú. Ten istý let ostane s nižšou cenou."""
     for f in sorted(more, key=lambda f: f["price"]):
@@ -332,6 +347,20 @@ def with_lower(params, origin, dep, ret, flights):
         return merge(flights, fetch_lower(params, origin, dep, ret, None, price)) if price else flights
     except KiwiError:
         return flights
+
+
+def with_known(params, origin, dep, ret, flights, known):
+    """Pri obnove: lety termínu aj s tým, ktorý minule našla druhá kontrola alebo otázka na presné hodiny. Cena tak nemá dôvod na chvíľu poskočiť."""
+    now = lowest(params, flights)
+    if not known or not now or known["price"] >= now:
+        return flights
+    flights = with_lower(params, origin, dep, ret, flights)
+    if seats(params) > 1 and known["price"] < lowest(params, flights):
+        try:
+            flights = merge(flights, [dict(f, usual=now) for f in fetch(params, origin, dep, ret, **at_hours(known)) if counts(params, f) and f["price"] < now])
+        except KiwiError:
+            pass
+    return flights
 
 
 def fetch_country(params, country, first, last):
@@ -407,6 +436,7 @@ def cheapest(params, known=None):
     """Najlacnejší let celého obdobia.
 
     Najprv odhad po častiach, potom presne niekoľko najlepších termínov a ten, ktorý bol najlepší minule (known). Nakoniec sa pri každom z nich skúsi, či Kiwi nezamlčalo niečo lacnejšie."""
+    from flights import hours  # až tu, lebo hours potrebuje kiwi
     first, last = max(date.fromisoformat(params["date_from"]), date.today() + timedelta(1)), date.fromisoformat(params["date_to"])
     until = last - timedelta(params["nights"])
     if until < first:
@@ -431,6 +461,8 @@ def cheapest(params, known=None):
     try:
         for dep, ret in sorted(dates) if best else ():
             best = min(fetch_lower(params, origins, dep, ret, None, best["price"]), key=price, default=best)
+            if hours.wanted(params):
+                best = min(hours.lower(params, origins, dep, ret, None, best["price"]), key=price, default=best)
     except KiwiError:
         pass  # presné ceny už sú, druhá kontrola sa zopakuje nabudúce
     return best
@@ -516,7 +548,7 @@ class Worker(threading.Thread):
     def process(self, search_id, started=False):
         if not started and not db.set_status(search_id, "running", only_from=("queued",)):
             return
-        from flights import split  # až tu, lebo split potrebuje kiwi
+        from flights import hours, split  # až tu, lebo potrebujú kiwi
         _bad[:] = [0, None]  # chyba z minula sa tohto hľadania netýka
         found = db.get_search(search_id)
         if found is None:  # medzitým sa prihlásil niekto iný
@@ -524,10 +556,12 @@ class Worker(threading.Thread):
         params = found["params"]
         if not places_search(params) and not params.get("exact"):
             db.add_checks(search_id)  # hľadanie zo staršej verzie druhú kontrolu ešte nemá
+        if hours.wanted(params):
+            db.add_checks(search_id, 5)
         db.skip_past(search_id)
         direct = DirectDays(params)
         gone = lambda: failed_in_row >= (3 if isinstance(last, Unreachable) else 4)
-        failed_in_row, last, width, count, checks, started, running = 0, None, AT_ONCE, 0, 0, time.time(), {}
+        failed_in_row, last, width, count, checks, started, took, running = 0, None, AT_ONCE, 0, 0, time.time(), None, {}
         key = lambda job: (job["dep"], job["ret"], job["origin"], job["rough"])
         pool, left = ThreadPoolExecutor(AT_ONCE), None  # left: kedy prestalo pribúdať
         try:
@@ -537,6 +571,8 @@ class Worker(threading.Thread):
                 if not gone() and db.get_status(search_id) == "running":
                     self.check_favorites()  # jeden kliknutý termín nemá čakať na celé hľadanie
                     jobs = [j for j in db.next_jobs(search_id, width + len(running), params["stay"] if params.get("flex") else None) if key(j) not in running.values()]
+                    if took is None and jobs and jobs[0]["rough"] == 5:  # koľko otázok bude mať táto časť, sa dopredu nevie, rýchlosť sa z nej preto nemeria
+                        took, measured = time.time() - started, count + len(running)
                     for job in jobs[:max(0, width - len(running))]:
                         running[pool.submit(self.do, params, job, direct)] = key(job)
                 elif left is None:
@@ -549,15 +585,16 @@ class Worker(threading.Thread):
                     failed_in_row, last, width = (failed_in_row + 1, error, 1) if error else (0, last, AT_ONCE)
         finally:
             pool.shutdown(wait=False, cancel_futures=True)  # na zaseknutú odpoveď ďalšie hľadanie nečaká, uloží sa, keď príde
-        took = time.time() - started
+        if took is None:
+            took, measured = time.time() - started, count
         if not gone() and split.wanted(params) and db.get_status(search_id) == "running":
             split.after_search(search_id, params, self.check_favorites)
         if gone() or count and failed_in_row == count:  # nevyšiel ani jeden termín
             db.set_status(search_id, "error", str(last), only_from=("running",))
         else:
             db.set_status(search_id, "done", only_from=("running",))
-        if count >= 2 * BURST:
-            self.remember_speed(params["cabin"], (took - BURST * FAST) / (count + checks * (CHECK - 1) - BURST))
+        if measured >= 2 * BURST:
+            self.remember_speed(params["cabin"], (took - BURST * FAST) / (measured + checks * (CHECK - 1) - BURST))
 
     @staticmethod
     def preview(search_id, params, pool):
@@ -592,6 +629,8 @@ class Worker(threading.Thread):
                 return self.around(params, job, again)
             elif job["rough"] == 4:
                 return self.look_lower(params, job)
+            elif job["rough"] == 5:
+                return self.look_hours(params, job)
             elif job["rough"]:
                 flights = fetch(params, job["origin"], job["dep"], job["ret"], job["ret_to"])
             elif params.get("exact"):
@@ -599,9 +638,8 @@ class Worker(threading.Thread):
                 db.set_more(job["search_id"], job["origin"], more)
             else:
                 flights = fetch_kinds(params, job["origin"], job["dep"], job["ret"], direct=lambda: direct.maybe(job["origin"], job["dep"]))
-                before = lowest(params, db.exact_flights(job["search_id"], job["dep"], job["origin"], job["ret"]))
-                if before and flights and before < (lowest(params, flights) or 0):  # pri obnove: minule druhá kontrola našla menej, cena nemá dovtedy poskočiť
-                    flights = with_lower(params, job["origin"], job["dep"], job["ret"], flights)
+                known = [f for f in db.exact_flights(job["search_id"], job["dep"], job["origin"], job["ret"]) if counts(params, f)]
+                flights = with_known(params, job["origin"], job["dep"], job["ret"], flights, min(known, key=lambda f: f["price"], default=None))
         except KiwiError as e:
             db.set_job(job, "error")
             return e
@@ -634,6 +672,17 @@ class Worker(threading.Thread):
         if price:
             found = with_days(params, fetch_lower(params, job["origin"], job["dep"], job["ret"], job["ret_to"], price))
             db.save_lower(job["search_id"], job["dep"], job["origin"], [f for f in found if f["dep"] == job["dep"] and job["ret"] <= f["ret"] <= (job["ret_to"] or job["ret"])])
+        db.set_job(job, "ok" if price else "empty")
+
+    @staticmethod
+    def look_hours(params, job):
+        """Otázky na presné hodiny pre jeden deň odletu. Pri nájdenom lete ostane aj cena, ktorú Kiwi v tie dni ukazuje bežne."""
+        from flights import hours
+        known = [f for f in db.exact_flights(job["search_id"], job["dep"], job["origin"]) if counts(params, f)]
+        price, usually = lowest(params, known), lambda ret: lowest(params, [f for f in known if f["ret"] == ret and not f["usual"]])
+        if price:
+            found = with_days(params, hours.lower(params, job["origin"], job["dep"], job["ret"], job["ret_to"], price))
+            db.save_lower(job["search_id"], job["dep"], job["origin"], [dict(f, usual=usually(f["ret"])) for f in found if f["dep"] == job["dep"] and job["ret"] <= f["ret"] <= (job["ret_to"] or job["ret"])])
         db.set_job(job, "ok" if price else "empty")
 
     @staticmethod
@@ -688,16 +737,11 @@ class Worker(threading.Thread):
         flights = [f for f in fetch(fav["params"], origin, fav["dep"], fav["ret"]) if usual(f)]
         flights = with_lower(fav["params"], origin, fav["dep"], fav["ret"], flights)
         same = next((f for f in flights if same_flight(f, saved)), None)
-        if same is None and saved.get("out_dep"):
-            # Kiwi vracia len 15 letov, drahší sa medzi ne nemusel zmestiť. Hľadá sa teda ešte podľa hodiny odletu.
+        if saved.get("out_dep") and (same is None or seats(fav["params"]) > 1 and same["price"] > saved["price"]):
+            # Kiwi vracia len 15 letov, drahší sa medzi ne nemusel zmestiť. Skupine zas môže nižšiu cenu zamlčať. Hľadá sa teda ešte podľa hodiny odletu.
             time.sleep(PAUSE)
-            out = int(saved["out_dep"][11:13])
-            when = dict(dtime_from=out, dtime_to=min(out + 1, 23))
-            if saved.get("in_dep"):
-                back = int(saved["in_dep"][11:13])
-                when.update(ret_dtime_from=back, ret_dtime_to=min(back + 1, 23))
-            narrow = fetch(fav["params"], saved.get("out_from") or origin, fav["dep"], fav["ret"], **when)
-            same = next((f for f in narrow if same_flight(f, saved)), None)
+            narrow = fetch(fav["params"], saved.get("out_from") or origin, fav["dep"], fav["ret"], **at_hours(saved))
+            same = min([f for f in narrow if same_flight(f, saved)] + ([same] if same else []), key=lambda f: f["price"], default=None)
         lowest = min(flights + ([same] if same else []), key=lambda f: f["price"], default=None)
         db.add_favorite_price(fav["id"], "kiwi", same and same["price"], lowest and lowest["price"], lowest)
         time.sleep(PAUSE)

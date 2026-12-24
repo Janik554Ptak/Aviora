@@ -572,5 +572,10 @@
   "split_none": "Membagi grup tidak menghemat di sini.",
   "progress_split": "Harga sudah siap, mencoba membagi grup: {0} dari {1} hari.",
   "split_unseen": "Skyscanner tidak menampilkan penerbangan ini",
-  "split_buy": "Beli setiap bagian terpisah, langsung berurutan. Harga bisa berubah."
+  "split_buy": "Beli setiap bagian terpisah, langsung berurutan. Harga bisa berubah.",
+  "by_hours": "Tanyakan juga jam yang tepat",
+  "by_hours_hint": "Kiwi kadang menampilkan harga yang lebih tinggi kepada rombongan daripada harga jual sebenarnya. Harga yang lebih rendah baru diberikan saat Aviora menanyakan jam keberangkatan yang tepat. Pencarian akan lebih lama.",
+  "hours_usual": "Kiwi biasanya menampilkan mulai {0}",
+  "hours_found": "Menanyakan jam yang tepat menurunkan harga pada {0:hari}, hingga {1}.",
+  "hours_none": "Kali ini menanyakan jam yang tepat tidak menemukan yang lebih murah."
 }

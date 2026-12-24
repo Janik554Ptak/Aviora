@@ -575,5 +575,10 @@
   "split_none": "Splitting the group saves nothing here.",
   "progress_split": "Prices are ready, trying to split the group: {0} of {1} days.",
   "split_unseen": "Skyscanner does not list this flight",
-  "split_buy": "Buy each part separately, one right after the other. Prices can change."
+  "split_buy": "Buy each part separately, one right after the other. Prices can change.",
+  "by_hours": "Also ask for exact hours",
+  "by_hours_hint": "Kiwi sometimes shows a group a higher price than it really sells for. It gives the lower one only when Aviora asks for the exact departure hours. The search takes longer.",
+  "hours_usual": "Kiwi normally shows from {0}",
+  "hours_found": "Asking for exact hours lowered the price on {0:day|days}, by up to {1}.",
+  "hours_none": "Asking for exact hours found nothing cheaper this time."
 }

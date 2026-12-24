@@ -572,5 +572,10 @@
   "split_none": "A csoport szétosztása itt nem hoz megtakarítást.",
   "progress_split": "Az árak készen vannak, próbálom szétosztani a csoportot: {0} / {1} nap.",
   "split_unseen": "A Skyscanner nem mutatja ezt a járatot",
-  "split_buy": "Minden részt külön vegyél meg, közvetlenül egymás után. Az árak változhatnak."
+  "split_buy": "Minden részt külön vegyél meg, közvetlenül egymás után. Az árak változhatnak.",
+  "by_hours": "Kérdezzen rá a pontos órákra is",
+  "by_hours_hint": "A Kiwi egy csoportnak néha magasabb árat mutat, mint amennyiért valóban eladja a jegyeket. Az alacsonyabbat csak akkor mondja meg, ha az Aviora a pontos indulási órákra kérdez rá. A keresés tovább tart.",
+  "hours_usual": "A Kiwi általában ennyitől mutatja: {0}",
+  "hours_found": "A pontos órákra kérdezve {0:napon|napon} lett alacsonyabb az ár, legfeljebb ennyivel: {1}.",
+  "hours_none": "A pontos órákra kérdezve ezúttal nem lett olcsóbb semmi."
 }

@@ -1,5 +1,34 @@
 [
   {
+    "version": "2.5.0",
+    "en": {
+      "new": [
+        "Also ask for exact hours: a new tick when two or more people travel. Kiwi sometimes shows a group a higher price than it really sells for and gives the lower one only when asked for the exact departure hours. With the tick on, Aviora does that for every day.",
+        "An example from our test, Vienna – New York for 5 people in May: the usual answer was €3,584, with exact hours it was €2,807. The price was lower on 5 of 14 days.",
+        "Each flight found this way shows what Kiwi normally says for those days, and above the results you see on how many days it helped."
+      ],
+      "changed": [
+        "With the tick on, the search takes longer, about a minute more for two weeks of departures. Without it nothing changes."
+      ],
+      "fixed": [
+        "A favourite flight for a group no longer looks more expensive just because Kiwi left the lower price out."
+      ]
+    },
+    "sk": {
+      "new": [
+        "Pýtať sa aj na presné hodiny: nové políčko, keď cestujú aspoň dvaja. Kiwi skupine niekedy ukáže vyššiu cenu, než za akú letenky naozaj predáva, a nižšiu povie až na otázku na presné hodiny odletu. So zaškrtnutým políčkom to Aviora urobí pri každom dni.",
+        "Príklad z našej skúšky, Viedeň – New York pre 5 ľudí v máji: bežná odpoveď bola 3 584 €, na presné hodiny 2 807 €. Cena bola nižšia v 5 zo 14 dní.",
+        "Pri každom takto nájdenom lete vidíš, čo Kiwi v tie dni ukazuje bežne, a nad výsledkami, v koľkých dňoch to pomohlo."
+      ],
+      "changed": [
+        "So zaškrtnutým políčkom trvá hľadanie dlhšie, pri dvoch týždňoch odletov asi o minútu. Bez neho sa nemení nič."
+      ],
+      "fixed": [
+        "Obľúbený let pre skupinu už nevyzerá drahší len preto, že Kiwi nižšiu cenu zamlčalo."
+      ]
+    }
+  },
+  {
     "version": "2.4.0",
     "en": {
       "new": [

@@ -20,6 +20,7 @@ from account import sync
 from currencies import rates
 from database import db
 from flights import dayprices
+from flights import hours
 from flights import kiwi
 from languages import texts
 from places import location
@@ -183,7 +184,7 @@ def index():
     if repaired:  # povie sa to raz
         db.save_settings({"repaired": False})
     page = page.replace('<html lang="sk" data-theme="system">', '<html lang="%s" data-theme="%s" data-window="%s">' % (now["lang"], now["theme"], now["window"] if verifier else "browser"))
-    values = dict(now, key=KEY, account=dict(account.view(), sync=cloud.view(), skipped=bool(db.get_settings().get("account_skip"))), desktop=verifier is not None, speed=dict(kiwi.speed(), burst=kiwi.BURST, fast=kiwi.FAST, check=kiwi.CHECK), version=VERSION, fresh=fresh, repaired=repaired, updates=updates.able(), languages=texts.names(), currencies=rates.CODES, rates=rates.saved(), max_jobs=MAX_JOBS, max_origins=MAX_ORIGINS, split_most=split.MOST, split_days=split.TOP + split.MORE, split_each=split.EACH,
+    values = dict(now, key=KEY, account=dict(account.view(), sync=cloud.view(), skipped=bool(db.get_settings().get("account_skip"))), desktop=verifier is not None, speed=dict(kiwi.speed(), burst=kiwi.BURST, fast=kiwi.FAST, check=kiwi.CHECK), version=VERSION, fresh=fresh, repaired=repaired, updates=updates.able(), languages=texts.names(), currencies=rates.CODES, rates=rates.saved(), max_jobs=MAX_JOBS, max_origins=MAX_ORIGINS, split_most=split.MOST, split_days=split.TOP + split.MORE, split_each=split.EACH, hours_each=hours.EACH,
                   countries={kiwi_name: len(places.countries({"kiwi": kiwi_name}, {"type": "airport", "kiwi": "VIE"})) for _, kiwi_name, _ in places.ANYWHERE})
     for mark, data in (("/*SETTINGS*/{}", values), ("/*TEXT*/{}", texts.load(now["lang"]))):
         page = page.replace(mark, app.json.dumps(data).replace("<", "\\u003c"))
@@ -360,6 +361,7 @@ def _with_places(row):
     p.setdefault("child_ages", [8] * p["children"])
     p.setdefault("home", None)
     p.setdefault("split", 0)
+    p.setdefault("hours", False)
     p["kinds"] = kiwi.kinds(p)
     return row
 
@@ -440,7 +442,7 @@ def _trip(data):
         fail("bad_request")
     return {"origin": origin, "dest": dest, "nearby": nearby, "oneway": oneway, "days": sorted(set(days)) if len(set(days)) < 7 else [], "nights": nights, "nights_to": nights_to, "stay": stay, "flex": flex, "bags": sorted(set(bags)),
             "adults": adults, "children": children, "infants": infants, "child_ages": ages, "cabin": cabin, "kinds": wanted,
-            "max_stops": 0 if wanted == "direct" else stops or None, "self_transfer": bool(data.get("self_transfer")), "split": apart}
+            "max_stops": 0 if wanted == "direct" else stops or None, "self_transfer": bool(data.get("self_transfer")), "hours": bool(data.get("hours")), "split": apart}
 
 
 def _home(value):
@@ -526,6 +528,8 @@ def new_search():
         db.add_checks(search_id)
         trip = lambda p: dayprices.trip_key(p)[1:]  # miesto odletu má každý termín svoje
         older = [s["id"] for s in map(_with_places, db.list_searches()) if s["id"] != search_id and trip(s["params"]) == trip(params)]
+        if hours.wanted(params):
+            db.add_checks(search_id, 5)
         db.reuse(search_id, older, *((datetime.now() - timedelta(hours=h)).isoformat() for h in (min(SURE_HOURS, REUSE_HOURS), REUSE_HOURS)))
     calendar.stop()
     db.go_first(search_id)
@@ -568,7 +572,8 @@ def one_search(search_id):
     first = row["total"] - row["done"] - row["check_left"]
     row["left"] = kiwi.time_left(first, row["params"]["cabin"])  # druhá kontrola má vlastný čas
     later = split.questions(len({d["dep"] for d in row["days"]})) if split.wanted(row["params"]) and not row["splits"] else 0  # po druhej kontrole sa ešte skúsi rozdeliť skupinu
-    row["check_left_s"] = kiwi.time_left(first + row["check_left"] * kiwi.CHECK + later, row["params"]["cabin"]) - row["left"]
+    checks = (row["check_left"] - row["hours_left"]) * kiwi.CHECK + row["hours_left"] * hours.each(row["params"])
+    row["check_left_s"] = kiwi.time_left(first + checks + later, row["params"]["cabin"]) - row["left"]
     row["trouble"] = kiwi.trouble() if row["status"] == "running" else None
     row["rough_left_s"] = kiwi.time_left(row["rough_left"], row["params"]["cabin"])
     for f in row["flights"]:
@@ -930,7 +935,7 @@ def manual_favorite(favorite_id):
 
 # ---------- strážené trasy ----------
 ROUTE_KEYS = ("origin", "dest", "nearby", "oneway", "days", "nights", "nights_to", "stay", "flex", "bags", "adults", "children", "infants", "child_ages",
-              "cabin", "kinds", "max_stops", "self_transfer", "date_from", "date_to", "exact")
+              "cabin", "kinds", "max_stops", "self_transfer", "hours", "date_from", "date_to", "exact")
 
 
 def route_key(params):

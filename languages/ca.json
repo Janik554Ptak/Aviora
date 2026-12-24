@@ -572,5 +572,10 @@
   "split_none": "Dividir el grup aquí no estalvia res.",
   "progress_split": "Els preus són a punt, provo de dividir el grup: {0} de {1} dies.",
   "split_unseen": "Skyscanner no mostra aquest vol",
-  "split_buy": "Compra cada part per separat, una just després de l'altra. Els preus poden canviar."
+  "split_buy": "Compra cada part per separat, una just després de l'altra. Els preus poden canviar.",
+  "by_hours": "Pregunta també per hores exactes",
+  "by_hours_hint": "De vegades Kiwi mostra a un grup un preu més alt que el de venda real. Només dona el més baix quan Aviora pregunta per les hores exactes de sortida. La cerca triga més.",
+  "hours_usual": "Kiwi sol mostrar des de {0}",
+  "hours_found": "Preguntar per hores exactes ha abaixat el preu en {0:dia|dies}, fins a {1} menys.",
+  "hours_none": "Preguntar per hores exactes no ha trobat res més barat aquesta vegada."
 }

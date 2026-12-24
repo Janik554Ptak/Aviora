@@ -21,6 +21,7 @@ You pick a place, a period and how many nights you want to stay. Aviora checks e
 - **Price check on Skyscanner** – opens the flight on Skyscanner and saves the price shown there
 - **Watch a whole route** – set your price and Aviora checks the entire period every 3 hours, then tells you when something drops to it and checks it on Skyscanner
 - **Price per person** – shown next to the total when more people travel
+- **Exact hours for groups** – Kiwi.com sometimes shows two or more people a higher price than it really sells for. With one tick Aviora also asks for the exact departure hours, where the lower price appears, and shows what the usual answer would be
 - **Split a group** (Beta) – low fares sometimes have only a few seats left. For 2 to 8 people Aviora can also try every way to divide the group across flights that leave close to each other from the same airport, and shows it when it saves money. It also checks the price for the whole group more precisely
 - **Compare flights** – put 2 or 3 flights side by side, the best value in each row is highlighted
 - **Favourites** – saves a flight, checks its price every hour, also in the background, and keeps its price history. The price you verified on Skyscanner is the main one
@@ -38,7 +39,7 @@ You pick a place, a period and how many nights you want to stay. Aviora checks e
 1. The search is split into small jobs, one for each departure day, length of stay and departure place.
 2. A background worker sends them to the public flight search of Kiwi.com at a steady pace the service allows. If it is busy, the worker slows down and tries again.
 3. Whole weeks are estimated first, so you see prices within seconds. The exact prices follow, starting with the cheapest days. Prices from the last hour are reused, older ones are shown at once and loaded again.
-4. Then every departure day is checked a second time. Kiwi.com does not always list its cheapest flight, so Aviora asks for anything below the lowest known price until nothing is left.
+4. Then every departure day is checked a second time. Kiwi.com does not always list its cheapest flight, so Aviora asks for anything below the lowest known price until nothing is left. If you tick exact hours, one and two travellers show which hours are cheap and the whole group is then asked for exactly those.
 5. Everything is stored in a local SQLite database, so results appear while the search is still running and stay there after you close the app.
 6. Kiwi prices are estimates. **Verify** loads the same flight on Skyscanner in a separate window and reads the price from the page. Up to three flights are checked at once.
 
@@ -109,6 +110,7 @@ flights/           flight prices
   kiwi.py          Kiwi search and the background worker
   skyscanner.py    reads verified prices from Skyscanner
   dayprices.py     prices for the calendar in the search form
+  hours.py         asks for exact hours when Kiwi hides a lower price from a group
   split.py         looks for a cheaper way to divide a group across flights
 
 account/           sign-in and sync, only for people with an account

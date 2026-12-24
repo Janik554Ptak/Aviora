@@ -572,5 +572,10 @@
   "split_none": "Walang matitipid sa paghahati ng grupo dito.",
   "progress_split": "Handa na ang mga presyo, sinusubukang hatiin ang grupo: {0} sa {1} araw.",
   "split_unseen": "Wala ang flight na ito sa Skyscanner",
-  "split_buy": "Bilhin nang hiwalay ang bawat bahagi, magkasunod agad. Puwedeng magbago ang presyo."
+  "split_buy": "Bilhin nang hiwalay ang bawat bahagi, magkasunod agad. Puwedeng magbago ang presyo.",
+  "by_hours": "Magtanong din para sa eksaktong oras",
+  "by_hours_hint": "Minsan mas mataas ang presyong ipinapakita ng Kiwi sa grupo kaysa sa totoong benta nito. Ibinibigay lang nito ang mas mababa kapag eksaktong oras ng alis ang itinanong ng Aviora. Mas matagal ang paghahanap.",
+  "hours_usual": "Karaniwang ipinapakita ng Kiwi mula {0}",
+  "hours_found": "Bumaba ang presyo sa {0:araw|araw} dahil sa pagtatanong ng eksaktong oras, hanggang {1}.",
+  "hours_none": "Walang nahanap na mas mura ngayon sa pagtatanong ng eksaktong oras."
 }

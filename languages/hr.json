@@ -572,5 +572,10 @@
   "split_none": "Podjela grupe ovdje ništa ne štedi.",
   "progress_split": "Cijene su spremne, pokušavam podijeliti grupu: {0} od {1} dana.",
   "split_unseen": "Skyscanner ne prikazuje ovaj let",
-  "split_buy": "Svaki dio kupi zasebno, jedan odmah nakon drugog. Cijene se mogu promijeniti."
+  "split_buy": "Svaki dio kupi zasebno, jedan odmah nakon drugog. Cijene se mogu promijeniti.",
+  "by_hours": "Pitaj i za točne sate",
+  "by_hours_hint": "Kiwi grupi ponekad pokaže višu cijenu od one po kojoj stvarno prodaje. Nižu kaže tek kad Aviora pita za točne sate polaska. Pretraga će trajati dulje.",
+  "hours_usual": "Kiwi obično pokazuje od {0}",
+  "hours_found": "Upiti za točne sate snizili su cijenu: {0:dan|dana|dana}, najviše za {1}.",
+  "hours_none": "Upiti za točne sate ovaj put nisu našli ništa jeftinije."
 }

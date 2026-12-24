@@ -572,5 +572,10 @@
   "split_none": "De groep verdelen levert hier niets op.",
   "progress_split": "De prijzen zijn klaar, ik probeer de groep te verdelen: {0} van {1} dagen.",
   "split_unseen": "Skyscanner toont deze vlucht niet",
-  "split_buy": "Koop elk deel apart, direct na elkaar. Prijzen kunnen veranderen."
+  "split_buy": "Koop elk deel apart, direct na elkaar. Prijzen kunnen veranderen.",
+  "by_hours": "Ook naar exacte uren vragen",
+  "by_hours_hint": "Kiwi toont een groep soms een hogere prijs dan waarvoor het echt verkoopt. De lagere geeft het pas als Aviora naar de exacte vertrekuren vraagt. Het zoeken duurt langer.",
+  "hours_usual": "Kiwi toont normaal vanaf {0}",
+  "hours_found": "Vragen naar exacte uren verlaagde de prijs op {0:dag|dagen}, tot {1} lager.",
+  "hours_none": "Vragen naar exacte uren leverde deze keer niets goedkopers op."
 }

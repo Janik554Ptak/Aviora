@@ -572,5 +572,10 @@
   "split_none": "Grubu bölmek burada tasarruf sağlamıyor.",
   "progress_split": "Fiyatlar hazır, grubu bölmeyi deniyorum: {1} günden {0} gün.",
   "split_unseen": "Skyscanner bu uçuşu göstermiyor",
-  "split_buy": "Her bölümü ayrı ayrı, hemen art arda satın al. Fiyatlar değişebilir."
+  "split_buy": "Her bölümü ayrı ayrı, hemen art arda satın al. Fiyatlar değişebilir.",
+  "by_hours": "Kesin saatleri de sor",
+  "by_hours_hint": "Kiwi bazen bir gruba, gerçekte sattığından daha yüksek bir fiyat gösterir. Düşük olanı ancak Aviora kesin kalkış saatlerini sorduğunda söyler. Arama daha uzun sürer.",
+  "hours_usual": "Kiwi normalde şundan başlayan fiyat gösteriyor: {0}",
+  "hours_found": "Kesin saatleri sormak {0:günde|günde} fiyatı düşürdü, en fazla {1}.",
+  "hours_none": "Kesin saatleri sormak bu kez daha ucuz bir şey bulmadı."
 }
