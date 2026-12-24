@@ -65,7 +65,7 @@
   "cal_need": "Alege de unde și unde zbori, iar zilele vor fi colorate după preț.",
   "cal_what": "Preț estimat la plecarea în acea zi, {0}.",
   "cal_left": "Se încarcă prețurile ({0})…",
-  "cal_better": "Se verifică din nou cele mai ieftine zile ({0})…",
+  "cal_better": "Se verifică din nou prețurile zilelor ({0})…",
   "g_middle": "mediu",
   "about": "circa",
 
@@ -181,6 +181,8 @@
   "progress_rough": "Trecere rapidă prin toate datele, mai sunt {0}. Apoi un preț exact pentru fiecare durată, în total {1}.",
   "progress_exact": "Se obțin prețurile exacte, întâi datele cele mai ieftine. {0} din {1} gata, mai sunt {2}. Poți opri oricând.",
   "progress": "{0} din {1} gata, mai sunt {2}. Primele prețuri sunt deja mai jos.",
+  "progress_lower": "Prețurile sunt gata, se caută unele și mai mici: {0} din {1}, mai sunt {2}.",
+  "then_lower": "Apoi se caută prețuri și mai mici, în total {0}.",
   "failed_dates": "Nu s-au încărcat {0:preț|prețuri|de prețuri}.",
   "try_later": "Încearcă să termini peste câteva minute.",
   "trying_again": "Se încearcă din nou…",
@@ -210,6 +212,8 @@
   "kiwi_price": "{0} pe Kiwi",
   "kiwi_less": "Mai puțin pe Kiwi: {0}",
   "total_for": "total pentru {0}",
+  "each": "{0}/pers.",
+  "each_avg": "în medie {0}/pers.",
 
   "estimated": "estimat",
   "verified": "verificat",
@@ -307,6 +311,10 @@
   "g_week_low": "Cel mai mic preț după ziua săptămânii",
   "focus_hint": "Dă clic pe un loc de plecare ca să îl evidențiezi în grafice.",
   "focus_off": "Dă clic din nou ca să anulezi evidențierea.",
+  "why_exact": "La date exacte există o singură zi de plecare, de aceea lipsesc graficele pe zile.",
+  "why_length": "Prețurile după durata șederii apar când căutarea are un interval de nopți, de exemplu 5–7.",
+  "why_week": "Pentru a compara zilele săptămânii sunt necesare prețuri din cel puțin {0} de zile de plecare.",
+  "why_same": "Graficul pe zilele săptămânii lipsește, deoarece prețurile aproape nu diferă.",
 
   "l_kiwi": "Kiwi, estimat",
   "l_sky": "Skyscanner, verificat",

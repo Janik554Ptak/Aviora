@@ -65,7 +65,7 @@
   "cal_need": "Nereden nereye uçacağını seç, günler fiyata göre renklensin.",
   "cal_what": "O gün kalkışta tahmini fiyat, {0}.",
   "cal_left": "Fiyatlar yükleniyor ({0})…",
-  "cal_better": "En ucuz günler yeniden kontrol ediliyor ({0})…",
+  "cal_better": "Günlerin fiyatları yeniden kontrol ediliyor ({0})…",
   "g_middle": "orta",
   "about": "yaklaşık",
 
@@ -181,6 +181,8 @@
   "progress_rough": "Tüm tarihlerde hızlı geçiş, kalan {0}. Ardından her süre için kesin fiyat, toplam {1}.",
   "progress_exact": "Kesin fiyatlar alınıyor, önce en ucuz tarihler. {0} / {1} tamam, kalan {2}. İstediğin an durdurabilirsin.",
   "progress": "{0} / {1} tamam, kalan {2}. İlk fiyatlar aşağıda görünüyor.",
+  "progress_lower": "Fiyatlar hazır, daha da düşükleri aranıyor: {0} / {1}, kalan {2}.",
+  "then_lower": "Ardından daha da düşük fiyatlar aranır, toplam {0}.",
   "failed_dates": "{0:fiyat|fiyat} yüklenemedi.",
   "try_later": "Birkaç dakika sonra tamamlamayı dene.",
   "trying_again": "Yeniden deneniyor…",
@@ -210,6 +212,8 @@
   "kiwi_price": "Kiwi’de {0}",
   "kiwi_less": "Kiwi’de daha az: {0}",
   "total_for": "{0} için toplam",
+  "each": "kişi başı {0}",
+  "each_avg": "ortalama kişi başı {0}",
 
   "estimated": "tahmini",
   "verified": "doğrulandı",
@@ -307,6 +311,10 @@
   "g_week_low": "Haftanın gününe göre en düşük fiyat",
   "focus_hint": "Grafiklerde vurgulamak için bir kalkış yerine tıkla.",
   "focus_off": "Vurguyu kaldırmak için yeniden tıkla.",
+  "why_exact": "Kesin tarihlerde yalnızca bir kalkış günü olduğundan günlere göre grafikler yok.",
+  "why_length": "Konaklama süresine göre fiyatlar, aramada gece aralığı varsa görünür, örneğin 5–7.",
+  "why_week": "Haftanın günlerini karşılaştırmak için en az {0} kalkış gününün fiyatı gerekir.",
+  "why_same": "Fiyatlar neredeyse aynı olduğundan haftanın günlerine göre grafik yok.",
 
   "l_kiwi": "Kiwi, tahmini",
   "l_sky": "Skyscanner, doğrulandı",

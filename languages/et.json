@@ -65,7 +65,7 @@
   "cal_need": "Vali, kust ja kuhu lendad, ja päevad värvuvad hinna järgi.",
   "cal_what": "Ligikaudne hind sel päeval väljudes, {0}.",
   "cal_left": "Laadin hindu ({0})…",
-  "cal_better": "Kontrollin veel odavaimaid päevi ({0})…",
+  "cal_better": "Kontrollin veel päevade hindu ({0})…",
   "g_middle": "keskmine",
   "about": "umbes",
 
@@ -181,6 +181,8 @@
   "progress_rough": "Kõigi kuupäevade kiire läbivaatus, jäänud {0}. Seejärel täpne hind iga pikkuse jaoks, kokku {1}.",
   "progress_exact": "Hangin täpseid hindu, odavaimad kuupäevad enne. Valmis {0}/{1}, jäänud {2}. Võid igal ajal peatada.",
   "progress": "Valmis {0}/{1}, jäänud {2}. Esimesed hinnad on juba allpool.",
+  "progress_lower": "Hinnad on olemas, otsin veel madalamaid: {0}/{1}, jäänud {2}.",
+  "then_lower": "Seejärel otsin veel madalamaid hindu, kokku {0}.",
   "failed_dates": "{0:hinda|hinda} ei õnnestunud laadida.",
   "try_later": "Proovi mõne minuti pärast lõpetada.",
   "trying_again": "Proovin uuesti…",
@@ -210,6 +212,8 @@
   "kiwi_price": "{0} Kiwis",
   "kiwi_less": "Kiwis vähem: {0}",
   "total_for": "kokku, {0}",
+  "each": "{0}/in.",
+  "each_avg": "keskmiselt {0}/in.",
 
   "estimated": "ligikaudne",
   "verified": "kontrollitud",
@@ -307,6 +311,10 @@
   "g_week_low": "Madalaim hind nädalapäeva järgi",
   "focus_hint": "Klõpsa lähtekohal, et see diagrammidel esile tõsta.",
   "focus_off": "Klõpsa uuesti, et esiletõst eemaldada.",
+  "why_exact": "Täpsete kuupäevade puhul on ainult üks väljumispäev, seetõttu päevade graafikud puuduvad.",
+  "why_length": "Hinnad reisi pikkuse järgi ilmuvad, kui otsingus on ööde vahemik, näiteks 5 kuni 7.",
+  "why_week": "Nädalapäevade võrdlemiseks on vaja hindu vähemalt {0} väljumispäevast.",
+  "why_same": "Nädalapäevade graafik puudub, sest hinnad peaaegu ei erine.",
 
   "l_kiwi": "Kiwi, ligikaudne",
   "l_sky": "Skyscanner, kontrollitud",

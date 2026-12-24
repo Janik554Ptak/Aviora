@@ -65,7 +65,7 @@
   "cal_need": "Pasirink, iš kur ir kur skrendi, ir dienos nusispalvins pagal kainą.",
   "cal_what": "Apytikslė kaina išvykstant tą dieną, {0}.",
   "cal_left": "Įkeliamos kainos ({0})…",
-  "cal_better": "Dar tikrinamos pigiausios dienos ({0})…",
+  "cal_better": "Dar tikrinamos dienų kainos ({0})…",
   "g_middle": "vidutinė",
   "about": "apie",
 
@@ -181,6 +181,8 @@
   "progress_rough": "Greita visų datų peržiūra, liko {0}. Po to tiksli kiekvienos trukmės kaina, iš viso {1}.",
   "progress_exact": "Gaunamos tikslios kainos, pirmiausia pigiausių datų. Atlikta {0} iš {1}, liko {2}. Gali sustabdyti bet kada.",
   "progress": "Atlikta {0} iš {1}, liko {2}. Pirmosios kainos jau žemiau.",
+  "progress_lower": "Kainos paruoštos, ieškoma dar mažesnių: {0} iš {1}, liko {2}.",
+  "then_lower": "Po to ieškoma dar mažesnių kainų, iš viso {0}.",
   "failed_dates": "Nepavyko įkelti: {0:kaina|kainos|kainų}.",
   "try_later": "Pabandyk užbaigti po kelių minučių.",
   "trying_again": "Bandoma dar kartą…",
@@ -210,6 +212,8 @@
   "kiwi_price": "„Kiwi“ {0}",
   "kiwi_less": "„Kiwi“ pigiau: {0}",
   "total_for": "iš viso, {0}",
+  "each": "{0}/asm.",
+  "each_avg": "vidutiniškai {0}/asm.",
 
   "estimated": "apytikslė",
   "verified": "patikrinta",
@@ -307,6 +311,10 @@
   "g_week_low": "Mažiausia kaina pagal savaitės dieną",
   "focus_hint": "Spustelėk išvykimo vietą, kad išryškintum ją diagramose.",
   "focus_off": "Spustelėk dar kartą, kad panaikintum išryškinimą.",
+  "why_exact": "Pasirinkus tikslias datas yra tik viena išvykimo diena, todėl diagramų pagal dienas nėra.",
+  "why_length": "Kainos pagal viešnagės trukmę rodomos, kai paieškoje nurodytas naktų intervalas, pavyzdžiui, 5–7.",
+  "why_week": "Savaitės dienoms palyginti reikia bent {0} išvykimo dienos kainų.",
+  "why_same": "Diagramos pagal savaitės dienas nėra, nes kainos beveik nesiskiria.",
 
   "l_kiwi": "„Kiwi“, apytikslė",
   "l_sky": "„Skyscanner“, patikrinta",

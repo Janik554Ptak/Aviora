@@ -34,7 +34,8 @@ from app.version import VERSION
 
 MAX_ID = 2147483647
 MAX_JOBS = 1500   # požiadaviek na Kiwi v jednom hľadaní, vyše hodiny
-REUSE_HOURS = 24  # také čerstvé ceny z predošlého hľadania sa prevezmú
+REUSE_HOURS = 24  # také čerstvé ceny z predošlého hľadania sa hneď ukážu a potom načítajú znova
+SURE_HOURS = 1    # také čerstvé platia aj bez načítania
 MAX_DAYS = 400    # tak ďaleko dopredu sa letenky predávajú
 MAX_ORIGINS = 3   # toľko miest odletu sa dá porovnať naraz
 MAX_ROUTES = 10   # toľko trás sa dá naraz strážiť
@@ -180,7 +181,7 @@ def index():
     if repaired:  # povie sa to raz
         db.save_settings({"repaired": False})
     page = page.replace('<html lang="sk" data-theme="system">', '<html lang="%s" data-theme="%s" data-window="%s">' % (now["lang"], now["theme"], now["window"] if verifier else "browser"))
-    values = dict(now, key=KEY, account=dict(account.view(), sync=cloud.view(), skipped=bool(db.get_settings().get("account_skip"))), desktop=verifier is not None, speed=dict(kiwi.speed(), burst=kiwi.BURST, fast=kiwi.FAST), version=VERSION, fresh=fresh, repaired=repaired, updates=updates.able(), languages=texts.names(), currencies=rates.CODES, rates=rates.saved(), max_jobs=MAX_JOBS, max_origins=MAX_ORIGINS,
+    values = dict(now, key=KEY, account=dict(account.view(), sync=cloud.view(), skipped=bool(db.get_settings().get("account_skip"))), desktop=verifier is not None, speed=dict(kiwi.speed(), burst=kiwi.BURST, fast=kiwi.FAST, check=kiwi.CHECK), version=VERSION, fresh=fresh, repaired=repaired, updates=updates.able(), languages=texts.names(), currencies=rates.CODES, rates=rates.saved(), max_jobs=MAX_JOBS, max_origins=MAX_ORIGINS,
                   countries={kiwi_name: len(places.countries({"kiwi": kiwi_name}, {"type": "airport", "kiwi": "VIE"})) for _, kiwi_name, _ in places.ANYWHERE})
     for mark, data in (("/*SETTINGS*/{}", values), ("/*TEXT*/{}", texts.load(now["lang"]))):
         page = page.replace(mark, app.json.dumps(data).replace("<", "\\u003c"))
@@ -514,9 +515,10 @@ def new_search():
     params.update(date_from=first.isoformat(), date_to=last.isoformat(), jobs=len(jobs), exact=exact, home=_home(data.get("home")))
     search_id = db.create_search("%s – %s" % (params["origin"]["label"], params["dest"]["label"]), params, jobs)
     if not kiwi.places_search(params) and not exact:  # presné dátumy chcú viac letov, než má bežné hľadanie
+        db.add_checks(search_id)
         trip = lambda p: dayprices.trip_key(p)[1:]  # miesto odletu má každý termín svoje
         older = [s["id"] for s in map(_with_places, db.list_searches()) if s["id"] != search_id and trip(s["params"]) == trip(params)]
-        db.reuse(search_id, older, (datetime.now() - timedelta(hours=REUSE_HOURS)).isoformat())
+        db.reuse(search_id, older, *((datetime.now() - timedelta(hours=h)).isoformat() for h in (min(SURE_HOURS, REUSE_HOURS), REUSE_HOURS)))
     calendar.stop()
     db.go_first(search_id)
     worker.wake.set()
@@ -554,7 +556,9 @@ def one_search(search_id):
     row["verify"] = verifier.states("search", search_id) if verifier else {}
     row["watch"] = next((r["id"] for r in db.list_routes() if route_key(r["params"]) == route_key(row["params"])), None)
     row["gap"] = price_gap()
-    row["left"] = kiwi.time_left(row["total"] - row["done"], row["params"]["cabin"])
+    first = row["total"] - row["done"] - row["check_left"]
+    row["left"] = kiwi.time_left(first, row["params"]["cabin"])  # druhá kontrola má vlastný čas
+    row["check_left_s"] = kiwi.time_left(first + row["check_left"] * kiwi.CHECK, row["params"]["cabin"]) - row["left"]
     row["trouble"] = kiwi.trouble() if row["status"] == "running" else None
     row["rough_left_s"] = kiwi.time_left(row["rough_left"], row["params"]["cabin"])
     for f in row["flights"]:

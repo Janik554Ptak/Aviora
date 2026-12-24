@@ -20,7 +20,7 @@ function renderSimple() {
   const open = dates.filter(f => f.source === 'kiwi' && !f.open_jaw), next = open.slice(0, 3), checked = dates.find(f => f.source === 'skyscanner');
   const better = checked ? open.filter(f => f.price - f.fare * gapOf(f).typical < checked.price).length : 0;
   $('price-note').textContent = (n > 1 ? t('note_all') + ' ' : '') + (isPlaces() ? t('note_places') : withBags() ? t('note_bags') : better ? t('note_better', better) : t('note_kiwi'));
-  $('verify-top').hidden = !SETTINGS.desktop || isPlaces() || !next.length || isBusy(state.data);
+  $('verify-top').hidden = !SETTINGS.desktop || isPlaces() || !next.length || !settled(state.data);
   $('verify-top').textContent = t((checked ? 'verify_next' : 'verify_top') + (next.length === 1 ? '_one' : ''), next.length);
   $('verify-top').disabled = next.some(working);
   $('verify-top').onclick = async () => { for (const f of next) await verify(f); };
@@ -69,7 +69,7 @@ function card(f) {
       bagText(f) ? el('p', { class: 'hint' }, `${t('bags')}: ${bagText(f)}`) : null),
     el('div', { class: 'card-price' },
       el('div', { class: 'state' }, badge(f), heart(f)),
-      el('strong', {}, money(f.price)), rideText(f), n > 1 ? el('small', {}, t('total_for', n)) : null, otherPrice(f),
+      el('strong', {}, money(f.price), eachPart(f.price, state.data.params)), rideText(f), n > 1 ? el('small', {}, t('total_for', n)) : null, otherPrice(f),
       isPlaces() ? thereButton(f, true) : verified ? link(skyUrl(f), '', t('open_sky'), true)
         : el('button', { type: 'button', class: 'primary', disabled: working(f), title: t('verify_tip'), onclick: () => verify(f) }, t('verify')),
       el('div', { class: 'buy' }, verified || f.open_jaw ? null : link(skyUrl(f), 'Skyscanner', t('open_sky')), link(kiwiUrl, 'Kiwi', t('open_kiwi'))),
@@ -79,9 +79,9 @@ function card(f) {
 
 /* Pri orientačnej cene strop Skyscannera, pri overenej cena na Kiwi. */
 function otherPrice(f) {
-  if (f.source === 'kiwi') return f.open_jaw || ceiling(f) == null ? null : el('small', { title: t('ceiling_tip') }, t('ceiling', money(ceiling(f))));
+  if (f.source === 'kiwi') return f.open_jaw || ceiling(f) == null ? null : el('small', { title: t('ceiling_tip') }, t('ceiling', withEach(ceiling(f), state.data.params)));
   const kiwi = cheapestKiwi(f);
-  return kiwi ? el('small', { class: kiwi.fare < f.fare ? 'good' : null }, t(kiwi.fare < f.fare ? 'kiwi_less' : 'kiwi_price', money(kiwi.fare))) : null;
+  return kiwi ? el('small', { class: kiwi.fare < f.fare ? 'good' : null }, t(kiwi.fare < f.fare ? 'kiwi_less' : 'kiwi_price', withEach(kiwi.fare, state.data.params))) : null;
 }
 
 /* ---------- podrobnosti letu, spoločné pre karty aj tabuľku ---------- */

@@ -65,7 +65,7 @@
   "cal_need": "Tria d’on i cap a on voles i els dies s’acoloriran segons el preu.",
   "cal_what": "Preu aproximat sortint aquell dia, {0}.",
   "cal_left": "S’estan carregant els preus ({0})…",
-  "cal_better": "S’estan comprovant els dies més barats ({0})…",
+  "cal_better": "S’estan comprovant els preus dels dies ({0})…",
   "g_middle": "mitjà",
   "about": "uns",
 
@@ -181,6 +181,8 @@
   "progress_rough": "Repàs ràpid de totes les dates, falten {0}. Després, un preu exacte per a cada durada, en total {1}.",
   "progress_exact": "S’obtenen els preus exactes, primer les dates més barates. {0} de {1}, falten {2}. Pots aturar-ho quan vulguis.",
   "progress": "{0} de {1}, falten {2}. Els primers preus ja són a sota.",
+  "progress_lower": "Els preus ja hi són, se’n busquen de més baixos: {0} de {1}, falten {2}.",
+  "then_lower": "Després es busquen preus encara més baixos, en total {0}.",
   "failed_dates": "{0:preu no s’ha pogut carregar|preus no s’han pogut carregar}.",
   "try_later": "Prova d’acabar-ho d’aquí a uns minuts.",
   "trying_again": "Tornant-ho a provar…",
@@ -210,6 +212,8 @@
   "kiwi_price": "{0} a Kiwi",
   "kiwi_less": "Menys a Kiwi: {0}",
   "total_for": "total per a {0}",
+  "each": "{0}/pers.",
+  "each_avg": "de mitjana {0}/pers.",
 
   "estimated": "aproximat",
   "verified": "verificat",
@@ -307,6 +311,10 @@
   "g_week_low": "Preu més baix per dia de la setmana",
   "focus_hint": "Fes clic en un lloc de sortida per destacar-lo als gràfics.",
   "focus_off": "Torna a fer clic per treure el destacat.",
+  "why_exact": "Amb dates exactes només hi ha un dia de sortida, per això falten els gràfics per dies.",
+  "why_length": "Els preus per durada apareixen quan la cerca té un interval de nits, per exemple de 5 a 7.",
+  "why_week": "Per comparar els dies de la setmana calen preus d’almenys {0} dies de sortida.",
+  "why_same": "Falta el gràfic per dies de la setmana perquè els preus gairebé no canvien.",
 
   "l_kiwi": "Kiwi, aproximat",
   "l_sky": "Skyscanner, verificat",

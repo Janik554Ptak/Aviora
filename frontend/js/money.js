@@ -2,6 +2,10 @@
 const rate = () => SETTINGS.currency === 'EUR' ? 1 : SETTINGS.rates.rates[SETTINGS.currency];
 const moneyFormat = () => new Intl.NumberFormat(LOCALE(), { style: 'currency', currency: SETTINGS.currency, currencyDisplay: 'narrowSymbol', minimumFractionDigits: 0, maximumFractionDigits: 0 });
 const money = euros => moneyFormat().format(Math.round(euros * rate()));
+/* Cena na osobu v zátvorke za sumou. Pri jednom cestujúcom nič nepridá, s deťmi je to priemer. */
+const eachText = (euros, who) => persons(who) < 2 ? '' : ` (${t(who.children || who.infants ? 'each_avg' : 'each', money(euros / persons(who)))})`;
+const withEach = (euros, who) => money(euros) + eachText(euros, who);
+const eachPart = (euros, who) => persons(who) < 2 ? null : el('small', { class: 'each' }, eachText(euros, who));
 const currencySign = () => moneyFormat().formatToParts(0).find(p => p.type === 'currency').value;
 
 /* Cena do malého miesta. Veľké sumy sa skrátia: 231k ¥, 12,6M Rp. */

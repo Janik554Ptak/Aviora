@@ -65,7 +65,7 @@
   "cal_need": "Escolhe de onde e para onde voas e os dias ficam coloridos conforme o preço.",
   "cal_what": "Preço aproximado partindo nesse dia, {0}.",
   "cal_left": "A carregar preços ({0})…",
-  "cal_better": "A confirmar os dias mais baratos ({0})…",
+  "cal_better": "A confirmar os preços dos dias ({0})…",
   "g_middle": "médio",
   "about": "cerca de",
 
@@ -181,6 +181,8 @@
   "progress_rough": "Passagem rápida por todas as datas, faltam {0}. Depois, um preço exato para cada duração, no total {1}.",
   "progress_exact": "A obter preços exatos, primeiro as datas mais baratas. {0} de {1}, faltam {2}. Podes parar quando quiseres.",
   "progress": "{0} de {1}, faltam {2}. Os primeiros preços já estão em baixo.",
+  "progress_lower": "Os preços estão prontos, a procurar outros ainda mais baixos: {0} de {1}, faltam {2}.",
+  "then_lower": "Depois procuram-se preços ainda mais baixos, no total {0}.",
   "failed_dates": "{0:preço não foi carregado|preços não foram carregados}.",
   "try_later": "Tenta concluir daqui a alguns minutos.",
   "trying_again": "A tentar de novo…",
@@ -210,6 +212,8 @@
   "kiwi_price": "{0} no Kiwi",
   "kiwi_less": "Menos no Kiwi: {0}",
   "total_for": "total para {0}",
+  "each": "{0}/pess.",
+  "each_avg": "em média {0}/pess.",
 
   "estimated": "aproximado",
   "verified": "verificado",
@@ -307,6 +311,10 @@
   "g_week_low": "Preço mais baixo por dia da semana",
   "focus_hint": "Clica num local de partida para o destacar nos gráficos.",
   "focus_off": "Clica de novo para remover o destaque.",
+  "why_exact": "Com datas exatas há só um dia de partida, por isso faltam os gráficos por dia.",
+  "why_length": "Os preços por duração aparecem quando a pesquisa tem um intervalo de noites, por exemplo 5 a 7.",
+  "why_week": "Para comparar os dias da semana são precisos preços de pelo menos {0} dias de partida.",
+  "why_same": "Falta o gráfico por dia da semana porque os preços quase não mudam.",
 
   "l_kiwi": "Kiwi, aproximado",
   "l_sky": "Skyscanner, verificado",

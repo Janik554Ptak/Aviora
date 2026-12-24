@@ -2,6 +2,7 @@
 import http.client
 import json
 import logging
+import math
 import msvcrt
 import os
 import threading
@@ -24,6 +25,8 @@ FAST = 0.8             # sekundy na požiadavku, kým zásoba trvá
 WEEK = 7               # toľko dní odletu naraz berie prvý odhad
 FULL = 15              # viac letov Kiwi v jednej odpovedi nepošle
 PAGES = 3              # toľko odpovedí po sebe sa načíta pri presnom dátume
+CHECK = 1.3            # toľko otázok má priemerne druhá kontrola jedného dňa
+LOWER = 5              # toľkokrát po sebe sa najviac pýta, či je v ten deň niečo ešte lacnejšie
 BAGS = {"cabin": "hand_bags", "checked": "hold_bags"}
 EMPTY_WAITS = (3, 7)   # Kiwi občas na pár sekúnd vracia prázdne odpovede, preto sa „bez letu“ ešte dvakrát overí
 EMPTY_LATER = 8        # hľadanie prázdny termín overí až na konci, najskôr po toľkých sekundách
@@ -32,9 +35,10 @@ AWAY_WAITS = (2,)      # keď sa s Kiwi nedá ani spojiť, dlhé čakanie nepom�
 TIMEOUT = 25           # bežná odpoveď príde do dvoch sekúnd
 LEAVE = 2              # toľko sekúnd majú začaté požiadavky na dokončenie, keď hľadanie niekto zastaví alebo predbehne
 FAVORITE_HOURS = 1     # ako často sa pri zapnutej appke samy skontrolujú obľúbené lety, na jeden stačia dve otázky
-ROUTE_HOURS = 3        # strážená trasa potrebuje otázok aj desať
+ROUTE_HOURS = 3        # strážená trasa potrebuje otázok okolo dvadsať
 LOOK_EVERY = 300       # po koľkých sekundách sa pozrie, či je niečo na rade
 ROUTE_PARTS = 8        # na toľko častí sa najviac rozdelí obdobie stráženej trasy
+ROUTE_DATES = 5        # toľko jej najlacnejších termínov sa overí presne
 SPEED = {"economy": 2.4, "premiumeconomy": 3, "business": 3, "first": 3}  # sekundy na termín po minutí zásoby, spresní sa meraním
 CABINS = {"economy": "M", "premiumeconomy": "W", "business": "C", "first": "F"}
 
@@ -173,6 +177,15 @@ def is_direct(f):
     return f.get("out_stops") == 0 and not f.get("in_stops")
 
 
+def counts(params, f):
+    """Či sa let ráta do najnižšej ceny: bežná spiatočná cesta a hľadaný druh letu."""
+    return usual(f) and not (kinds(params) == "via" and is_direct(f))
+
+
+def lowest(params, flights):
+    return min((f["price"] for f in flights if counts(params, f)), default=None)
+
+
 def kinds(params):
     """Aké lety sa hľadajú: direct (iba priame), via (iba s prestupom) alebo both. Staršie hľadania to nemajú uložené."""
     return params.get("kinds") or ("direct" if params.get("max_stops") == 0 else "both")
@@ -213,7 +226,7 @@ def _surely(args):
     """Lety, pri prázdnej odpovedi po overení. Trasa, na ktorej sa nikdy nič nenašlo, sa znova neoveruje."""
     key = tuple(args.get(k) for k in ("flyFrom", "flyTo", "cabinClass", "max_sector_stopovers", "exclude_airlines", "dtime_from")) + ("returnDate" in args or "nights_in_dst_from" in args,)
     flights = _flights(args)
-    if getattr(how, "later", False):
+    if getattr(how, "later", False) or "price_to" in args:  # pod zadanou cenou nič nie je, to je platná odpoveď
         return flights
     for pause in EMPTY_WAITS:
         if flights or _flies.get(key) is False:
@@ -282,6 +295,39 @@ def fetch(params, origin, dep, ret, ret_to=None, **more):
     return flights
 
 
+def fetch_lower(params, origin, dep, ret, ret_to, price):
+    """Druhá kontrola: lety lacnejšie než price.
+
+    Kiwi pri bežnej otázke niekedy lacnejší let zamlčí, aj keď ide o jediný deň. Prizná ho, až keď cena dostane strop.
+    Strop sa preto znižuje, kým pod ním niečo je. S ret_to platí jedna otázka pre všetky dĺžky pobytu."""
+    found = []
+    for _ in range(LOWER):
+        top = math.ceil(price) - 1
+        answer = [f for f in fetch(params, origin, dep, ret, ret_to, price_to=top) if counts(params, f) and f["price"] < price] if top > 0 else []
+        if not answer:
+            break
+        found, price = merge(found, answer), lowest(params, answer)
+    return found
+
+
+def merge(flights, more):
+    """Pridá lety, ktoré v zozname nie sú. Ten istý let ostane s nižšou cenou."""
+    for f in sorted(more, key=lambda f: f["price"]):
+        same = [x for x in flights if same_flight(x, f)]
+        if not any(x["price"] <= f["price"] for x in same):
+            flights = [x for x in flights if x not in same] + [f]
+    return sorted(flights, key=lambda f: f["price"])
+
+
+def with_lower(params, origin, dep, ret, flights):
+    """Lety termínu aj s tými, ktoré nájde druhá kontrola. Keď zlyhá, ostanú tie, ktoré už sú."""
+    price = lowest(params, flights)
+    try:
+        return merge(flights, fetch_lower(params, origin, dep, ret, None, price)) if price else flights
+    except KiwiError:
+        return flights
+
+
 def fetch_country(params, country, first, last):
     """Kamkoľvek: najlacnejšie lety do jednej krajiny za celé obdobie."""
     first = max(date.fromisoformat(first), date.today() + timedelta(1))
@@ -336,6 +382,8 @@ def fetch_all(params, origin, dep, ret, start=None, pages=PAGES, direct=lambda: 
         if found and not any(usual(f) for f in found):  # ako vo fetch
             found += _patiently(lambda: search(params, found[0]["out_from"], dep, ret, dest=found[0]["out_to"]))
         found = _both_kinds(params, origin, dep, ret, None, found, full, True, direct)
+        show(found)
+        found = with_lower(params, origin, dep, ret, found)
     return [f for f in found if not (kinds(params) == "via" and is_direct(f))], price if full else None
 
 
@@ -344,20 +392,22 @@ def fetch_around(params, origins, dep, days):
     prices, flights = {}, _patiently(lambda: search(params, origins, dep, days[0], days[-1]))
     for f in flights:
         day = (f.get("in_dep") or f["out_dep"])[:10]
-        if usual(f) and not (kinds(params) == "via" and is_direct(f)):
+        if counts(params, f):
             prices[day] = min(f["price"], prices.get(day, f["price"]))
     return prices if len(flights) >= FULL else dict(dict.fromkeys(days), **prices)
 
 
 def cheapest(params, known=None):
-    """Najlacnejší let celého obdobia. Najprv odhad po častiach, potom presne najlepší termín a ten, ktorý bol najlepší minule (known)."""
+    """Najlacnejší let celého obdobia.
+
+    Najprv odhad po častiach, potom presne niekoľko najlepších termínov a ten, ktorý bol najlepší minule (known). Nakoniec sa pri každom z nich skúsi, či Kiwi nezamlčalo niečo lacnejšie."""
     first, last = max(date.fromisoformat(params["date_from"]), date.today() + timedelta(1)), date.fromisoformat(params["date_to"])
     until = last - timedelta(params["nights"])
     if until < first:
         return None
     origins = ",".join(",".join(sorted(places.codes_of(p["kiwi"]))) for p in [params["origin"]] + params.get("nearby", []))
     days_of = lambda f: (f["out_dep"][:10], (f.get("in_dep") or f["out_dep"])[:10])
-    fits = lambda f: usual(f) and days_of(f)[1] <= last.isoformat() and not (kinds(params) == "via" and is_direct(f))
+    fits = lambda f: counts(params, f) and days_of(f)[1] <= last.isoformat()
     found, dates, count = [], set(), (until - first).days + 1
     if known and first.isoformat() <= known["out_dep"][:10]:
         dates.add(days_of(known))
@@ -367,18 +417,21 @@ def cheapest(params, known=None):
     for i in range(0, count if count > 1 else 0, size):
         a, b = first + timedelta(i), min(first + timedelta(i + size - 1), until)
         found += [f for f in _patiently(lambda: quick(params, origins, a, b)) if fits(f)]
-    if found:
-        dates.add(days_of(min(found, key=lambda f: f["price"])))
+    price = lambda f: f["price"]
+    dates.update(list(dict.fromkeys(days_of(f) for f in sorted(found, key=price)))[:ROUTE_DATES])
     for dep, ret in sorted(dates):  # presná odpoveď nahradí odhad toho istého termínu
         found = [f for f in found if days_of(f) != (dep, ret)] + [f for f in _patiently(lambda: search(params, origins, dep, ret)) if fits(f)]
-    return min(found, key=lambda f: f["price"], default=None)
-
-
-FLIGHT_KEY = ("out_dep", "out_arr", "in_dep", "in_arr", "out_from", "out_to", "in_from", "in_to")
+    best = min(found, key=price, default=None)
+    try:
+        for dep, ret in sorted(dates) if best else ():
+            best = min(fetch_lower(params, origins, dep, ret, None, best["price"]), key=price, default=best)
+    except KiwiError:
+        pass  # presné ceny už sú, druhá kontrola sa zopakuje nabudúce
+    return best
 
 
 def same_flight(a, b):
-    return all(a.get(k) == b.get(k) for k in FLIGHT_KEY)
+    return all(a.get(k) == b.get(k) for k in db.FLIGHT_KEY)
 
 
 class DirectDays:
@@ -462,10 +515,12 @@ class Worker(threading.Thread):
         if found is None:  # medzitým sa prihlásil niekto iný
             return db.set_status(search_id, "queued")
         params = found["params"]
+        if not places_search(params) and not params.get("exact"):
+            db.add_checks(search_id)  # hľadanie zo staršej verzie druhú kontrolu ešte nemá
         db.skip_past(search_id)
         direct = DirectDays(params)
         gone = lambda: failed_in_row >= (3 if isinstance(last, Unreachable) else 4)
-        failed_in_row, last, width, count, started, running = 0, None, AT_ONCE, 0, time.time(), {}
+        failed_in_row, last, width, count, checks, started, running = 0, None, AT_ONCE, 0, 0, time.time(), {}
         key = lambda job: (job["dep"], job["ret"], job["origin"], job["rough"])
         pool, left = ThreadPoolExecutor(AT_ONCE), None  # left: kedy prestalo pribúdať
         try:
@@ -482,7 +537,7 @@ class Worker(threading.Thread):
                 if not running or left is not None and time.time() - left > LEAVE:
                     break
                 for done in wait(running, timeout=.5, return_when=FIRST_COMPLETED).done:
-                    del running[done]
+                    checks += running.pop(done)[3] == 4
                     error, count = done.result(), count + 1
                     failed_in_row, last, width = (failed_in_row + 1, error, 1) if error else (0, last, AT_ONCE)
         finally:
@@ -492,7 +547,7 @@ class Worker(threading.Thread):
         else:
             db.set_status(search_id, "done", only_from=("running",))
         if count >= 2 * BURST:
-            self.remember_speed(params["cabin"], (time.time() - started - BURST * FAST) / (count - BURST))
+            self.remember_speed(params["cabin"], (time.time() - started - BURST * FAST) / (count + checks * (CHECK - 1) - BURST))
 
     @staticmethod
     def preview(search_id, params, pool):
@@ -525,6 +580,8 @@ class Worker(threading.Thread):
                 flights = fetch_country(params, job["origin"], job["dep"], job["ret"])
             elif job["rough"] == 3:
                 return self.around(params, job, again)
+            elif job["rough"] == 4:
+                return self.look_lower(params, job)
             elif job["rough"]:
                 flights = fetch(params, job["origin"], job["dep"], job["ret"], job["ret_to"])
             elif params.get("exact"):
@@ -532,6 +589,9 @@ class Worker(threading.Thread):
                 db.set_more(job["search_id"], job["origin"], more)
             else:
                 flights = fetch_kinds(params, job["origin"], job["dep"], job["ret"], direct=lambda: direct.maybe(job["origin"], job["dep"]))
+                before = lowest(params, db.exact_flights(job["search_id"], job["dep"], job["origin"], job["ret"]))
+                if before and flights and before < (lowest(params, flights) or 0):  # pri obnove: minule druhá kontrola našla menej, cena nemá dovtedy poskočiť
+                    flights = with_lower(params, job["origin"], job["dep"], job["ret"], flights)
         except KiwiError as e:
             db.set_job(job, "error")
             return e
@@ -556,6 +616,15 @@ class Worker(threading.Thread):
         if found or again:
             db.save_around(job["search_id"], job["dep"], prices)
         db.set_job(job, "again" if not again and (not found or len(prices) < count) else "ok" if found else "empty")
+
+    @staticmethod
+    def look_lower(params, job):
+        """Druhá kontrola dňa odletu, keď už sú známe presné ceny všetkých jeho dĺžok pobytu."""
+        price = lowest(params, db.exact_flights(job["search_id"], job["dep"], job["origin"]))
+        if price:
+            found = with_days(params, fetch_lower(params, job["origin"], job["dep"], job["ret"], job["ret_to"], price))
+            db.save_lower(job["search_id"], job["dep"], job["origin"], [f for f in found if f["dep"] == job["dep"] and job["ret"] <= f["ret"] <= (job["ret_to"] or job["ret"])])
+        db.set_job(job, "ok" if price else "empty")
 
     @staticmethod
     def save(params, job, flights, first=False):
@@ -600,6 +669,7 @@ class Worker(threading.Thread):
         saved = fav["flight"]
         origin = saved.get("origin") or fav["params"]["origin"]["kiwi"]
         flights = [f for f in fetch(fav["params"], origin, fav["dep"], fav["ret"]) if usual(f)]
+        flights = with_lower(fav["params"], origin, fav["dep"], fav["ret"], flights)
         same = next((f for f in flights if same_flight(f, saved)), None)
         if same is None and saved.get("out_dep"):
             # Kiwi vracia len 15 letov, drahší sa medzi ne nemusel zmestiť. Hľadá sa teda ešte podľa hodiny odletu.

@@ -65,7 +65,7 @@
   "cal_need": "Scegli da dove e per dove voli: i giorni si coloreranno in base al prezzo.",
   "cal_what": "Prezzo indicativo partendo quel giorno, {0}.",
   "cal_left": "Carico i prezzi ({0})…",
-  "cal_better": "Ricontrollo i giorni più economici ({0})…",
+  "cal_better": "Ricontrollo i prezzi dei giorni ({0})…",
   "g_middle": "medio",
   "about": "circa",
 
@@ -181,6 +181,8 @@
   "progress_rough": "Passaggio rapido su tutte le date, mancano {0}. Poi un prezzo esatto per ogni durata, in totale {1}.",
   "progress_exact": "Prezzi esatti in corso, prima le date più economiche. {0} di {1}, mancano {2}. Puoi fermare in qualsiasi momento.",
   "progress": "{0} di {1}, mancano {2}. I primi prezzi sono già qui sotto.",
+  "progress_lower": "I prezzi ci sono, ne cerco di ancora più bassi: {0} di {1}, mancano {2}.",
+  "then_lower": "Poi cerco prezzi ancora più bassi, in totale {0}.",
   "failed_dates": "{0:prezzo non è stato caricato|prezzi non sono stati caricati}.",
   "try_later": "Prova a completare tra qualche minuto.",
   "trying_again": "Nuovo tentativo…",
@@ -210,6 +212,8 @@
   "kiwi_price": "{0} su Kiwi",
   "kiwi_less": "Meno su Kiwi: {0}",
   "total_for": "totale per {0}",
+  "each": "{0}/pers.",
+  "each_avg": "in media {0}/pers.",
 
   "estimated": "indicativo",
   "verified": "verificato",
@@ -307,6 +311,10 @@
   "g_week_low": "Prezzo più basso per giorno della settimana",
   "focus_hint": "Fai clic su un luogo di partenza per evidenziarlo nei grafici.",
   "focus_off": "Fai di nuovo clic per togliere l’evidenziazione.",
+  "why_exact": "Con le date esatte c’è un solo giorno di partenza, perciò mancano i grafici per giorno.",
+  "why_length": "I prezzi per durata compaiono quando la ricerca ha un intervallo di notti, per esempio da 5 a 7.",
+  "why_week": "Per confrontare i giorni della settimana servono i prezzi di almeno {0} giorni di partenza.",
+  "why_same": "Manca il grafico per giorno della settimana perché i prezzi sono quasi uguali.",
 
   "l_kiwi": "Kiwi, indicativo",
   "l_sky": "Skyscanner, verificato",

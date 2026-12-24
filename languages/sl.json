@@ -65,7 +65,7 @@
   "cal_need": "Izberi, od kod in kam letiš, in dnevi se obarvajo po ceni.",
   "cal_what": "Okvirna cena ob odhodu na ta dan, {0}.",
   "cal_left": "Nalagam cene ({0})…",
-  "cal_better": "Še preverjam najcenejše dni ({0})…",
+  "cal_better": "Še preverjam cene po dnevih ({0})…",
   "g_middle": "srednje",
   "about": "približno",
 
@@ -181,6 +181,8 @@
   "progress_rough": "Hiter pregled vseh terminov, še {0}. Nato natančna cena za vsako dolžino bivanja, skupaj {1}.",
   "progress_exact": "Pridobivam natančne cene, najprej najcenejše termine. Opravljeno {0} od {1}, še {2}. Ustaviš lahko kadarkoli.",
   "progress": "Opravljeno {0} od {1}, še {2}. Prve cene so že spodaj.",
+  "progress_lower": "Cene so pripravljene, iščem še nižje: {0} od {1}, še {2}.",
+  "then_lower": "Nato iščem še nižje cene, skupaj {0}.",
   "failed_dates": "Ni bilo mogoče naložiti: {0:cena|ceni|cene|cen}.",
   "try_later": "Poskusi dokončati čez nekaj minut.",
   "trying_again": "Poskušam znova…",
@@ -210,6 +212,8 @@
   "kiwi_price": "na Kiwiju {0}",
   "kiwi_less": "na Kiwiju manj: {0}",
   "total_for": "skupaj za {0}",
+  "each": "{0}/os.",
+  "each_avg": "povprečno {0}/os.",
 
   "estimated": "okvirna",
   "verified": "preverjena",
@@ -307,6 +311,10 @@
   "g_week_low": "Najnižja cena po dnevu v tednu",
   "focus_hint": "Klikni kraj odhoda, da ga poudariš v grafih.",
   "focus_off": "Klikni znova, da poudarek odstraniš.",
+  "why_exact": "Pri točnih datumih je samo en dan odhoda, zato ni grafov po dnevih.",
+  "why_length": "Cene glede na dolžino bivanja se pokažejo, ko ima iskanje razpon noči, na primer od 5 do 7.",
+  "why_week": "Za primerjavo dni v tednu so potrebne cene vsaj {0} dni odhoda.",
+  "why_same": "Grafa po dnevih v tednu ni, ker se cene skoraj ne razlikujejo.",
 
   "l_kiwi": "Kiwi, okvirna",
   "l_sky": "Skyscanner, preverjena",

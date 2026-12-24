@@ -65,7 +65,7 @@
   "cal_need": "Valitse mistä ja minne lennät, niin päivät värittyvät hinnan mukaan.",
   "cal_what": "Arvioitu hinta kyseisen päivän lähdölle, {0}.",
   "cal_left": "Ladataan hintoja ({0})…",
-  "cal_better": "Tarkistetaan vielä halvimmat päivät ({0})…",
+  "cal_better": "Tarkistetaan vielä päivien hintoja ({0})…",
   "g_middle": "keskitaso",
   "about": "noin",
 
@@ -181,6 +181,8 @@
   "progress_rough": "Nopea kierros kaikille ajankohdille, jäljellä {0}. Sitten tarkka hinta jokaiselle kestolle, yhteensä {1}.",
   "progress_exact": "Haetaan tarkkoja hintoja halvimmista ajankohdista alkaen. Valmiina {0}/{1}, jäljellä {2}. Voit pysäyttää milloin vain.",
   "progress": "Valmiina {0}/{1}, jäljellä {2}. Ensimmäiset hinnat ovat jo alla.",
+  "progress_lower": "Hinnat ovat valmiina, etsitään vielä halvempia: {0}/{1}, jäljellä {2}.",
+  "then_lower": "Sen jälkeen etsitään vielä halvempia hintoja, yhteensä {0}.",
   "failed_dates": "{0:hintaa|hintaa} ei voitu ladata.",
   "try_later": "Yritä viimeistellä muutaman minuutin päästä.",
   "trying_again": "Yritetään uudelleen…",
@@ -210,6 +212,8 @@
   "kiwi_price": "{0} Kiwissä",
   "kiwi_less": "Kiwissä halvempi: {0}",
   "total_for": "yhteensä, {0}",
+  "each": "{0}/hlö",
+  "each_avg": "keskimäärin {0}/hlö",
 
   "estimated": "arvioitu",
   "verified": "tarkistettu",
@@ -307,6 +311,10 @@
   "g_week_low": "Alin hinta viikonpäivän mukaan",
   "focus_hint": "Korosta lähtöpaikka kaavioissa napsauttamalla sitä.",
   "focus_off": "Poista korostus napsauttamalla uudelleen.",
+  "why_exact": "Tarkoilla päivillä on vain yksi lähtöpäivä, joten päiväkohtaiset kaaviot puuttuvat.",
+  "why_length": "Hinnat matkan keston mukaan näkyvät, kun haussa on öiden väli, esimerkiksi 5–7.",
+  "why_week": "Viikonpäivien vertailuun tarvitaan hinnat vähintään {0} lähtöpäivältä.",
+  "why_same": "Viikonpäiväkaavio puuttuu, koska hinnat eivät juuri eroa toisistaan.",
 
   "l_kiwi": "Kiwi, arvioitu",
   "l_sky": "Skyscanner, tarkistettu",

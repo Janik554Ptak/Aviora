@@ -1,7 +1,8 @@
 """Orientačné ceny do kalendára, v ktorom sa vyberá obdobie.
 
 Najprv idú naraz otázky na celé týždne a hneď po nich na dni, ktoré v odpovediach chýbali, takže farbu má čo najskôr každý deň.
-Až keď je kalendár plný, potichu sa presne overia najlacnejšie dni. Všetko je z Kiwi, rovnako ako výsledky hľadania, takže farby a výsledky k sebe sedia.
+Až keď je kalendár plný, potichu sa presne overia všetky dni od najlacnejších a pri tých najlacnejších sa skúsi, či Kiwi nezamlčalo ešte nižšiu cenu.
+Všetko je z Kiwi, rovnako ako výsledky hľadania, takže farby a výsledky k sebe sedia.
 """
 import json
 import threading
@@ -18,7 +19,9 @@ OLD_DAYS = 14      # dovtedy sa ukážu bledšie, kým príde čerstvá
 WEEK = 7           # toľko dní odletu naraz berie jedna otázka
 AT_ONCE = 8        # týždne dvoch mesiacov idú naraz (vlastné meranie: 61 dní za 2 až 4 sekundy)
 RETRY = 20         # po toľkých sekundách sa skúsia znova dni, ktoré sa nepodarilo načítať
-BETTER = 10        # toľko najlacnejších dní sa nakoniec overí presne, farba sa tým pri meraní nezmenila nikdy
+CHECKS = ("better", "lower")  # druhy otázok, ktoré cenu iba spresňujú: presná cena dňa a druhá kontrola, či nie je niečo lacnejšie
+LOWER = 10         # pri toľkých najlacnejších dňoch sa robí druhá kontrola
+GIVE_UP = 3        # po toľkých neúspechoch za sebou sa spresňovanie vzdá
 RESERVE = 14       # toľko zásoby otázok nechá presné overovanie farbám ďalšieho mesiaca a hľadaniu
 FORGET = 12        # keď sa kalendár toľko sekúnd nepýta, je zavretý a načítavanie sa zastaví
 LOOK_AGAIN = 30    # po koľkých sekundách sa znova pozrie, čo našli hľadania
@@ -40,7 +43,8 @@ class DayPrices:
         self.plan = self.params = None  # čo sa práve načítava: (kľúč, dni, či stačí odhad)
         self.tasks = deque()            # čo treba na vyfarbenie: (druh otázky, dni)
         self.doing = []                 # rozrobené: (plán, úloha)
-        self.better = None              # najlacnejšie dni na presné overenie, None: kalendár ešte nie je plný
+        self.better = deque()           # čo spresniť, keď už má farbu každý deň: (druh otázky, [deň], známa cena)
+        self.tried, self.missed = set(), 0  # čo sa už spresňovalo a koľkokrát za sebou to nevyšlo
         self.open = False
         self.errors, self.failed, self.error = 0, None, None
         self.asked = self.built = 0
@@ -53,7 +57,7 @@ class DayPrices:
     def view(self, params, first, last, back=None, light=False, open=True):
         """Známe ceny v období, počet dní, ktoré ešte nemajú farbu (left), a počet dní, ktoré sa už iba overujú (better).
 
-        back je zvolený deň odletu: ceny sú potom za celú cestu podľa dňa návratu. light stačí odhad, aby zásoba otázok ostala hľadaniu.
+        back je zvolený deň odletu: ceny sú potom za celú cestu podľa dňa návratu. light: vyberajú sa presné dátumy, hneď po výbere sa hľadá, preto treba nechať zásobu otázok.
         open False: kalendár je zavretý, vopred sa načítajú iba celé týždne."""
         first = max(first, (back or date.today()) + timedelta(1))
         key = json.dumps([trip_key(params), params["nights"], params["nights_to"]] + ([back.isoformat()] if back else []))
@@ -65,14 +69,18 @@ class DayPrices:
         with self.lock:
             other = plan != self.plan
             if other:
-                self.plan, self.params, self.better = plan, params, None  # iný mesiac nečaká na dni predošlého
+                self.plan, self.params = plan, params  # iný mesiac nečaká na dni predošlého
                 self.tasks.clear()
+                self.better.clear()
                 self.errors, self.failed, self.error = 0, None, None
             opened = open and not self.open or now - self.asked > FORGET
             self.open, self.asked = open, now
+            if other or opened:
+                self.tried, self.missed = set(), 0
             days = db.day_prices(key, first.isoformat(), last.isoformat(), limit)
             for dep, price in found.items():
-                if not days.get(dep, {}).get("exact") and (price["exact"] or days.get(dep, {}).get("price") is None):
+                known = days.get(dep, {"price": None, "exact": 0})
+                if price["exact"] > known["exact"] or not known["exact"] and known["price"] is None:
                     days[dep] = price
             missing = [d for d in wanted if d.isoformat() not in days]
             waiting = self._waiting()
@@ -81,10 +89,14 @@ class DayPrices:
                 self.built = now
                 if self.tasks:
                     self.errors, self.failed, self.error = 0, None, None
-            if open and not light and not back and not missing and self.better is None:
-                priced = sorted((d for d in wanted if days[d.isoformat()]["price"] is not None), key=lambda d: days[d.isoformat()]["price"])
-                self.better = deque(d for d in priced[:BETTER] if not days[d.isoformat()]["exact"])
-            left, better = len(self._waiting()), len(self.better or ()) + sum(p == plan and task[0] == "better" for p, task in self.doing)
+            checking = [task for p, task in self.doing if p == plan and task[0] in CHECKS]
+            better = 0
+            if open and not missing and self.missed < GIVE_UP:
+                exact, lower = self._checks(wanted, days)
+                if not self.better and not checking:
+                    self.better.extend(exact or lower)  # najprv presná cena každého dňa, z nej je jasné, ktoré dni sú naozaj najlacnejšie
+                better = len(self.better) + len(checking) + (len(lower) if exact or any(task[0] == "better" for task in checking) else 0)
+            left = len(self._waiting())
             error = self.error
             self.lock.notify_all()
         for dep, price in (db.day_prices(key, first.isoformat(), last.isoformat(), _ago(days=OLD_DAYS)) if missing else {}).items():
@@ -92,10 +104,17 @@ class DayPrices:
                 days[dep] = {"price": price["price"], "exact": 0, "old": 1}
         return {"days": days, "left": left, "better": better, "error": error}
 
+    def _checks(self, wanted, days):
+        """Čo ešte spresniť, od najlacnejších dní: presné ceny a druhá kontrola najlacnejších."""
+        of = lambda d: days[d.isoformat()]
+        priced = sorted((d for d in wanted if of(d)["price"] is not None), key=lambda d: of(d)["price"])
+        todo = lambda kind, some: [(kind, [d], of(d)["price"]) for d in some if (kind, d) not in self.tried]
+        return todo("better", [d for d in priced if not of(d)["exact"]]), todo("lower", [d for d in priced[:LOWER] if of(d)["exact"] < 2])
+
     def _waiting(self):
         """Dni zobrazeného kalendára, na ktorých farbu sa ešte čaká."""
-        tasks = list(self.tasks) + [task for plan, task in self.doing if plan == self.plan and task[0] != "better"]
-        return {d for _, days in tasks for d in days}
+        tasks = list(self.tasks) + [task for plan, task in self.doing if plan == self.plan and task[0] not in CHECKS]
+        return {d for task in tasks for d in task[1]}
 
     @staticmethod
     def _tasks(wanted, missing, open=True):
@@ -119,22 +138,23 @@ class DayPrices:
             p = s["params"]
             if p["nights"] > params["nights"] or p.get("nights_to", p["nights"]) < params["nights_to"] or trip_key(p) != base:
                 continue
-            unfinished = db.unfinished_days(s["id"])
+            unfinished, whole = db.unfinished_days(s["id"]), (p["nights"], p.get("nights_to", p["nights"])) == (params["nights"], params["nights_to"])
+            checked = db.checked_days(s["id"]) if whole else ()  # pri iných dĺžkach pobytu platila druhá kontrola inej cene
             for f in db.get_flights(s["id"]):
                 stay = (date.fromisoformat(f["ret"]) - date.fromisoformat(f["dep"])).days
                 if (f["source"] == "kiwi" and f["fetched_at"] > limit and first.isoformat() <= f["dep"] <= last.isoformat()
                         and params["nights"] <= stay <= params["nights_to"] and kiwi.usual(f)):
-                    exact, old = int(not f["rough"] and f["dep"] not in unfinished), out.get(f["dep"])
+                    exact, old = 0 if f["rough"] or f["dep"] in unfinished else 1 + (f["dep"] in checked), out.get(f["dep"])
                     if old is None or (exact, -f["price"]) > (old["exact"], -old["price"]):
                         out[f["dep"]] = {"price": f["price"], "exact": exact}
         return out
 
     @staticmethod
-    def _reserve(params, kind, days):
+    def _reserve(params, kind, days, price=None):
         """Koľko zásoby otázok nechať iným. Celé týždne idú hneď, farbu z nich dostane každý deň.
 
         Po výbere presných dátumov (light) sa zvyčajne hneď hľadá, preto dopĺňanie chýbajúcich čísel nechá hľadaniu dosť na prvé letenky."""
-        if kind == "better" or params["back"] and (days[0] - date.fromisoformat(params["back"])).days > 35:
+        if kind in CHECKS or params["back"] and (days[0] - date.fromisoformat(params["back"])).days > 35:
             return RESERVE
         if params["light"]:
             return 2 * kiwi.RESERVE if len(days) < WEEK else 0
@@ -152,12 +172,14 @@ class DayPrices:
                 return None
             if time.time() - self.asked > FORGET:
                 self.tasks.clear()
-                self.plan = self.better = None  # po otvorení kalendára sa pokračuje tam, kde sa skončilo
+                self.better.clear()
+                self.plan = None  # po otvorení kalendára sa pokračuje tam, kde sa skončilo
                 return None
             if self.tasks:
                 task = self.tasks.popleft()
             elif self.open and not self._waiting():
-                task = "better", [self.better.popleft()]
+                task = self.better.popleft()
+                self.tried.add((task[0], task[1][0]))
             else:
                 return None
             self.doing.append((self.plan, task))
@@ -177,7 +199,7 @@ class DayPrices:
             self._do(*job)
 
     def _do(self, plan, params, task):
-        kiwi.how.at_once = kiwi.AT_ONCE if task[0] == "better" else AT_ONCE
+        kiwi.how.at_once = kiwi.AT_ONCE if task[0] in CHECKS else AT_ONCE
         kiwi.how.reserve, kiwi.how.stopped = self._reserve(params, *task), lambda: self._left(plan)
         more, failed = [], None
         try:
@@ -195,8 +217,9 @@ class DayPrices:
             self.lock.notify_all()
 
     def _done(self, kind, more, failed):
-        if kind == "better":
-            if failed and self.better:
+        if kind in CHECKS:
+            self.missed = self.missed + 1 if failed else 0
+            if self.missed >= GIVE_UP:
                 self.better.clear()  # farby už sú, overovanie sa potichu vzdá
             return
         if self.open:
@@ -209,19 +232,24 @@ class DayPrices:
             self.error = self.failed
 
     @staticmethod
-    def load(key, params, kind, days):
-        """Uloží ceny dní a vráti úlohy pre tie, ktoré Kiwi v odpovedi neprezradilo, lebo ich vytlačili lacnejšie."""
+    def load(key, params, kind, days, price=None):
+        """Uloží ceny dní a vráti úlohy pre tie, ktoré Kiwi v odpovedi neprezradilo, lebo ich vytlačili lacnejšie. price je známa cena dňa, druhá kontrola (lower) sa ju snaží podliezť."""
         origins = ",".join(",".join(sorted(places.codes_of(p["kiwi"]))) for p in [params["origin"]] + params.get("nearby", []))
         if len(params.get("nearby", [])) == 0:
             origins = params["origin"]["kiwi"]
         going, first, last, exact = params.get("back"), days[0], days[-1], kind != "quick"
         some = [] if len(days) > (last - first).days else sorted({d.weekday() for d in days})  # medzi dňami sú medzery
+        back = lambda n: (first + timedelta(n)).isoformat()
+        if kind == "lower":
+            when = (going, first.isoformat(), None) if going else (first.isoformat(), back(params["nights"]), back(params["nights_to"]))
+            found = kiwi.fetch_lower(params, origins, *when, price)
+            db.save_day_prices(key, {first.isoformat(): min([price] + [f["price"] for f in found])}, exact=2)
+            return []
         if going and exact:
             flights = kiwi.fetch_kinds(params, origins, going, first.isoformat(), both=False)
         elif going:
             flights = kiwi._patiently(lambda: kiwi.search(params, origins, going, first.isoformat(), last.isoformat(), **({"ret_fly_days": kiwi.fly_days(some)} if some else {})))
         elif exact:
-            back = lambda n: (first + timedelta(n)).isoformat()
             flights = kiwi.fetch_kinds(params, origins, first.isoformat(), back(params["nights"]), back(params["nights_to"]), both=False)
         else:
             flights = kiwi._patiently(lambda: kiwi.quick(dict(params, days=some), origins, first, last, whole=True))

@@ -1,6 +1,7 @@
 /* grafy */
 #view-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .wide, .kpis { grid-column: 1 / -1; }
+#chart-note { white-space: pre-line; }  /* každý dôvod na vlastnom riadku */
 .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .kpi { display: grid; gap: 2px; align-content: start; }
 .kpi > span { color: var(--ink-2); font-size: 14px; }

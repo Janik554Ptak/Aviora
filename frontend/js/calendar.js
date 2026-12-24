@@ -98,7 +98,7 @@ function paintPrices() {
     if (price != null && !day.exact) button.classList.add('rough');
     note.textContent = price != null ? (day.exact ? '' : '~') + moneyShort(price) : day && !button.disabled ? '–' : '';
     note.classList.toggle('long', note.textContent.length > 7);
-    button.title = price != null ? `${day.exact ? '' : t('about') + ' '}${money(price)}` : day ? t('no_flight') : '';
+    button.title = price != null ? `${day.exact ? '' : t('about') + ' '}${withEach(price, form)}` : day ? t('no_flight') : '';
   }
   $('cal-status').textContent = !form.origin || !form.dest ? t('cal_need') : dayPrices.error && !dayPrices.left ? dayPrices.error
     : [backFrom() ? t('cal_back', dayFull(form.from)) : t('cal_what', lower(byDates() && !form.oneway ? t('days', form.nights || STAYS[1]) : tripText(form))), persons(form) > 1 ? t('note_all') : null, dayPrices.left ? t('cal_left', dayPrices.left) : dayPrices.better ? t('cal_better', dayPrices.better) : null].filter(Boolean).join(' ');

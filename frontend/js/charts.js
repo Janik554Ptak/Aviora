@@ -11,6 +11,7 @@ function ticks(min, max, count = 4) {
   for (let v = Math.floor(min / step) * step; ; v += step) { out.push(v); if (v >= max) break; }
   return out;
 }
+const full = euros => withEach(euros, state.data.params);  // do bubliny sa zmestí aj cena na osobu
 const emptyPlot = box => box.replaceChildren(el('p', { class: 'none' }, t('no_prices')));
 
 /* Bublina s údajmi. rows: [hodnota, popis, farba] */
@@ -84,7 +85,7 @@ function drawLine(box, points, series, focus, usual, onPick) {
     const rows = series.flatMap(s => {
       const sky = s.sky.get(p.dep), kiwi = s.kiwi.get(p.dep), many = series.length > 1;
       if (many && sky == null && kiwi == null) return [[t('no_flight'), s.name, s.color]];
-      return [sky != null ? [money(sky), many ? `${s.name}, Skyscanner` : t('l_sky'), s.skyColor] : null, kiwi != null ? [money(kiwi), many ? s.name : t('l_kiwi'), s.color] : null].filter(Boolean);
+      return [sky != null ? [full(sky), many ? `${s.name}, Skyscanner` : t('l_sky'), s.skyColor] : null, kiwi != null ? [full(kiwi), many ? s.name : t('l_kiwi'), s.color] : null].filter(Boolean);
     });
     tip.show(x(at), 0, p.label, rows.length ? rows : [[t('no_flight')]]);
   };
@@ -131,7 +132,7 @@ function drawScatter(box, flights, colorOf, onPick) {
     svg.style.cursor = p ? 'pointer' : '';
     if (!p) return tip.hide();
     mark.setAttribute('cx', p.x); mark.setAttribute('cy', p.y);
-    tip.show(p.x, p.y - 30, isPlaces() ? placeOf(p.f).label : datesText(p.f), [[money(p.f.price), hours(total(p.f)), colorOf(p.f)], ['', p.f.airlines || '']]);
+    tip.show(p.x, p.y - 30, isPlaces() ? placeOf(p.f).label : datesText(p.f), [[full(p.f.price), hours(total(p.f)), colorOf(p.f)], ['', p.f.airlines || '']]);
   };
   svg.addEventListener('pointermove', e => {
     const r = svg.getBoundingClientRect(), far = p => Math.hypot(p.x - (e.clientX - r.left), p.y - (e.clientY - r.top)) - (p.top ? 5 : 0), near = list.reduce((a, b) => far(a) <= far(b) ? a : b);
@@ -155,7 +156,7 @@ function drawGrid(box, flights, days, colorOf, onPick) {
   const lengths = [...new Set(flights.map(stayOf))].sort((a, b) => a - b), prices = flights.map(f => f.price), low = Math.min(...prices), limits = priceLimits(prices), cells = new Map();
   for (const f of flights) { const key = `${stayOf(f)}|${f.dep}`, old = cells.get(key); if (!old || f.price < old.price) cells.set(key, f); }
   const cell = f => {
-    const text = `${datesText(f)}: ${money(f.price)}`;
+    const text = `${datesText(f)}: ${full(f.price)}`;
     return el('button', { type: 'button', class: (f.price <= limits[0] ? 'c1' : f.price <= limits[1] ? 'c2' : 'c3') + (f.price === low ? ' lowest' : ''), title: text, 'aria-label': text, onclick: () => onPick(f) },
       moneyShort(f.price), colorOf ? el('i', { class: 'from', style: `background: var(${colorOf(f)})` }) : null);
   };
@@ -174,7 +175,7 @@ function drawHeat(box, points, series, focus, onPick) {
   const lo = Math.min(...prices), limits = priceLimits(prices), months = new Map();
   for (const p of cells) { const m = p.dep.slice(0, 7); months.has(m) ? months.get(m).push(p) : months.set(m, [p]); }
   const color = v => v <= limits[0] ? 'c1' : v <= limits[1] ? 'c2' : 'c3';  // rovnaké farby ako v kalendári, kde sa vyberá obdobie
-  const text = p => many ? [p.label, ...series.map(s => { const v = priceAt(s, p.dep); return `${s.name}: ${v == null ? t('no_flight') : money(v)}`; })].join('\n') : `${p.label}: ${p.price == null ? t('no_flight') : money(p.price)}`;
+  const text = p => many ? [p.label, ...series.map(s => { const v = priceAt(s, p.dep); return `${s.name}: ${v == null ? t('no_flight') : full(v)}`; })].join('\n') : `${p.label}: ${p.price == null ? t('no_flight') : full(p.price)}`;
   box.replaceChildren(...[...months].map(([m, list]) => el('div', { class: 'heat-month' }, el('h4', {}, `${monthName(m + '-01')} ${m.slice(0, 4)}`),
     el('div', { class: 'heat-days' }, [...Array(7)].map((_, i) => el('i', {}, new Date(2024, 0, i + 1).toLocaleDateString(LOCALE(), { weekday: 'short' }).slice(0, 2))),
       list.map(p => el('button', { type: 'button', disabled: p.price == null, class: p.price == null ? 'empty' : color(p.price) + (p.price === lo ? ' lowest' : ''), title: text(p), 'aria-label': text(p),
@@ -188,6 +189,6 @@ function drawBars(box, rows, series, focus) {
   if (!all.length) return emptyPlot(box);
   const max = Math.max(...all), low = Math.min(...rows.flatMap(r => r.values.filter(([s]) => !dimmed(s, focus)).map(v => v[1])));
   box.replaceChildren(...rows.map(r => el('div', { class: 'hbar' + (series.length > 1 ? ' many' : '') }, el('span', { title: r.label }, r.label), el('div', { class: 'group' }, r.values.map(([s, value]) =>
-    el('div', { class: dimmed(s, focus) ? 'dim' : null, title: series.length > 1 ? `${s.name}: ${money(value)}` : null }, el('i', { style: `width: ${100 * value / max}%; background: var(${s.color})` })))),
+    el('div', { class: dimmed(s, focus) ? 'dim' : null, title: (series.length > 1 ? s.name + ': ' : '') + full(value) }, el('i', { style: `width: ${100 * value / max}%; background: var(${s.color})` })))),
     el('div', { class: 'group' }, r.values.map(([s, value]) => el('b', { class: [value === low ? 'low' : '', dimmed(s, focus) ? 'dim' : ''].join(' ') }, money(value)))))));
 }

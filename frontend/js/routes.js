@@ -14,7 +14,7 @@ function openWatch(params, route) {
   Object.assign(openWatch, { route, search: route ? null : state.id });
   $('watch-name').textContent = `${searchName(params)}, ${searchDates(params)}`;
   $('watch-label').textContent = t('target', currencySign());
-  $('watch-now').textContent = low == null ? '' : t('watch_now', money(low));
+  $('watch-now').textContent = low == null ? '' : t('watch_now', withEach(low, params));
   $('watch-target').value = openWatch.before = route ? Math.round(route.target * rate()) : low == null ? '' : Math.floor(low * rate() * .9);  // návrh: o desatinu menej než teraz
   $('watch-stop').hidden = !route;
   $('watch-bg').hidden = !SETTINGS.desktop || SETTINGS.background === 'on';
@@ -58,7 +58,7 @@ function routeCard(r) {
   return el('article', { class: 'card fav-card' + (r.past ? ' past' : '') },
     el('header', {}, el('span', { class: 'route-icon' }, icon('bell')), el('div', {}, el('h3', {}, searchName(r.params)), el('small', {}, searchDates(r.params))),
       el('button', { type: 'button', class: 'heart', 'aria-label': t('watch_stop'), title: t('watch_stop'), onclick: () => stopWatch(r) }, icon('bin'))),
-    el('div', { class: 'fav-price' }, el('strong', {}, mainPrice(r) ? money(mainPrice(r).value) : '–'), el('div', {}, r.current ? priceSide(r) : null)),
+    el('div', { class: 'fav-price' }, el('strong', {}, mainPrice(r) ? [money(mainPrice(r).value), eachPart(mainPrice(r).value, r.params)] : '–'), el('div', {}, r.current ? priceSide(r) : null)),
     f ? el('p', { class: 'hint' }, [datesOf(f.out_dep, f.in_dep || f.out_dep, r.params.oneway), oneName(f.airlines)].filter(Boolean).join(' · ')) : null,
     skyLine(r),
     r.empty && !r.past ? el('p', { class: 'hint' }, t('none_found')) : null,
@@ -74,7 +74,7 @@ function routeCard(r) {
 function renderRoutes() {
   $('route-section').hidden = !routes.length;
   $('route-list').replaceChildren(...[...routes].sort((a, b) => a.past - b.past).map(routeCard));
-  document.querySelectorAll('#route-list .plot').forEach(box => { if (box.clientWidth) drawTrend(box, routes.find(r => r.id === +box.dataset.route).prices); });
+  document.querySelectorAll('#route-list .plot').forEach(box => { const r = routes.find(x => x.id === +box.dataset.route); if (box.clientWidth) drawTrend(box, r.params, r.prices); });
 }
 
 /* Kontrola prebehla, kým je appka otvorená: cena je pod hranicou a nižšia než naposledy. */

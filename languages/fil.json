@@ -65,7 +65,7 @@
   "cal_need": "Piliin kung saan ka manggagaling at pupunta, at magkakakulay ang mga araw ayon sa presyo.",
   "cal_what": "Tinatayang presyo kung aalis sa araw na iyon, {0}.",
   "cal_left": "Nilo-load ang mga presyo ({0})…",
-  "cal_better": "Sinusuri pa ang mga pinakamurang araw ({0})…",
+  "cal_better": "Sinusuri pa ang presyo ng mga araw ({0})…",
   "g_middle": "katamtaman",
   "about": "mga",
 
@@ -181,6 +181,8 @@
   "progress_rough": "Mabilis na pagsusuri ng lahat ng petsa, natitira {0}. Pagkatapos, eksaktong presyo sa bawat haba ng pananatili, kabuuan {1}.",
   "progress_exact": "Kinukuha ang mga eksaktong presyo, una ang mga pinakamurang petsa. {0} sa {1} tapos, natitira {2}. Maaari mong ihinto anumang oras.",
   "progress": "{0} sa {1} tapos, natitira {2}. Nasa ibaba na ang mga unang presyo.",
+  "progress_lower": "Handa na ang mga presyo, naghahanap pa ng mas mababa: {0} sa {1}, natitira {2}.",
+  "then_lower": "Pagkatapos, maghahanap pa ng mas mababang presyo, kabuuan {0}.",
   "failed_dates": "Hindi na-load ang {0:presyo|presyo}.",
   "try_later": "Subukang tapusin pagkalipas ng ilang minuto.",
   "trying_again": "Sinusubukan ulit…",
@@ -210,6 +212,8 @@
   "kiwi_price": "{0} sa Kiwi",
   "kiwi_less": "Mas mababa sa Kiwi: {0}",
   "total_for": "kabuuan para sa {0}",
+  "each": "{0}/tao",
+  "each_avg": "karaniwang {0}/tao",
 
   "estimated": "tantiya",
   "verified": "beripikado",
@@ -307,6 +311,10 @@
   "g_week_low": "Pinakamababang presyo ayon sa araw ng linggo",
   "focus_hint": "I-click ang lugar ng alis para i-highlight ito sa mga tsart.",
   "focus_off": "I-click ulit para alisin ang highlight.",
+  "why_exact": "Sa eksaktong petsa, iisa lang ang araw ng alis, kaya wala ang mga tsart ayon sa araw.",
+  "why_length": "Lalabas ang mga presyo ayon sa haba ng pananatili kapag may saklaw ng gabi ang paghahanap, halimbawa 5 hanggang 7.",
+  "why_week": "Para maihambing ang mga araw ng linggo, kailangan ng presyo mula sa hindi bababa sa {0} araw ng alis.",
+  "why_same": "Wala ang tsart ayon sa araw ng linggo dahil halos magkapareho ang mga presyo.",
 
   "l_kiwi": "Kiwi, tantiya",
   "l_sky": "Skyscanner, beripikado",

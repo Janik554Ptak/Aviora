@@ -52,6 +52,26 @@ class Kiwi(unittest.TestCase):
                 self.assertEqual((kiwi.search(never, "KSC", "2027-05-01", "2027-05-05"), c.call_count), ([], len(answers)))
         self.assertIsNone(kiwi.to_flight(item)["url"])  # odkaz smie viesť iba na https
 
+    def test_lower_ceiling_reveals_hidden_flights(self):
+        hidden, asked = [flight(633.4, out_dep="2027-05-01T06:00"), flight(610, out_dep="2027-05-01T07:00")], []
+
+        def search(p, origin, dep, ret, ret_to=None, price_to=None):
+            asked.append((ret_to, price_to))
+            return [f for f in hidden if f["price"] <= price_to][:1]
+        ask = lambda p, price: [f["price"] for f in kiwi.fetch_lower(p, "VIE", "2027-05-01", "2027-05-20", "2027-05-22", price)]
+        with mock.patch.object(kiwi, "search", side_effect=search):
+            self.assertEqual(ask(params(), 716.5), [610, 633.4])  # pýta sa, kým pod nájdenou cenou niečo je
+            self.assertEqual(asked, [("2027-05-22", 716), ("2027-05-22", 633), ("2027-05-22", 609)])
+            self.assertEqual((ask(params(kinds="via"), 716), ask(params(), 1)), ([], []))  # priamy let sa pri hľadaní prestupov neráta
+        known = [flight(700, out_dep="2027-05-01T06:00"), flight(650, out_dep="2027-05-01T09:00")]
+        with mock.patch.object(kiwi, "search", side_effect=search):
+            self.assertEqual([f["price"] for f in kiwi.with_lower(params(), "VIE", "2027-05-01", "2027-05-21", known)], [610, 633.4, 650])  # ten istý let je v zozname raz, s nižšou cenou
+        with mock.patch.object(kiwi, "search", side_effect=kiwi.KiwiError("kiwi_silent")), mock.patch.object(kiwi.time, "sleep"):
+            self.assertEqual(kiwi.with_lower(params(), "VIE", "2027-05-01", "2027-05-21", known), known)
+        with mock.patch.object(kiwi, "_call", return_value=[]) as call, mock.patch.object(kiwi.time, "sleep") as sleep:
+            kiwi.search(params(), "VIE", "2027-05-01", "2027-05-21", price_to=100)  # nič lacnejšie nie je, na to netreba čakať
+        self.assertEqual((call.call_count, sleep.call_count, call.call_args.args[0]["price_to"]), (1, 0, 100))
+
     def test_direct_flights_are_asked_only_on_their_days(self):
         via = [flight(50 + i, out_stops=1, out_dep="2027-05-03T%02d:30" % i) for i in range(15)]
         with mock.patch.object(kiwi, "search", side_effect=[via]) as search:

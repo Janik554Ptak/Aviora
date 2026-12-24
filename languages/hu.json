@@ -65,7 +65,7 @@
   "cal_need": "Válaszd ki, honnan hová repülsz, és a napok az ár szerint kapnak színt.",
   "cal_what": "Becsült ár az adott napi indulással, {0}.",
   "cal_left": "Árak betöltése ({0})…",
-  "cal_better": "A legolcsóbb napok ellenőrzése ({0})…",
+  "cal_better": "A napok árainak ellenőrzése ({0})…",
   "g_middle": "közepes",
   "about": "kb.",
 
@@ -181,6 +181,8 @@
   "progress_rough": "Gyors áttekintés minden időpontra, hátravan {0}. Utána minden hosszra pontos ár, összesen {1}.",
   "progress_exact": "Pontos árak lekérése a legolcsóbb időpontoktól, kész {0} / {1}, hátravan {2}. Bármikor leállíthatod.",
   "progress": "Kész {0} / {1}, hátravan {2}. Az első árak már lent láthatók.",
+  "progress_lower": "Az árak megvannak, még alacsonyabbak keresése: {0} / {1}, hátravan {2}.",
+  "then_lower": "Utána még alacsonyabb árak keresése, összesen {0}.",
   "failed_dates": "{0:árat|árat} nem sikerült betölteni.",
   "try_later": "Próbáld befejezni pár perc múlva.",
   "trying_again": "Újrapróbálom…",
@@ -210,6 +212,8 @@
   "kiwi_price": "a Kiwin {0}",
   "kiwi_less": "a Kiwin kevesebb: {0}",
   "total_for": "összesen, {0}",
+  "each": "{0}/fő",
+  "each_avg": "átlagosan {0}/fő",
 
   "estimated": "becsült",
   "verified": "ellenőrzött",
@@ -307,6 +311,10 @@
   "g_week_low": "Legalacsonyabb ár az indulás napja szerint",
   "focus_hint": "Kattints egy indulási helyre, hogy kiemeld a grafikonokon.",
   "focus_off": "Újabb kattintással megszűnik a kiemelés.",
+  "why_exact": "Pontos dátumoknál csak egy indulási nap van, ezért hiányoznak a napok szerinti grafikonok.",
+  "why_length": "A tartózkodás hossza szerinti árak akkor jelennek meg, ha a keresésben az éjszakák száma tartomány, például 5–7.",
+  "why_week": "A hét napjainak összehasonlításához legalább {0} indulási nap ára kell.",
+  "why_same": "A hét napjai szerinti grafikon hiányzik, mert az árak alig térnek el.",
 
   "l_kiwi": "Kiwi, becsült",
   "l_sky": "Skyscanner, ellenőrzött",

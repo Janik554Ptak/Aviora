@@ -1,5 +1,40 @@
 [
   {
+    "version": "2.3.0",
+    "en": {
+      "new": [
+        "When all prices are in, every date is checked once more. Kiwi sometimes hides a cheaper flight, in our trials up to 12 % cheaper on long routes. The results are usable meanwhile.",
+        "The price per person is in brackets next to the total. It follows the price verified on Skyscanner or typed by hand.",
+        "Charts tell why some of them are missing."
+      ],
+      "changed": [
+        "A whole search now takes about two and a half times as long, but the first prices and the exact ones come as fast as before.",
+        "Prices from an earlier search are taken over only for an hour. Older ones are shown at once and then loaded again.",
+        "The calendar now checks every day exactly, not only the 10 cheapest ones.",
+        "A watched route checks its 5 best dates exactly instead of one. Favourite flights also get the second check."
+      ],
+      "fixed": [
+        "Charts drawn on a hidden page could stay empty."
+      ]
+    },
+    "sk": {
+      "new": [
+        "Keď sú všetky ceny načítané, každý termín sa skontroluje ešte raz. Kiwi totiž občas lacnejší let zamlčí, na dlhých trasách bol pri skúškach lacnejší až o 12 %. Výsledky sa zatiaľ dajú používať.",
+        "Vedľa celkovej ceny je v zátvorke cena na osobu. Prepočíta sa aj po overení na Skyscanneri alebo po ručnom zapísaní.",
+        "Pri grafoch je napísané, prečo niektorý chýba."
+      ],
+      "changed": [
+        "Celé hľadanie trvá asi dva a pol krát dlhšie, no prvé aj presné ceny prídu rovnako rýchlo ako doteraz.",
+        "Ceny z predošlého hľadania sa preberajú iba hodinu. Staršie sa ukážu hneď a potom sa načítajú znova.",
+        "Kalendár presne overí každý deň, nielen 10 najlacnejších.",
+        "Strážená trasa overí presne 5 najlepších termínov namiesto jedného. Druhú kontrolu majú aj obľúbené lety."
+      ],
+      "fixed": [
+        "Grafy nakreslené na skrytej stránke mohli ostať prázdne."
+      ]
+    }
+  },
+  {
     "version": "2.2.0",
     "en": {
       "new": [

@@ -65,7 +65,7 @@
   "cal_need": "Pilih tempat berlepas dan destinasi, kemudian hari akan diwarnakan mengikut harga.",
   "cal_what": "Harga anggaran jika berlepas pada hari itu, {0}.",
   "cal_left": "Memuatkan harga ({0})…",
-  "cal_better": "Menyemak semula hari termurah ({0})…",
+  "cal_better": "Menyemak semula harga setiap hari ({0})…",
   "g_middle": "sederhana",
   "about": "kira-kira",
 
@@ -181,6 +181,8 @@
   "progress_rough": "Semakan pantas semua tarikh, baki {0}. Kemudian harga tepat untuk setiap tempoh penginapan, jumlah {1}.",
   "progress_exact": "Mendapatkan harga tepat, tarikh termurah dahulu. {0} daripada {1} siap, baki {2}. Anda boleh berhenti pada bila-bila masa.",
   "progress": "{0} daripada {1} siap, baki {2}. Harga pertama sudah ada di bawah.",
+  "progress_lower": "Harga sudah siap, mencari yang lebih rendah lagi: {0} daripada {1}, baki {2}.",
+  "then_lower": "Kemudian mencari harga yang lebih rendah lagi, jumlah {0}.",
   "failed_dates": "{0:harga} tidak dapat dimuatkan.",
   "try_later": "Cuba selesaikan dalam beberapa minit lagi.",
   "trying_again": "Mencuba lagi…",
@@ -210,6 +212,8 @@
   "kiwi_price": "{0} di Kiwi",
   "kiwi_less": "Lebih murah di Kiwi: {0}",
   "total_for": "jumlah untuk {0}",
+  "each": "{0}/orang",
+  "each_avg": "purata {0}/orang",
 
   "estimated": "anggaran",
   "verified": "disahkan",
@@ -307,6 +311,10 @@
   "g_week_low": "Harga terendah mengikut hari dalam minggu",
   "focus_hint": "Klik tempat berlepas untuk menyerlahkannya dalam carta.",
   "focus_off": "Klik sekali lagi untuk membuang serlahan.",
+  "why_exact": "Dengan tarikh tepat hanya ada satu hari berlepas, jadi carta mengikut hari tiada.",
+  "why_length": "Harga mengikut tempoh penginapan muncul apabila carian mempunyai julat malam, contohnya 5 hingga 7.",
+  "why_week": "Untuk membandingkan hari dalam minggu, harga daripada sekurang-kurangnya {0} hari berlepas diperlukan.",
+  "why_same": "Carta mengikut hari dalam minggu tiada kerana harganya hampir sama.",
 
   "l_kiwi": "Kiwi, anggaran",
   "l_sky": "Skyscanner, disahkan",

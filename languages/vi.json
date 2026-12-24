@@ -65,7 +65,7 @@
   "cal_need": "Chọn nơi đi và nơi đến, các ngày sẽ được tô màu theo giá.",
   "cal_what": "Giá ước tính khi khởi hành ngày đó, {0}.",
   "cal_left": "Đang tải giá ({0})…",
-  "cal_better": "Đang kiểm tra lại những ngày rẻ nhất ({0})…",
+  "cal_better": "Đang kiểm tra lại giá từng ngày ({0})…",
   "g_middle": "trung bình",
   "about": "khoảng",
 
@@ -181,6 +181,8 @@
   "progress_rough": "Lướt nhanh mọi ngày, còn {0}. Sau đó lấy giá chính xác cho từng thời gian lưu trú, tổng cộng {1}.",
   "progress_exact": "Đang lấy giá chính xác, ngày rẻ nhất trước. Xong {0} / {1}, còn {2}. Bạn có thể dừng bất cứ lúc nào.",
   "progress": "Xong {0} / {1}, còn {2}. Những giá đầu tiên đã có bên dưới.",
+  "progress_lower": "Giá đã sẵn sàng, đang tìm giá thấp hơn nữa: {0} / {1}, còn {2}.",
+  "then_lower": "Sau đó tìm giá thấp hơn nữa, tổng cộng {0}.",
   "failed_dates": "Không tải được {0:mức giá}.",
   "try_later": "Hãy thử hoàn tất sau vài phút.",
   "trying_again": "Đang thử lại…",
@@ -210,6 +212,8 @@
   "kiwi_price": "{0} trên Kiwi",
   "kiwi_less": "Rẻ hơn trên Kiwi: {0}",
   "total_for": "tổng cho {0}",
+  "each": "{0}/người",
+  "each_avg": "trung bình {0}/người",
 
   "estimated": "ước tính",
   "verified": "đã xác minh",
@@ -307,6 +311,10 @@
   "g_week_low": "Giá thấp nhất theo thứ trong tuần",
   "focus_hint": "Bấm vào nơi khởi hành để làm nổi bật trong biểu đồ.",
   "focus_off": "Bấm lại để bỏ làm nổi bật.",
+  "why_exact": "Với ngày chính xác chỉ có một ngày khởi hành, nên không có biểu đồ theo ngày.",
+  "why_length": "Giá theo thời gian lưu trú hiện ra khi tìm kiếm có khoảng số đêm, ví dụ 5 đến 7.",
+  "why_week": "Để so sánh các ngày trong tuần cần giá của ít nhất {0} ngày khởi hành.",
+  "why_same": "Không có biểu đồ theo ngày trong tuần vì giá gần như không khác nhau.",
 
   "l_kiwi": "Kiwi, ước tính",
   "l_sky": "Skyscanner, đã xác minh",

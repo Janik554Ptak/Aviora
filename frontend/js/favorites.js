@@ -74,7 +74,7 @@ function priceSide(v) {
   const kiwi = v.current && v.current.source === 'kiwi' ? v.current : null, moved = kiwi ? v.kiwi_change : 0;
   return [el('span', { class: 'from-sky' }, el('span', { class: 'badge ok' }, '✓ Skyscanner'), el('small', {}, ago(v.sky.at))),
     v.sky_previous ? trend(change1(v), 'last') : null,
-    kiwi ? el('span', { class: 'trend' }, `Kiwi ${money(kiwi.value)}`, moved ? el('b', { class: moved < 0 ? 'good' : 'bad', title: t('sky_old') }, ` ${moved < 0 ? '▼' : '▲'} ${money(Math.abs(moved))}`) : null) : null];
+    kiwi ? el('span', { class: 'trend' }, `Kiwi ${withEach(kiwi.value, v.params)}`, moved ? el('b', { class: moved < 0 ? 'good' : 'bad', title: t('sky_old') }, ` ${moved < 0 ? '▼' : '▲'} ${money(Math.abs(moved))}`) : null) : null];
 }
 
 /* ---------- karty ---------- */
@@ -88,7 +88,7 @@ function favoriteCard(v) {
       el('button', { type: 'button', class: 'heart', 'aria-pressed': 'true', 'aria-label': t('fav_remove'), title: t('fav_remove'), onclick: () => removeFavorite(v) }, icon('heart'))),
     el('div', { class: 'fav-legs' }, smallLeg(f, 'out_'), smallLeg(f, 'in_')),
     v.note ? el('p', { class: 'fav-note' }, v.note) : null,
-    el('div', { class: 'fav-price' }, el('strong', {}, mainPrice(v) ? money(mainPrice(v).value) : '–'), el('div', {}, priceSide(v))),
+    el('div', { class: 'fav-price' }, el('strong', {}, mainPrice(v) ? [money(mainPrice(v).value), eachPart(mainPrice(v).value, v.params)] : '–'), el('div', {}, priceSide(v))),
     reached(v) ? el('p', { class: 'badge ok' }, t('target_hit', money(v.target))) : null,
     el('small', { class: v.status === 'error' ? 'bad' : null }, v.past ? t('departed') : v.status === 'error' ? errorText(v.error) : t('last_check', ago(v.checked_at))),
     el('div', { class: 'links' },
@@ -163,14 +163,14 @@ function renderFavorite() {
   $('fav-body').replaceChildren(...[
     el('p', { class: 'hint' }, `${datesOf(v.dep, v.ret, v.params.oneway)}, ${v.params.oneway ? lower(t('trip_oneway')) : t('days', daysBetween(v.dep, v.ret))} · ${peopleText(p)} · ${t(p.cabin)}`),
     busy ? el('div', { class: 'fly busy' }, flyScene(f.out_from, f.out_to || placeCode(p.dest), .5)) : null,
-    el('div', { class: 'fav-now' + (busy ? ' wait' : '') }, el('strong', {}, main ? money(main.value) : '–'), el('div', {}, busy ? el('span', { class: 'trend' }, v.verify && v.verify.state !== 'done' && v.status === 'idle' ? t('v_' + v.verify.message) : t('checking')) : priceSide(v),
+    el('div', { class: 'fav-now' + (busy ? ' wait' : '') }, el('strong', {}, main ? [money(main.value), eachPart(main.value, p)] : '–'), el('div', {}, busy ? el('span', { class: 'trend' }, v.verify && v.verify.state !== 'done' && v.status === 'idle' ? t('v_' + v.verify.message) : t('checking')) : priceSide(v),
       el('small', {}, t('last_check', ago(v.checked_at))))),
     v.status === 'error' ? el('p', { class: 'notice' }, `${errorText(v.error)} ${t('try_later')}`) : null,
     v.verify && v.verify.state === 'failed' ? el('p', { class: 'notice' }, t('v_' + v.verify.message)) : null,
     v.gone && !v.sky ? el('p', { class: 'notice' }, t('fav_gone')) : null,
     v.sky && v.sky.price == null ? el('p', { class: 'hint' }, t('sky_other')) : null,
     v.sky && v.kiwi_change && !v.past && !busy ? el('p', { class: 'hint' }, t('sky_old')) : null,
-    cheaper ? el('p', { class: 'hint' }, t('fav_cheaper', money(cheaper.lowest), oneName((cheaper.lowest_flight || {}).airlines) || '', clock((cheaper.lowest_flight || {}).out_dep))) : null,
+    cheaper ? el('p', { class: 'hint' }, t('fav_cheaper', withEach(cheaper.lowest, p), oneName((cheaper.lowest_flight || {}).airlines) || '', clock((cheaper.lowest_flight || {}).out_dep))) : null,
     el('div', { class: 'fav-flight' }, legRow(Object.assign({}, f, { airlines: oneName(f.airlines), out_airlines: oneName(f.out_airlines) }), 'out_'), legRow(Object.assign({}, f, { airlines: oneName(f.airlines), in_airlines: oneName(f.in_airlines) }), 'in_'),
       el('p', { class: 'hint' }, [oneName(f.airlines), bagText(f)].filter(Boolean).join(' · '))),
     el('div', { class: 'links' },
@@ -180,11 +180,11 @@ function renderFavorite() {
       kiwiUrl ? el('a', { class: 'button', href: kiwiUrl, target: '_blank', rel: 'noopener' }, t('open_kiwi')) : null),
     el('h4', { class: 'chart-title' }, t('past_prices'), drawn && sky.length ? el('span', { class: 'legend' }, el('span', {}, el('i', { class: 'dot sky' }), 'Skyscanner'), kiwi.length ? el('span', {}, el('i', { class: 'line' }), 'Kiwi') : null) : null), drawn ? chart : null, el('div', { class: 'fav-scroll' }, table),
     el('div', { class: 'fav-fields' }, el('div', { class: 'field' }, el('label', { for: 'fav-target' }, t('target', currencySign())), target), el('div', { class: 'field' }, el('label', { for: 'fav-note' }, t('note')), note))].filter(Boolean));
-  if (chart.isConnected) drawTrend(chart, kiwi, sky);
+  if (chart.isConnected) drawTrend(chart, p, kiwi, sky);
 }
 
 /* Vývoj ceny v čase kontrol. Presné čísla sú v tabuľke pod ním. */
-function drawTrend(box, kiwi, sky = []) {
+function drawTrend(box, who, kiwi, sky = []) {
   const W = box.clientWidth, H = box.clientHeight, T = 12, B = 22, all = [...kiwi, ...sky].sort((a, b) => new Date(a.at) - new Date(b.at)), values = all.map(p => p.value), times = all.map(p => +new Date(p.at));
   const end = (sky.length ? sky : kiwi).slice(-1)[0], scale = moneyTicks(values, 2), L = axisWidth(scale), last = moneyShort(end.value), R = 16 + 8 * last.length, lo = scale[0], hi = scale[scale.length - 1];
   const x = v => L + (v - times[0]) / (times[times.length - 1] - times[0] || 1) * (W - L - R), y = v => H - B - (v - lo) / (hi - lo || 1) * (H - T - B);
@@ -193,7 +193,7 @@ function drawTrend(box, kiwi, sky = []) {
   for (const [points, name, color, r] of [[kiwi, 'Kiwi', '--kiwi', 4], [sky, 'Skyscanner', '--sky', 5]]) {
     const group = svgEl('g', { style: `--c: var(${color})` });
     group.append(svgEl('path', { class: 'line', d: points.map((p, i) => `${i ? 'L' : 'M'}${x(+new Date(p.at))},${y(p.value)}`).join('') }));
-    for (const p of points) { const dot = svgEl('circle', { cx: x(+new Date(p.at)), cy: y(p.value), r, class: 'kiwi ring' }); dot.append(svgEl('title', {}, `${name}, ${dayFull(p.at)}: ${money(p.value)}`)); group.append(dot); }
+    for (const p of points) { const dot = svgEl('circle', { cx: x(+new Date(p.at)), cy: y(p.value), r, class: 'kiwi ring' }); dot.append(svgEl('title', {}, `${name}, ${dayFull(p.at)}: ${withEach(p.value, who)}`)); group.append(dot); }
     svg.append(group);
   }
   svg.append(svgEl('text', { x: L, y: H - 5 }, dayShort(all[0].at)), svgEl('text', { x: W - R, y: H - 5, 'text-anchor': 'end' }, dayShort(all[all.length - 1].at)));

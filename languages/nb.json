@@ -65,7 +65,7 @@
   "cal_need": "Velg hvor du flyr fra og til, så farges dagene etter pris.",
   "cal_what": "Omtrentlig pris ved avreise den dagen, {0}.",
   "cal_left": "Henter priser ({0})…",
-  "cal_better": "Dobbeltsjekker de billigste dagene ({0})…",
+  "cal_better": "Dobbeltsjekker prisene per dag ({0})…",
   "g_middle": "middels",
   "about": "ca.",
 
@@ -181,6 +181,8 @@
   "progress_rough": "Rask gjennomgang av alle datoer, gjenstår {0}. Deretter en nøyaktig pris for hver lengde, totalt {1}.",
   "progress_exact": "Henter nøyaktige priser, billigste datoer først. {0} av {1} ferdig, gjenstår {2}. Du kan stoppe når som helst.",
   "progress": "{0} av {1} ferdig, gjenstår {2}. De første prisene er allerede nedenfor.",
+  "progress_lower": "Prisene er klare, leter etter enda lavere: {0} av {1}, gjenstår {2}.",
+  "then_lower": "Deretter letes det etter enda lavere priser, totalt {0}.",
   "failed_dates": "{0:pris|priser} kunne ikke hentes.",
   "try_later": "Prøv å fullføre om noen minutter.",
   "trying_again": "Prøver igjen…",
@@ -210,6 +212,8 @@
   "kiwi_price": "{0} på Kiwi",
   "kiwi_less": "Mindre på Kiwi: {0}",
   "total_for": "totalt for {0}",
+  "each": "{0}/pers.",
+  "each_avg": "i snitt {0}/pers.",
 
   "estimated": "omtrentlig",
   "verified": "sjekket",
@@ -307,6 +311,10 @@
   "g_week_low": "Laveste pris etter ukedag",
   "focus_hint": "Klikk på et avreisested for å fremheve det i diagrammene.",
   "focus_off": "Klikk igjen for å fjerne fremhevingen.",
+  "why_exact": "Med nøyaktige datoer er det bare én avreisedag, derfor mangler diagrammene per dag.",
+  "why_length": "Priser etter oppholdets lengde vises når søket har et intervall av netter, for eksempel 5 til 7.",
+  "why_week": "For å sammenligne ukedager trengs priser fra minst {0} avreisedager.",
+  "why_same": "Diagrammet per ukedag mangler fordi prisene er nesten like.",
 
   "l_kiwi": "Kiwi, omtrentlig",
   "l_sky": "Skyscanner, sjekket",

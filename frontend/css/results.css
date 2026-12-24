@@ -61,6 +61,7 @@
 .track i { width: 9px; height: 9px; border-radius: 50%; background: var(--surface); border: 2px solid var(--accent); }
 .card-price { border-left: 1px solid var(--line); padding: 16px 18px; display: grid; gap: 4px; align-content: center; justify-items: stretch; }
 .card-price > strong { font-size: 27px; font-weight: 600; line-height: 1.2; }
+.card-price .each { font-size: 14px; font-weight: 400; display: inline-block; margin-left: 6px; }
 .card-price .button, .card-price .primary { margin-top: 6px; }
 .buy { display: flex; gap: 6px; }
 .buy:empty { display: none; }

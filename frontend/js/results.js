@@ -93,6 +93,18 @@ async function refresh() {
 }
 
 const isBusy = d => d.status === 'running' || d.status === 'queued';
+/* Prvé kolo zistí cenu každého dňa. V druhom sa pri každom dni ešte skúsi, či Kiwi nezamlčalo niečo lacnejšie, výsledky sa však už dajú používať. */
+const firstLeft = d => d.total - d.done - d.check_left, settled = d => !isBusy(d) || d.status === 'running' && d.check_total > 0 && firstLeft(d) <= 0;
+function progressText(d) {
+  const p = d.params, total = d.total - d.check_total, good = total - firstLeft(d) - d.failed;
+  if (d.status === 'queued') return t('waiting_other');
+  if (d.trouble) return `${errorText(d.trouble)} ${t('trying_again')}`;
+  if (!d.flights.length) return t('none_yet');
+  if (isPlaces()) return t('progress_places', good, total, duration(d.left));
+  if (settled(d)) return t('progress_lower', d.check_total - d.check_left, d.check_total, duration(d.check_left_s));
+  const now = d.rough_left ? t('progress_rough', duration(d.rough_left_s), duration(d.left)) : t(p.jobs > d.days.length && !p.exact ? 'progress_exact' : 'progress', good, total, duration(d.left));
+  return now + (d.check_left ? ' ' + t('then_lower', duration(d.left + d.check_left_s)) : '');
+}
 const peopleText = p => [t('n_adults', p.adults), p.children ? t('n_children', p.children) : null, p.infants ? t('n_infants', p.infants) : null].filter(Boolean).join(', ');
 
 function render() {
@@ -111,14 +123,13 @@ function render() {
 
   $('r-progress').hidden = !busy;
   if (busy) {
-    const share = doneShare(d), good = d.done - d.failed;
+    const share = doneShare(d);
     if (!$('r-fly').children.length) $('r-fly').replaceChildren(...flyScene(placeCode(p.origin), placeCode(p.dest), share));
     $('r-fly').querySelector('i').style.width = $('r-fly').querySelector('.plane').style.left = 100 * share + '%';
     const other = d.status === 'queued' && runningNow();
     $('go-first').hidden = d.status !== 'queued';
     if (other) $('r-progress').querySelector('p').replaceChildren(t('s_queued') + ' · ', el('button', { type: 'button', class: 'link', onclick: () => { location.hash = other.id; } }, t('q_now', `${searchName(other.params)} (${searchDates(other.params)})`)));
-    else $('r-progress').querySelector('p').textContent = d.status === 'queued' ? t('waiting_other') : d.trouble ? `${errorText(d.trouble)} ${t('trying_again')}` : !d.flights.length ? t('none_yet') : isPlaces() ? t('progress_places', good, d.total, duration(d.left)) : d.rough_left ? t('progress_rough', duration(d.rough_left_s), duration(d.left))
-      : p.jobs > d.days.length && !p.exact ? t('progress_exact', good, d.total, duration(d.left)) : t('progress', good, d.total, duration(d.left));
+    else $('r-progress').querySelector('p').textContent = progressText(d);
   } else $('r-fly').replaceChildren();
   const notice = d.past ? t('past_trip') : d.status === 'error' ? `${errorText(d.error)} ${t('try_later')}` : !busy && d.failed ? t('failed_dates', d.failed) : '';
   $('r-notice').hidden = !notice;

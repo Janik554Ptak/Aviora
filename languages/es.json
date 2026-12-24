@@ -65,7 +65,7 @@
   "cal_need": "Elige desde dónde y adónde vuelas y los días se colorearán según el precio.",
   "cal_what": "Precio aproximado saliendo ese día, {0}.",
   "cal_left": "Cargando precios ({0})…",
-  "cal_better": "Comprobando los días más baratos ({0})…",
+  "cal_better": "Comprobando los precios de los días ({0})…",
   "g_middle": "medio",
   "about": "aprox.",
 
@@ -181,6 +181,8 @@
   "progress_rough": "Repaso rápido de todas las fechas, faltan {0}. Después, un precio exacto para cada duración, en total {1}.",
   "progress_exact": "Obteniendo precios exactos, primero las fechas más baratas. {0} de {1}, faltan {2}. Puedes detenerlo cuando quieras.",
   "progress": "{0} de {1}, faltan {2}. Los primeros precios ya están abajo.",
+  "progress_lower": "Los precios ya están, se buscan otros aún más bajos: {0} de {1}, faltan {2}.",
+  "then_lower": "Después se buscan precios aún más bajos, en total {0}.",
   "failed_dates": "{0:precio no se pudo cargar|precios no se pudieron cargar}.",
   "try_later": "Prueba a terminarlo en unos minutos.",
   "trying_again": "Intentándolo de nuevo…",
@@ -210,6 +212,8 @@
   "kiwi_price": "{0} en Kiwi",
   "kiwi_less": "Menos en Kiwi: {0}",
   "total_for": "total para {0}",
+  "each": "{0}/pers.",
+  "each_avg": "de media {0}/pers.",
 
   "estimated": "aproximado",
   "verified": "comprobado",
@@ -307,6 +311,10 @@
   "g_week_low": "Precio más bajo por día de la semana",
   "focus_hint": "Haz clic en un lugar de salida para resaltarlo en los gráficos.",
   "focus_off": "Haz clic otra vez para quitar el resaltado.",
+  "why_exact": "Con fechas exactas solo hay un día de salida, por eso faltan los gráficos por días.",
+  "why_length": "Los precios por duración aparecen cuando la búsqueda tiene un intervalo de noches, por ejemplo de 5 a 7.",
+  "why_week": "Para comparar los días de la semana hacen falta precios de al menos {0} días de salida.",
+  "why_same": "Falta el gráfico por días de la semana porque los precios casi no cambian.",
 
   "l_kiwi": "Kiwi, aproximado",
   "l_sky": "Skyscanner, comprobado",

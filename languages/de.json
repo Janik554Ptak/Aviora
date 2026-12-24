@@ -65,7 +65,7 @@
   "cal_need": "Wähle Start und Ziel, dann werden die Tage nach Preis eingefärbt.",
   "cal_what": "Ungefährer Preis bei Abflug an diesem Tag, {0}.",
   "cal_left": "Preise werden geladen ({0})…",
-  "cal_better": "Die günstigsten Tage werden noch geprüft ({0})…",
+  "cal_better": "Die Preise der Tage werden noch geprüft ({0})…",
   "g_middle": "mittel",
   "about": "etwa",
 
@@ -181,6 +181,8 @@
   "progress_rough": "Schneller Durchgang aller Termine, noch {0}. Danach kommt der genaue Preis für jede Aufenthaltsdauer, insgesamt {1}.",
   "progress_exact": "Genaue Preise werden geholt, günstigste Termine zuerst. {0} von {1} fertig, noch {2}. Du kannst jederzeit anhalten.",
   "progress": "{0} von {1} fertig, noch {2}. Die ersten Preise siehst du schon unten.",
+  "progress_lower": "Die Preise sind da, es wird nach noch niedrigeren gesucht: {0} von {1}, noch {2}.",
+  "then_lower": "Danach wird nach noch niedrigeren Preisen gesucht, insgesamt {0}.",
   "failed_dates": "{0:Preis konnte|Preise konnten} nicht geladen werden.",
   "try_later": "Versuche es in ein paar Minuten noch einmal.",
   "trying_again": "Neuer Versuch…",
@@ -210,6 +212,8 @@
   "kiwi_price": "bei Kiwi {0}",
   "kiwi_less": "bei Kiwi weniger: {0}",
   "total_for": "gesamt für {0}",
+  "each": "{0}/Pers.",
+  "each_avg": "im Schnitt {0}/Pers.",
 
   "estimated": "ungefähr",
   "verified": "geprüft",
@@ -307,6 +311,10 @@
   "g_week_low": "Niedrigster Preis nach Wochentag des Abflugs",
   "focus_hint": "Klicke auf einen Abflugort, um ihn in den Diagrammen hervorzuheben.",
   "focus_off": "Ein weiterer Klick hebt die Hervorhebung auf.",
+  "why_exact": "Bei genauen Daten gibt es nur einen Abflugtag, deshalb fehlen die Diagramme nach Tagen.",
+  "why_length": "Preise nach Aufenthaltsdauer erscheinen, wenn die Suche eine Spanne von Nächten hat, zum Beispiel 5 bis 7.",
+  "why_week": "Für den Vergleich der Wochentage braucht es Preise von mindestens {0} Abflugtagen.",
+  "why_same": "Das Diagramm nach Wochentagen fehlt, weil sich die Preise kaum unterscheiden.",
 
   "l_kiwi": "Kiwi, ungefähr",
   "l_sky": "Skyscanner, geprüft",

@@ -39,7 +39,7 @@ function flightRow(f, scale) {
   const more = Math.round(f.price) - Math.round(scale.low), level = f.price <= scale.limits[0] ? 'c1' : f.price <= scale.limits[1] ? 'c2' : 'c3';
   return el('tr', { class: 'flight' + (state.open === f.id ? ' open' : ''), 'data-dep': f.dep, tabindex: 0, 'aria-expanded': String(state.open === f.id), onclick: toggle,
     onkeydown: e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(); } } },
-    ...[el('td', { class: 'price' }, el('span', { class: level }, money(f.price)), el('small', {}, more > 0 ? `+${money(more)}` : t('cheapest')), rideText(f)),
+    ...[el('td', { class: 'price' }, el('span', { class: level }, money(f.price)), eachPart(f.price, state.data.params), el('small', {}, more > 0 ? `+${money(more)}` : t('cheapest')), rideText(f)),
     isPlaces() ? el('td', { class: 'wrap' }, placeOf(f).label, el('small', {}, country(placeOf(f)))) : null,
     el('td', { class: 'go' }, el('div', {}, badge(f)), el('div', {}, isPlaces() ? thereButton(f) : el('button', { type: 'button', disabled: working(f), title: t('verify_tip'), onclick: e => { e.stopPropagation(); verify(f); } }, t(f.source === 'skyscanner' ? 'again' : 'verify_short')), heart(f), compareButton(f, true))),
     flight('out_', f.dep), isOneway() ? null : flight('in_', f.ret, isRange() ? t('days', stayOf(f)) : ''), el('td', {}, hours(total(f))),

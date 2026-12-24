@@ -65,7 +65,7 @@
   "cal_need": "Vyber odkud a kam letíš, dny pak dostanou barvu podle ceny.",
   "cal_what": "Orientační cena při odletu v daný den, {0}.",
   "cal_left": "Načítám ceny ({0})…",
-  "cal_better": "Ještě ověřuji nejlevnější dny ({0})…",
+  "cal_better": "Ještě ověřuji ceny dnů ({0})…",
   "g_middle": "střední",
   "about": "asi",
 
@@ -181,6 +181,8 @@
   "progress_rough": "Rychlý průchod všech termínů, zbývá {0}. Potom zpřesním každou délku pobytu, celkem {1}.",
   "progress_exact": "Zpřesňuji ceny od nejlevnějších termínů, hotovo {0} z {1}, zbývá {2}. Můžeš to kdykoliv zastavit.",
   "progress": "Hotovo {0} z {1}, zbývá {2}. První ceny už vidíš níže.",
+  "progress_lower": "Ceny jsou hotové, hledám ještě nižší: {0} z {1}, zbývá {2}.",
+  "then_lower": "Nakonec zkusím najít ještě nižší ceny, celkem {0}.",
   "failed_dates": "{0:cenu|ceny|cen} se nepodařilo načíst.",
   "try_later": "Zkus to dokončit za pár minut.",
   "trying_again": "Zkouším to znovu…",
@@ -210,6 +212,8 @@
   "kiwi_price": "na Kiwi {0}",
   "kiwi_less": "na Kiwi méně: {0}",
   "total_for": "celkem za {0}",
+  "each": "{0}/os.",
+  "each_avg": "průměrně {0}/os.",
 
   "estimated": "orientační",
   "verified": "ověřená",
@@ -307,6 +311,10 @@
   "g_week_low": "Nejnižší cena podle dne odletu v týdnu",
   "focus_hint": "Klikni na místo odletu a v grafech se zvýrazní.",
   "focus_off": "Dalším kliknutím se zvýraznění zruší.",
+  "why_exact": "U přesných dat je jen jeden den odletu, proto tu chybí grafy podle dnů.",
+  "why_length": "Ceny podle délky pobytu se ukážou, když má hledání rozpětí nocí, například 5 až 7.",
+  "why_week": "Na porovnání dnů v týdnu jsou potřeba ceny alespoň z {0} dnů odletu.",
+  "why_same": "Graf podle dnů v týdnu chybí, protože se ceny téměř neliší.",
 
   "l_kiwi": "Kiwi, orientační",
   "l_sky": "Skyscanner, ověřená",

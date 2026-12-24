@@ -65,7 +65,7 @@
   "cal_need": "Choisissez le départ et l’arrivée, les jours seront colorés selon le prix.",
   "cal_what": "Prix estimé pour un départ ce jour-là, {0}.",
   "cal_left": "Chargement des prix ({0})…",
-  "cal_better": "Vérification des jours les moins chers ({0})…",
+  "cal_better": "Vérification des prix des jours ({0})…",
   "g_middle": "moyen",
   "about": "environ",
 
@@ -181,6 +181,8 @@
   "progress_rough": "Passage rapide sur toutes les dates, encore {0}. Ensuite, un prix exact pour chaque durée de séjour, au total {1}.",
   "progress_exact": "Prix exacts en cours, les dates les moins chères d’abord. {0} sur {1}, encore {2}. Vous pouvez arrêter à tout moment.",
   "progress": "{0} sur {1}, encore {2}. Les premiers prix sont déjà ci-dessous.",
+  "progress_lower": "Les prix sont là, recherche de prix encore plus bas : {0} sur {1}, encore {2}.",
+  "then_lower": "Ensuite, recherche de prix encore plus bas, au total {0}.",
   "failed_dates": "{0:prix n’a pas pu être chargé|prix n’ont pas pu être chargés}.",
   "try_later": "Réessayez dans quelques minutes.",
   "trying_again": "Nouvel essai…",
@@ -210,6 +212,8 @@
   "kiwi_price": "{0} sur Kiwi",
   "kiwi_less": "Moins cher sur Kiwi : {0}",
   "total_for": "total pour {0}",
+  "each": "{0}/pers.",
+  "each_avg": "en moyenne {0}/pers.",
 
   "estimated": "estimé",
   "verified": "vérifié",
@@ -307,6 +311,10 @@
   "g_week_low": "Prix le plus bas par jour de la semaine",
   "focus_hint": "Cliquez sur un lieu de départ pour le mettre en évidence.",
   "focus_off": "Cliquez à nouveau pour annuler.",
+  "why_exact": "Avec des dates exactes, il n’y a qu’un jour de départ, les graphiques par jour sont donc absents.",
+  "why_length": "Les prix selon la durée apparaissent quand la recherche a une fourchette de nuits, par exemple 5 à 7.",
+  "why_week": "Pour comparer les jours de la semaine, il faut les prix d’au moins {0} jours de départ.",
+  "why_same": "Le graphique par jour de la semaine est absent, car les prix sont presque identiques.",
 
   "l_kiwi": "Kiwi, estimé",
   "l_sky": "Skyscanner, vérifié",

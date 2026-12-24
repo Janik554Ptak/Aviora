@@ -65,7 +65,7 @@
   "cal_need": "Kies vanwaar en waarheen je vliegt, dan krijgen de dagen een kleur op prijs.",
   "cal_what": "Geschatte prijs bij vertrek op die dag, {0}.",
   "cal_left": "Prijzen laden ({0})…",
-  "cal_better": "Goedkoopste dagen worden nog gecontroleerd ({0})…",
+  "cal_better": "De prijzen per dag worden nog gecontroleerd ({0})…",
   "g_middle": "gemiddeld",
   "about": "ongeveer",
 
@@ -181,6 +181,8 @@
   "progress_rough": "Snelle ronde langs alle data, nog {0}. Daarna een exacte prijs voor elke verblijfsduur, in totaal {1}.",
   "progress_exact": "Exacte prijzen ophalen, goedkoopste data eerst. {0} van {1} klaar, nog {2}. Je kunt altijd stoppen.",
   "progress": "{0} van {1} klaar, nog {2}. De eerste prijzen staan hieronder al.",
+  "progress_lower": "De prijzen zijn er, er wordt naar nog lagere gezocht: {0} van {1}, nog {2}.",
+  "then_lower": "Daarna wordt naar nog lagere prijzen gezocht, in totaal {0}.",
   "failed_dates": "{0:prijs kon|prijzen konden} niet worden geladen.",
   "try_later": "Probeer het over een paar minuten af te maken.",
   "trying_again": "Opnieuw proberen…",
@@ -210,6 +212,8 @@
   "kiwi_price": "{0} op Kiwi",
   "kiwi_less": "Minder op Kiwi: {0}",
   "total_for": "totaal voor {0}",
+  "each": "{0} p.p.",
+  "each_avg": "gemiddeld {0} p.p.",
 
   "estimated": "geschat",
   "verified": "gecontroleerd",
@@ -307,6 +311,10 @@
   "g_week_low": "Laagste prijs per weekdag",
   "focus_hint": "Klik op een vertrekplaats om die in de grafieken te markeren.",
   "focus_off": "Klik nog een keer om de markering te verwijderen.",
+  "why_exact": "Bij exacte datums is er maar één vertrekdag, daarom ontbreken de grafieken per dag.",
+  "why_length": "Prijzen per verblijfsduur verschijnen als de zoekopdracht een bereik van nachten heeft, bijvoorbeeld 5 tot 7.",
+  "why_week": "Om weekdagen te vergelijken zijn prijzen van minstens {0} vertrekdagen nodig.",
+  "why_same": "De grafiek per weekdag ontbreekt omdat de prijzen bijna gelijk zijn.",
 
   "l_kiwi": "Kiwi, geschat",
   "l_sky": "Skyscanner, gecontroleerd",

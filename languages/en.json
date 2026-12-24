@@ -68,7 +68,7 @@
   "cal_need": "Choose where you fly from and to, and the days will be coloured by price.",
   "cal_what": "Estimated price when departing that day, {0}.",
   "cal_left": "Loading prices ({0})…",
-  "cal_better": "Double-checking the cheapest days ({0})…",
+  "cal_better": "Double-checking the prices of the days ({0})…",
   "g_middle": "medium",
   "about": "about",
 
@@ -184,6 +184,8 @@
   "progress_rough": "Quick pass over all dates, ready {0}. Then every length of stay gets an exact price, finished {1}.",
   "progress_exact": "Getting exact prices, cheapest dates first. {0} of {1} done, finished {2}. You can stop at any time.",
   "progress": "{0} of {1} done, finished {2}. The first prices are already below.",
+  "progress_lower": "Prices are ready, looking for even lower ones. {0} of {1} done, finished {2}.",
+  "then_lower": "Finally it looks for even lower prices, all finished {0}.",
   "failed_dates": "{0:price|prices} could not be loaded.",
   "try_later": "Try finishing it in a few minutes.",
   "trying_again": "Trying again…",
@@ -213,6 +215,8 @@
   "kiwi_price": "{0} on Kiwi",
   "kiwi_less": "Less on Kiwi: {0}",
   "total_for": "total for {0}",
+  "each": "{0}/person",
+  "each_avg": "{0}/person on average",
 
   "estimated": "estimated",
   "verified": "verified",
@@ -310,6 +314,10 @@
   "g_week_low": "Lowest price by departure weekday",
   "focus_hint": "Click a departure place to highlight it in the charts.",
   "focus_off": "Click it again to remove the highlight.",
+  "why_exact": "With exact dates there is only one departure day, so the charts by day are missing.",
+  "why_length": "Prices by length of stay appear when the search has a range of nights, for example 5 to 7.",
+  "why_week": "Comparing weekdays needs prices from at least {0} departure days.",
+  "why_same": "The weekday chart is missing because the prices are almost the same.",
 
   "l_kiwi": "Kiwi, estimated",
   "l_sky": "Skyscanner, verified",

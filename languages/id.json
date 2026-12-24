@@ -65,7 +65,7 @@
   "cal_need": "Pilih asal dan tujuan, lalu hari akan diwarnai menurut harga.",
   "cal_what": "Perkiraan harga jika berangkat hari itu, {0}.",
   "cal_left": "Memuat harga ({0})…",
-  "cal_better": "Memeriksa ulang hari termurah ({0})…",
+  "cal_better": "Memeriksa ulang harga per hari ({0})…",
   "g_middle": "sedang",
   "about": "sekitar",
 
@@ -181,6 +181,8 @@
   "progress_rough": "Pemeriksaan cepat semua tanggal, sisa {0}. Lalu harga pasti untuk setiap lama menginap, total {1}.",
   "progress_exact": "Mengambil harga pasti, tanggal termurah lebih dulu. {0} dari {1} selesai, sisa {2}. Anda dapat menghentikannya kapan saja.",
   "progress": "{0} dari {1} selesai, sisa {2}. Harga pertama sudah ada di bawah.",
+  "progress_lower": "Harga sudah siap, mencari yang lebih murah lagi: {0} dari {1}, sisa {2}.",
+  "then_lower": "Setelah itu mencari harga yang lebih murah lagi, total {0}.",
   "failed_dates": "{0:harga} tidak dapat dimuat.",
   "try_later": "Coba selesaikan beberapa menit lagi.",
   "trying_again": "Mencoba lagi…",
@@ -210,6 +212,8 @@
   "kiwi_price": "{0} di Kiwi",
   "kiwi_less": "Lebih murah di Kiwi: {0}",
   "total_for": "total untuk {0}",
+  "each": "{0}/orang",
+  "each_avg": "rata-rata {0}/orang",
 
   "estimated": "perkiraan",
   "verified": "terverifikasi",
@@ -307,6 +311,10 @@
   "g_week_low": "Harga terendah per hari dalam seminggu",
   "focus_hint": "Klik tempat berangkat untuk menyorotnya di grafik.",
   "focus_off": "Klik lagi untuk menghapus sorotan.",
+  "why_exact": "Dengan tanggal pasti hanya ada satu hari keberangkatan, jadi grafik per hari tidak ada.",
+  "why_length": "Harga menurut lama menginap muncul bila pencarian memakai rentang malam, misalnya 5 sampai 7.",
+  "why_week": "Untuk membandingkan hari dalam seminggu diperlukan harga dari setidaknya {0} hari keberangkatan.",
+  "why_same": "Grafik per hari dalam seminggu tidak ada karena harganya hampir sama.",
 
   "l_kiwi": "Kiwi, perkiraan",
   "l_sky": "Skyscanner, terverifikasi",

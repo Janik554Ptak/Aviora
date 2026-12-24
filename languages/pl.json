@@ -65,7 +65,7 @@
   "cal_need": "Wybierz, skąd i dokąd lecisz, a dni dostaną kolor według ceny.",
   "cal_what": "Orientacyjna cena przy wylocie w danym dniu, {0}.",
   "cal_left": "Wczytuję ceny ({0})…",
-  "cal_better": "Sprawdzam jeszcze najtańsze dni ({0})…",
+  "cal_better": "Sprawdzam jeszcze ceny dni ({0})…",
   "g_middle": "średnio",
   "about": "około",
 
@@ -181,6 +181,8 @@
   "progress_rough": "Szybkie sprawdzenie wszystkich terminów, pozostało {0}. Potem dokładna cena każdej długości pobytu, łącznie {1}.",
   "progress_exact": "Ustalam dokładne ceny od najtańszych terminów, gotowe {0} z {1}, pozostało {2}. Możesz zatrzymać to w każdej chwili.",
   "progress": "Gotowe {0} z {1}, pozostało {2}. Pierwsze ceny widać już poniżej.",
+  "progress_lower": "Ceny są gotowe, szukam jeszcze niższych: {0} z {1}, pozostało {2}.",
+  "then_lower": "Na koniec szukam jeszcze niższych cen, łącznie {0}.",
   "failed_dates": "Nie udało się wczytać: {0:cena|ceny|cen}.",
   "try_later": "Spróbuj dokończyć za kilka minut.",
   "trying_again": "Próbuję ponownie…",
@@ -210,6 +212,8 @@
   "kiwi_price": "na Kiwi {0}",
   "kiwi_less": "na Kiwi mniej: {0}",
   "total_for": "łącznie za {0}",
+  "each": "{0}/os.",
+  "each_avg": "średnio {0}/os.",
 
   "estimated": "orientacyjna",
   "verified": "sprawdzona",
@@ -307,6 +311,10 @@
   "g_week_low": "Najniższa cena według dnia tygodnia wylotu",
   "focus_hint": "Kliknij miejsce wylotu, aby wyróżnić je na wykresach.",
   "focus_off": "Kliknij ponownie, aby usunąć wyróżnienie.",
+  "why_exact": "Przy dokładnych datach jest tylko jeden dzień wylotu, dlatego nie ma wykresów według dni.",
+  "why_length": "Ceny według długości pobytu pojawiają się, gdy wyszukiwanie ma zakres nocy, na przykład od 5 do 7.",
+  "why_week": "Do porównania dni tygodnia potrzebne są ceny z co najmniej {0} dni wylotu.",
+  "why_same": "Nie ma wykresu według dni tygodnia, bo ceny prawie się nie różnią.",
 
   "l_kiwi": "Kiwi, orientacyjna",
   "l_sky": "Skyscanner, sprawdzona",

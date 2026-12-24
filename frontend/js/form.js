@@ -72,7 +72,7 @@ function ageSelects() {
     el('select', { onchange: e => { form.child_ages[i] = +e.target.value; } }, [...Array(10)].map((_, n) => el('option', { value: n + 2, selected: n + 2 === age }, t('years', n + 2)))))));
 }
 
-/* Rovnaký výpočet ako plan_jobs na serveri: koľko požiadaviek hľadanie potrebuje. */
+/* Rovnaký výpočet ako plan_jobs na serveri: koľko požiadaviek hľadanie potrebuje. quick: prvé ceny, all: presné ceny, lower: druhá kontrola. */
 function plannedJobs() {
   if (byDates()) return form.from && form.to && anywhere(form.dest) ? { departures: 1, places: true, all: SETTINGS.countries[form.dest.kiwi] } : null;  // pár sekúnd
   const low = form.oneway ? 0 : form.flex ? Math.max(1, form.nights - form.flex) : form.nights, top = form.oneway ? 0 : form.flex ? form.nights + form.flex : Math.max(low, form.nights_to ?? low);
@@ -82,7 +82,7 @@ function plannedJobs() {
   for (let i = 0; i + low <= last; i++) if (flyDay(addDays(form.from, i))) { departures++; exact += Math.min(top, last - i) - low + 1; }
   if (anywhere(form.dest)) return { departures, places: true, all: SETTINGS.countries[form.dest.kiwi] };
   const several = !form.flex && (top > low || airports > 1);
-  return { departures, several, all: exact * airports + (several ? departures : 0) };
+  return { departures, quick: several ? departures : Math.ceil(departures / 7), all: exact * airports + (several ? departures : 0), lower: Math.ceil(departures * airports * SETTINGS.speed.check) };
 }
 
 function renderForm() {
@@ -130,11 +130,11 @@ function renderForm() {
 }
 function renderEstimate() {
   const n = plannedJobs(), box = $('estimate'), { burst, fast } = SETTINGS.speed;
-  const time = jobs => duration(Math.min(jobs, burst) * fast + Math.max(0, jobs - burst) * SETTINGS.speed[form.cabin]);
+  const seconds = jobs => Math.min(jobs, burst) * fast + Math.max(0, jobs - burst) * SETTINGS.speed[form.cabin], time = jobs => duration(seconds(jobs));
   const tooMany = n && n.all > SETTINGS.max_jobs;
   box.classList.toggle('warn', !!tooMany);
   box.textContent = !n ? '' : n.departures < 1 ? t('no_fit') : n.places ? t('estimate_places', n.all, time(n.all)) : tooMany ? errorText('too_long', [n.all, SETTINGS.max_jobs])
-    : n.several ? t('estimate_two', n.departures, time(n.departures), time(n.all)) : t('estimate', n.departures, time(n.all));
+    : seconds(n.all + n.lower) < 60 ? t('estimate', n.departures, time(n.all + n.lower)) : t('estimate_two', n.departures, time(n.quick), time(n.all + n.lower));
 }
 
 /* Presné dátumy alebo obdobie. Každý spôsob si pamätá svoje dni. */

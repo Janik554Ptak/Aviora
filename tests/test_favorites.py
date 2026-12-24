@@ -58,6 +58,16 @@ class Favorites(AppTest):
         self.http.delete("/api/favorites/%d" % fid, headers=self.head)
         self.assertEqual(self.http.get("/api/favorites").get_json(), [])
 
+    def test_hidden_cheaper_price_is_found(self):
+        sid = self.create().get_json()["id"]
+        k = self.run_worker(sid, lambda p, o, dep, ret, ret_to=None: [flight(500, dep, ret)])["flights"][0]
+        fid = self.post("", flight=k["id"]).get_json()["id"]
+        self.post("/%d/check" % fid)
+        self.check_favorites([[flight(500, k["dep"], k["ret"])]], lower=lambda *_, price_to: [flight(430, k["dep"], k["ret"])] if price_to >= 430 else [])
+        f = self.one(fid)
+        self.assertEqual((f["current"]["price"], f["current"]["lowest"], f["gone"]), (430, 430, False))
+        self.http.delete("/api/favorites/%d" % fid, headers=self.head)
+
     def test_verified_price_is_the_main_one(self):
         sid = self.create().get_json()["id"]
         data = self.run_worker(sid, lambda p, o, dep, ret, ret_to=None: [flight(500, dep, ret)])

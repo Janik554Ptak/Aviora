@@ -65,7 +65,7 @@
   "cal_need": "Izvēlies, no kurienes un kurp lido, un dienas iekrāsosies pēc cenas.",
   "cal_what": "Aptuvenā cena, izlidojot šajā dienā, {0}.",
   "cal_left": "Ielādē cenas ({0})…",
-  "cal_better": "Vēl pārbaudu lētākās dienas ({0})…",
+  "cal_better": "Vēl pārbaudu dienu cenas ({0})…",
   "g_middle": "vidēji",
   "about": "apmēram",
 
@@ -181,6 +181,8 @@
   "progress_rough": "Ātra visu datumu pārbaude, atlicis {0}. Pēc tam precīza cena katram ilgumam, kopā {1}.",
   "progress_exact": "Iegūst precīzas cenas, vispirms lētākajiem datumiem. Gatavs {0} no {1}, atlicis {2}. Vari apturēt jebkurā brīdī.",
   "progress": "Gatavs {0} no {1}, atlicis {2}. Pirmās cenas jau ir zemāk.",
+  "progress_lower": "Cenas ir gatavas, meklē vēl zemākas: {0} no {1}, atlicis {2}.",
+  "then_lower": "Pēc tam meklē vēl zemākas cenas, kopā {0}.",
   "failed_dates": "Neizdevās ielādēt: {0:cenu|cena|cenas}.",
   "try_later": "Pamēģini pabeigt pēc dažām minūtēm.",
   "trying_again": "Mēģina vēlreiz…",
@@ -210,6 +212,8 @@
   "kiwi_price": "Kiwi {0}",
   "kiwi_less": "Kiwi lētāk: {0}",
   "total_for": "kopā, {0}",
+  "each": "{0}/pers.",
+  "each_avg": "vidēji {0}/pers.",
 
   "estimated": "aptuvena",
   "verified": "pārbaudīta",
@@ -307,6 +311,10 @@
   "g_week_low": "Zemākā cena pēc nedēļas dienas",
   "focus_hint": "Noklikšķini uz izlidošanas vietas, lai to izceltu diagrammās.",
   "focus_off": "Noklikšķini vēlreiz, lai noņemtu izcēlumu.",
+  "why_exact": "Precīziem datumiem ir tikai viena izlidošanas diena, tāpēc grafiku pa dienām nav.",
+  "why_length": "Cenas pēc uzturēšanās ilguma parādās, ja meklēšanā ir nakšu diapazons, piemēram, 5 līdz 7.",
+  "why_week": "Nedēļas dienu salīdzināšanai vajag cenas vismaz no {0} izlidošanas dienas.",
+  "why_same": "Nedēļas dienu grafika nav, jo cenas gandrīz neatšķiras.",
 
   "l_kiwi": "Kiwi, aptuvena",
   "l_sky": "Skyscanner, pārbaudīta",

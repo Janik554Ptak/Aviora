@@ -118,13 +118,16 @@ class Routes(AppTest):
         first = date.today() + timedelta(30)
         day = lambda i: (first + timedelta(i)).isoformat()
         p = server._with_places({"params": params(nights=5, nights_to=6, kinds="both", nearby=[], date_from=day(0), date_to=day(105))})["params"]
-        asked, exact = [], []
+        asked, exact, lower, hidden = [], [], [], {}
 
         def quick(q, origin, a, b):
             asked.append((a, b))
             return [flight(200, a.isoformat(), (a + timedelta(5)).isoformat()), flight(90, day(100), day(106)), flight(80, a.isoformat(), day(105), in_from="BKK")]
 
-        def search(q, origin, dep, ret, ret_to=None):
+        def search(q, origin, dep, ret, ret_to=None, price_to=None):
+            if price_to is not None:
+                lower.append(price_to)
+                return [flight(hidden[dep], dep, ret)] if hidden.get(dep, 1e9) <= price_to else []
             exact.append((dep, ret))
             return [flight(150 if dep == day(40) else 210, dep, ret)]
         with mock.patch.object(kiwi, "quick", side_effect=quick), mock.patch.object(kiwi, "search", side_effect=search):
@@ -132,8 +135,13 @@ class Routes(AppTest):
             self.assertEqual((best["price"], best["out_dep"][:10]), (150, day(40)))  # minulý najlepší termín sa overí vždy
             self.assertEqual((len(asked), asked[0][0], asked[-1][1]), (8, first, first + timedelta(100)))
             self.assertTrue(all(b[0] == a[1] + timedelta(1) for a, b in zip(asked, asked[1:])))  # žiadny deň sa nevynechá
-            self.assertEqual(sorted(exact), [(day(0), day(5)), (day(40), day(45))])
-            asked.clear(), exact.clear()
+            self.assertEqual(sorted(exact), [(day(i), day(i + 5)) for i in (0, 13, 26, 39, 40, 52)])  # päť najlepších termínov a ten minulý
+            self.assertEqual(lower, [149] * 6)
+            lower.clear()
+            hidden[day(26)] = 120  # Kiwi túto cenu prizná až na otázku so stropom
+            best = kiwi.cheapest(p)
+            self.assertEqual((best["price"], best["out_dep"][:10], lower), (120, day(26), [199, 199, 199, 119, 119, 119]))
+            asked.clear(), exact.clear(), hidden.clear()
             kiwi.cheapest(dict(p, date_to=day(5)))  # presné dátumy: stačí jedna presná otázka
             self.assertEqual((asked, exact), ([], [(day(0), day(5))]))
             self.assertIsNone(kiwi.cheapest(dict(p, date_from="2020-01-01", date_to="2020-02-01")))
