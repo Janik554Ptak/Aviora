@@ -287,6 +287,56 @@ class Calendar(AppTest):
         cal.stop()  # začalo sa hľadanie
         self.assertTrue(cal._left(cal.plan))
 
+    def test_later_return_days_are_prepared(self):
+        cal, month = dayprices.DayPrices(), (date.today() + timedelta(70)).replace(day=1)
+        dep, last = month + timedelta(20), month + timedelta(40)  # odlet 21., vidno ešte pár dní ďalšieho mesiaca
+        p = self.trip(nights=5, nights_to=5)
+        look = lambda first=month, last=last, **more: cal.view(p, first, last, back=dep, light=True, **more)
+        all_known = lambda kind, days: ({d.isoformat(): 100 for d in days}, False)
+        self.assertEqual((look(open=False)["ahead"], look()["ahead"]), (0, 0))  # najprv zobrazené dni
+        self.assertEqual({kind for kind, _ in self.work(cal, all_known)}, {"quick"})
+        view = look()
+        self.assertEqual((view["left"], view["ahead"], view["better"], cal.busy()), (0, dayprices.AHEAD - 20, 20 + dayprices.LOWER, False))
+        first = cal._next()[2]
+        self.assertEqual(first, ("ahead", [last + timedelta(i + 1) for i in range(7)]))
+        after = cal.params["after"]
+        self.assertEqual(((after + timedelta(1)).day, after >= last + timedelta(1), after < last + timedelta(32)), (1, True, True))
+        self.assertEqual([cal._reserve(cal.params, "ahead", [d]) for d in (last, after, after + timedelta(1))], [8, 8, dayprices.RESERVE])  # vzdialenejší mesiac berie iba to, čo by zo zásoby pretieklo
+        cal.ahead.clear()
+        self.assertIsNone(cal._next())  # overovanie počká aj na rozrobenú otázku
+        self.assertEqual(look()["ahead"], 7)
+        cal.ahead.append(("ahead", [last + timedelta(8)]))
+        cal._done(*first, [("quick", first[1][:2]), ("exact", [first[1][3]])], None)
+        cal.doing.clear()
+        self.assertEqual(list(cal.ahead), [("ahead", first[1][:2]), ("ahead", [last + timedelta(8)])])  # deň, na ktorý nepomohla spoločná otázka, počká, kým ho bude vidno
+        cal.prepared = False
+        asked = self.work(cal, all_known) if look() else None
+        kinds = [kind for kind, _ in asked]
+        self.assertEqual(kinds, ["ahead"] * 6 + ["better"] * 20)
+        self.assertEqual(asked[5][1][-1], dep + timedelta(dayprices.AHEAD))
+        view = look(first=last + timedelta(1), last=dep + timedelta(dayprices.AHEAD))  # ďalší mesiac je hotový hneď
+        self.assertEqual((view["left"], view["ahead"], len(view["days"])), (0, 0, dayprices.AHEAD - 20))
+
+        far = last + timedelta(60)
+        self.assertEqual(look(first=far, last=far)["left"], 1)
+        db.save_day_prices(cal.plan[0], {far.isoformat(): 100}, exact=False)
+        with db.connect(write=True) as con:
+            con.execute("DELETE FROM day_prices WHERE dep < ?", (far.isoformat(),))
+        cal.tasks.clear()
+        self.assertEqual(look(first=far, last=far)["ahead"], dayprices.AHEAD)
+        self.assertEqual(cal.ahead[0][1][0], dep + timedelta(1))
+        with mock.patch.object(cal, "load", side_effect=kiwi.KiwiError("kiwi_silent")):
+            cal._do(*cal._next())
+        view = look(first=far, last=far)
+        self.assertEqual((view["ahead"], view["error"], view["left"]), (0, None, 0))  # dopredu to nevyšlo, nikoho to netrápi
+        late = date.today() + timedelta(dayprices.SOLD - 2)
+        self.assertEqual([len(days) for _, days in cal._further("k", late, late, late, "2000-01-01")], [2])
+        with mock.patch.object(kiwi, "search", return_value=[flight(150, dep.isoformat(), (dep + timedelta(2)).isoformat())]) as search:
+            cal.load("k", dict(cal.params, back=dep.isoformat()), "ahead", [dep + timedelta(i) for i in range(1, 8)])
+        self.assertEqual(search.call_args.args[3:], ((dep + timedelta(1)).isoformat(), (dep + timedelta(7)).isoformat()))  # orientačná otázka na celý týždeň
+        cal.view(p, month, last)
+        self.assertEqual((len(cal.ahead), cal.prepared), (0, False))  # pred výberom odletu niet čo chystať
+
     def test_other_month_does_not_wait(self):
         cal, first = dayprices.DayPrices(), date.today() + timedelta(40)
         p = self.trip(nights=6, nights_to=6)

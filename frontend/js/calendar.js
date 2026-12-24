@@ -38,7 +38,7 @@ function monthGrid(m) {
 }
 
 /* ---------- farby dní podľa ceny ---------- */
-const dayPrices = { key: '', days: {}, left: 0, left_s: 0, better: 0, error: null };
+const dayPrices = { key: '', days: {}, left: 0, left_s: 0, better: 0, ahead: 0, error: null };
 const tripBody = () => ({ origin: form.origin, dest: form.dest, nearby: form.nearby, oneway: form.oneway, days: byDates() ? [] : form.days, exact: byDates(), nights: form.nights || (byDates() ? STAYS[1] : null), nights_to: byDates() ? null : form.nights_to,
   flex: byDates() ? 0 : form.flex, bags: form.bags, adults: form.adults, children: form.children,
   infants: form.infants, child_ages: form.child_ages, cabin: form.cabin, kinds: kindsOf(form), max_stops: form.via ? form.max_stops : 0, self_transfer: form.self_transfer });
@@ -64,12 +64,12 @@ async function askPrices() {
       const got = await api('/calendar', { method: 'POST', body: { ...body, open, from: form.month + '-01', to: monthEnd(shiftMonth(form.month, 1)) } });
       if (mine !== askPrices.seq) return;
       Object.assign(dayPrices.days, got.days);
-      dayPrices.left = got.left; dayPrices.left_s = got.left_s; dayPrices.better = got.better; dayPrices.error = got.error ? errorText(got.error) : null;
+      dayPrices.left = got.left; dayPrices.left_s = got.left_s; dayPrices.better = got.better; dayPrices.ahead = got.ahead; dayPrices.error = got.error ? errorText(got.error) : null;
     } catch (e) {
       if (mine !== askPrices.seq) return;
-      dayPrices.left = dayPrices.better = 0; dayPrices.error = e.message;
+      dayPrices.left = dayPrices.better = dayPrices.ahead = 0; dayPrices.error = e.message;
     }
-    const wait = dayPrices.left ? 300 : !open ? 0 : dayPrices.better ? 2000 : dayPrices.error ? 10000 : 0;  // po chybe to skúša ďalej
+    const wait = dayPrices.left ? 300 : !open ? 0 : dayPrices.better || dayPrices.ahead ? 2000 : dayPrices.error ? 10000 : 0;  // po chybe to skúša ďalej
     if (wait) askPrices.timer = setTimeout(askPrices, wait);
   }
   paintPrices();

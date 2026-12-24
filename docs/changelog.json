@@ -1,5 +1,20 @@
 [
   {
+    "version": "2.3.2",
+    "en": {
+      "changed": [
+        "After you pick the departure day, the calendar quietly loads the prices of return days up to two months ahead, so the next month is often ready before you open it.",
+        "The exact check of the prices starts only after that."
+      ]
+    },
+    "sk": {
+      "changed": [
+        "Po výbere dňa odletu si kalendár potichu načíta ceny návratov až na dva mesiace dopredu, takže ďalší mesiac je často hotový skôr, než ho otvoríš.",
+        "Presné overovanie cien začne až potom."
+      ]
+    }
+  },
+  {
     "version": "2.3.1",
     "en": {
       "new": [
