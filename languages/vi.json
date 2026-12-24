@@ -559,5 +559,18 @@
   "e_ac_exists": "Đã có tài khoản với email này. Hãy đăng nhập.",
   "e_ac_offline": "Không kết nối được tài khoản. Hãy kiểm tra kết nối internet.",
   "e_ac_out": "Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.",
-  "e_ac_other": "Đăng nhập không thành công: {0}"
+  "e_ac_other": "Đăng nhập không thành công: {0}",
+  "split": "Thử chia nhóm ra nhiều chuyến bay",
+  "split_hint": "Với giá thấp đôi khi chỉ còn vài chỗ. Vì vậy Aviora thử cả các nhóm nhỏ hơn, mọi người vẫn bay cùng ngày từ cùng một sân bay.",
+  "split_gap": "Giờ khởi hành cách nhau tối đa",
+  "split_day": "cả ngày",
+  "e_split_max": "Chia nhóm chỉ dùng được cho tối đa {0} hành khách.",
+  "split_title": "Nhóm đã chia",
+  "split_save": "tiết kiệm {0}, đi chung một chuyến {1}",
+  "split_arrive": "Chênh lệch giờ đến",
+  "split_try": "Thử chia nhóm",
+  "split_none": "Chia nhóm ở đây không tiết kiệm được gì.",
+  "progress_split": "Đã có giá, đang thử chia nhóm: {0} trên {1} ngày.",
+  "split_unseen": "Skyscanner không hiển thị chuyến bay này",
+  "split_buy": "Mua riêng từng phần, ngay sau nhau. Giá có thể thay đổi."
 }

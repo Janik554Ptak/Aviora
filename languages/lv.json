@@ -559,5 +559,18 @@
   "e_ac_exists": "Konts ar šo e-pastu jau pastāv. Piesakies.",
   "e_ac_offline": "Konts nav sasniedzams. Pārbaudi interneta savienojumu.",
   "e_ac_out": "Tava pieteikšanās vairs nav derīga. Piesakies vēlreiz.",
-  "e_ac_other": "Pieteikties neizdevās: {0}"
+  "e_ac_other": "Pieteikties neizdevās: {0}",
+  "split": "Mēģināt sadalīt grupu vairākos reisos",
+  "split_hint": "Par zemo cenu dažreiz palikušas tikai dažas vietas. Tāpēc Aviora mēģina arī mazākas grupas, bet visi izlido tajā pašā dienā no tās pašas lidostas.",
+  "split_gap": "Lielākā starpība starp izlidošanu",
+  "split_day": "visa diena",
+  "e_split_max": "Ar sadalītu grupu var meklēt ne vairāk kā {0} ceļotājiem.",
+  "split_title": "Sadalīta grupa",
+  "split_save": "ietaupi {0}, kopā vienā reisā {1}",
+  "split_arrive": "Ielidošanas starpība",
+  "split_try": "Mēģināt sadalīt grupu",
+  "split_none": "Grupas sadalīšana šeit neko neietaupa.",
+  "progress_split": "Cenas ir gatavas, mēģinu sadalīt grupu: {0} no {1} dienām.",
+  "split_unseen": "Skyscanner šo reisu nerāda",
+  "split_buy": "Katru daļu pērc atsevišķi, uzreiz vienu pēc otras. Cenas var mainīties."
 }

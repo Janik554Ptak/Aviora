@@ -559,5 +559,18 @@
   "e_ac_exists": "Er bestaat al een account met dit e-mailadres. Log in.",
   "e_ac_offline": "Het account is niet bereikbaar. Controleer je internetverbinding.",
   "e_ac_out": "Je bent niet meer ingelogd. Log opnieuw in.",
-  "e_ac_other": "Inloggen is niet gelukt: {0}"
+  "e_ac_other": "Inloggen is niet gelukt: {0}",
+  "split": "Groep over meerdere vluchten verdelen",
+  "split_hint": "Voor de lage prijs zijn soms nog maar een paar plaatsen vrij. Aviora probeert daarom ook kleinere groepen, iedereen vertrekt op dezelfde dag vanaf dezelfde luchthaven.",
+  "split_gap": "Vertrek hooguit uit elkaar",
+  "split_day": "hele dag",
+  "e_split_max": "Met een verdeelde groep kun je zoeken voor maximaal {0} reizigers.",
+  "split_title": "Verdeelde groep",
+  "split_save": "je bespaart {0}, samen op één vlucht {1}",
+  "split_arrive": "Verschil in aankomst",
+  "split_try": "Groep verdelen",
+  "split_none": "De groep verdelen levert hier niets op.",
+  "progress_split": "De prijzen zijn klaar, ik probeer de groep te verdelen: {0} van {1} dagen.",
+  "split_unseen": "Skyscanner toont deze vlucht niet",
+  "split_buy": "Koop elk deel apart, direct na elkaar. Prijzen kunnen veranderen."
 }

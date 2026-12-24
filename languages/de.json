@@ -559,5 +559,18 @@
   "e_ac_exists": "Ein Konto mit dieser E-Mail gibt es schon. Melde dich an.",
   "e_ac_offline": "Das Konto ist nicht erreichbar. Prüfe deine Internetverbindung.",
   "e_ac_out": "Deine Anmeldung ist abgelaufen. Melde dich erneut an.",
-  "e_ac_other": "Die Anmeldung hat nicht geklappt: {0}"
+  "e_ac_other": "Die Anmeldung hat nicht geklappt: {0}",
+  "split": "Gruppe auf mehrere Flüge aufteilen",
+  "split_hint": "Zum günstigen Preis sind manchmal nur noch wenige Plätze frei. Aviora probiert deshalb auch kleinere Gruppen, alle fliegen aber am selben Tag vom selben Flughafen ab.",
+  "split_gap": "Abflüge höchstens auseinander",
+  "split_day": "ganzer Tag",
+  "e_split_max": "Mit Aufteilung der Gruppe kannst du für höchstens {0} Reisende suchen.",
+  "split_title": "Aufgeteilte Gruppe",
+  "split_save": "du sparst {0}, zusammen in einem Flug {1}",
+  "split_arrive": "Unterschied bei der Ankunft",
+  "split_try": "Gruppe aufteilen",
+  "split_none": "Aufteilen spart hier nichts.",
+  "progress_split": "Die Preise sind da, ich versuche die Gruppe aufzuteilen: {0} von {1} Tagen.",
+  "split_unseen": "Skyscanner zeigt diesen Flug nicht",
+  "split_buy": "Kaufe jeden Teil einzeln, direkt nacheinander. Preise können sich ändern."
 }

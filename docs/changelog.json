@@ -1,5 +1,30 @@
 [
   {
+    "version": "2.4.0",
+    "en": {
+      "new": [
+        "Try splitting the group across flights (Beta): a new tick when 2 to 8 people travel. Low fares sometimes have only a few seats left, so Aviora also tries every way to divide the group, even into three or more parts.",
+        "You choose whether the departures may be 2 hours, 3 hours or the whole day apart. Everybody uses the same airports, there and back, and there is an adult in every part.",
+        "The split group is shown only when it saves at least 2% and €10 for each extra part. You see the flights, the total, the saving and the difference in arrival, and each part can be verified on Skyscanner and bought separately.",
+        "Aviora also checks the price for the whole group more precisely and shows a lower one if Kiwi left it out before. In our test this helped more often than the splitting itself. The best days are tried by themselves, the others have a button."
+      ],
+      "changed": [
+        "With the tick on, the search takes about a minute and a half longer. Without it nothing changes."
+      ]
+    },
+    "sk": {
+      "new": [
+        "Skúsiť rozdeliť skupinu na viac letov (Beta): nové políčko, keď cestujú 2 až 8 ľudia. Niekedy je za nízku cenu voľných už len pár miest, Aviora preto skúsi každé rozdelenie skupiny, aj na tri a viac častí.",
+        "Vyberieš si, či môžu byť odlety od seba 2 hodiny, 3 hodiny alebo celý deň. Všetci letia z rovnakých letísk tam aj späť a v každej časti je dospelý.",
+        "Rozdelená skupina sa ukáže, len keď každá ďalšia časť ušetrí aspoň 2 % a 10 €. Vidíš lety, cenu spolu, úsporu aj rozdiel v prílete a každú časť si overíš na Skyscanneri a kúpiš zvlášť.",
+        "Aviora pritom presnejšie overí aj cenu pre celú skupinu a ukáže nižšiu, ak ju Kiwi predtým zamlčalo. V našej skúške to pomohlo častejšie než samotné rozdelenie. Najlepšie dni skúsi sama, pri ostatných je tlačidlo."
+      ],
+      "changed": [
+        "So zaškrtnutým políčkom trvá hľadanie asi o minútu a pol dlhšie. Bez neho sa nemení nič."
+      ]
+    }
+  },
+  {
     "version": "2.3.2",
     "en": {
       "changed": [

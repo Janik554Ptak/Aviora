@@ -168,10 +168,10 @@ def _leg(prefix, leg):
 def to_flight(item):
     out_names, out = _leg("out_", item["outbound"])
     in_names, back = _leg("in_", item["inbound"]) if item.get("inbound") else ([], {})  # cesta iba tam návrat nemá
-    bags, url = item.get("baggage") or {}, item.get("bookingUrl")
+    bags, url, segments = item.get("baggage") or {}, item.get("bookingUrl"), item["outbound"]["segments"] + (item.get("inbound") or {}).get("segments", [])
     return dict(out, **back, price=item["price"], airlines=", ".join(dict.fromkeys(out_names + in_names)),
                 cabin_bags=bags.get("cabinBag"), checked_bags=bags.get("checkedBag"), url=url if str(url).startswith("https://") else None,
-                codes=_codes(item["outbound"]["segments"] + (item.get("inbound") or {}).get("segments", [])))
+                codes=_codes(segments), rides=["%s %s" % (s.get("flightNumber"), s.get("departureTime")) for s in segments])
 
 
 def usual(f):
@@ -254,9 +254,9 @@ def stays(params, f):
     return params["nights"] <= stay <= params["nights_to"]
 
 
-def quick(params, origin, first, last, dest=None, whole=False):
+def quick(params, origin, first, last, dest=None, whole=False, **more):
     """Najlacnejšie lety pre niekoľko dní odletu naraz. Drahší deň v odpovedi môže chýbať. whole vráti odpoveď bez výberu."""
-    args = dict(_common(params), flyFrom=origin, flyTo=dest or params["dest"]["kiwi"], departureDate=first.strftime("%d/%m/%Y"), departureDateTo=last.strftime("%d/%m/%Y"))
+    args = dict(_common(params), flyFrom=origin, flyTo=dest or params["dest"]["kiwi"], departureDate=first.strftime("%d/%m/%Y"), departureDateTo=last.strftime("%d/%m/%Y"), **more)
     if params.get("days"):
         args["fly_days"] = fly_days(params["days"])
     if not params.get("oneway"):
@@ -516,6 +516,7 @@ class Worker(threading.Thread):
     def process(self, search_id, started=False):
         if not started and not db.set_status(search_id, "running", only_from=("queued",)):
             return
+        from flights import split  # až tu, lebo split potrebuje kiwi
         _bad[:] = [0, None]  # chyba z minula sa tohto hľadania netýka
         found = db.get_search(search_id)
         if found is None:  # medzitým sa prihlásil niekto iný
@@ -548,12 +549,15 @@ class Worker(threading.Thread):
                     failed_in_row, last, width = (failed_in_row + 1, error, 1) if error else (0, last, AT_ONCE)
         finally:
             pool.shutdown(wait=False, cancel_futures=True)  # na zaseknutú odpoveď ďalšie hľadanie nečaká, uloží sa, keď príde
+        took = time.time() - started
+        if not gone() and split.wanted(params) and db.get_status(search_id) == "running":
+            split.after_search(search_id, params, self.check_favorites)
         if gone() or count and failed_in_row == count:  # nevyšiel ani jeden termín
             db.set_status(search_id, "error", str(last), only_from=("running",))
         else:
             db.set_status(search_id, "done", only_from=("running",))
         if count >= 2 * BURST:
-            self.remember_speed(params["cabin"], (time.time() - started - BURST * FAST) / (count + checks * (CHECK - 1) - BURST))
+            self.remember_speed(params["cabin"], (took - BURST * FAST) / (count + checks * (CHECK - 1) - BURST))
 
     @staticmethod
     def preview(search_id, params, pool):

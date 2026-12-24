@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="/static/css/favorites.css">
 <link rel="stylesheet" href="/static/css/compare.css">
 <link rel="stylesheet" href="/static/css/rides.css">
+<link rel="stylesheet" href="/static/css/split.css">
 <link rel="stylesheet" href="/static/css/charts.css">
 <link rel="stylesheet" href="/static/css/window.css">
 <link rel="stylesheet" href="/static/css/dialogs.css">
@@ -109,6 +110,7 @@
         <div class="extra"><span data-t="bags"></span><div class="choices slim" id="bags"></div></div>
         <label class="tick"><input type="checkbox" id="self-transfer"><span><span data-t="self_transfer"></span></span></label>
         <div class="extra home-pick"><label class="tick"><input type="checkbox" id="home-on"><span data-t="with_home"></span></label><div class="add-place" id="home-box" hidden><input id="home-town" autocomplete="off" data-t-ph="home_ph" data-t-label="home_ph" role="combobox" aria-expanded="false" aria-controls="home-options"><ul class="pop options" id="home-options" role="listbox" hidden></ul></div><small id="home-note" aria-live="polite"></small></div>
+        <div class="extra split-pick" id="split-box" hidden><label class="tick"><input type="checkbox" id="split-on"><span><span data-t="split"></span> (Beta)</span></label><div class="split-more" id="split-more" hidden><span data-t="split_gap"></span><div class="choices slim" id="split-hours"></div></div><small id="split-note" aria-live="polite"></small></div>
         <span id="estimate"></span>
       </div>
       <p class="form-error" id="form-error" role="alert" hidden></p>
@@ -167,6 +169,7 @@
       <div class="choices tabs" id="kind-tabs" role="group" data-t-label="which"></div>
       <div class="note-row"><p class="hint" id="price-note"></p><button type="button" id="verify-top" hidden></button></div>
       <details class="card near-box" id="near-box" hidden><summary id="near-title"></summary><p class="hint" id="near-sub"></p><div class="grid-wrap" id="near-grid"></div></details>
+      <div class="split-list" id="split-list" hidden></div>
       <div class="cards" id="cards"></div>
       <button type="button" class="more" id="more" hidden></button>
     </div>
@@ -308,6 +311,7 @@
 <script src="/static/js/calendar.js"></script>
 <script src="/static/js/results.js"></script>
 <script src="/static/js/verify.js"></script>
+<script src="/static/js/split.js"></script>
 <script src="/static/js/cards.js"></script>
 <script src="/static/js/compare.js"></script>
 <script src="/static/js/filters.js"></script>

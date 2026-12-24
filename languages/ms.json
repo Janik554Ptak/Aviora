@@ -559,5 +559,18 @@
   "e_ac_exists": "Akaun dengan e-mel ini sudah wujud. Sila log masuk.",
   "e_ac_offline": "Akaun tidak dapat dicapai. Semak sambungan internet anda.",
   "e_ac_out": "Log masuk anda telah tamat. Log masuk semula.",
-  "e_ac_other": "Log masuk gagal: {0}"
+  "e_ac_other": "Log masuk gagal: {0}",
+  "split": "Cuba bahagikan kumpulan kepada beberapa penerbangan",
+  "split_hint": "Pada harga rendah kadangkala tinggal beberapa tempat duduk sahaja. Oleh itu Aviora turut mencuba kumpulan lebih kecil, semua berlepas pada hari yang sama dari lapangan terbang yang sama.",
+  "split_gap": "Beza masa berlepas paling banyak",
+  "split_day": "hari yang sama",
+  "e_split_max": "Pembahagian kumpulan boleh digunakan untuk paling ramai {0} penumpang.",
+  "split_title": "Kumpulan dibahagi",
+  "split_save": "jimat {0}, bersama dalam satu penerbangan {1}",
+  "split_arrive": "Beza masa tiba",
+  "split_try": "Cuba bahagikan kumpulan",
+  "split_none": "Membahagikan kumpulan tidak menjimatkan di sini.",
+  "progress_split": "Harga sudah siap, cuba membahagikan kumpulan: {0} daripada {1} hari.",
+  "split_unseen": "Skyscanner tidak memaparkan penerbangan ini",
+  "split_buy": "Beli setiap bahagian berasingan, terus satu demi satu. Harga boleh berubah."
 }

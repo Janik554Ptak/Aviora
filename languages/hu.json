@@ -559,5 +559,18 @@
   "e_ac_exists": "Ezzel az e-mail-címmel már van fiók. Jelentkezz be.",
   "e_ac_offline": "A fiók nem érhető el. Ellenőrizd az internetkapcsolatot.",
   "e_ac_out": "A bejelentkezésed lejárt. Jelentkezz be újra.",
-  "e_ac_other": "A bejelentkezés nem sikerült: {0}"
+  "e_ac_other": "A bejelentkezés nem sikerült: {0}",
+  "split": "Csoport szétosztása több járatra",
+  "split_hint": "Alacsony áron néha már csak néhány hely marad. Az Aviora ezért kisebb csoportokat is kipróbál, de mindenki ugyanazon a napon, ugyanarról a repülőtérről indul.",
+  "split_gap": "Indulások között legfeljebb",
+  "split_day": "egész nap",
+  "e_split_max": "Szétosztott csoporttal legfeljebb {0} utasra lehet keresni.",
+  "split_title": "Szétosztott csoport",
+  "split_save": "megtakarítasz {0}, együtt egy járattal {1}",
+  "split_arrive": "Eltérés az érkezésben",
+  "split_try": "Csoport szétosztása",
+  "split_none": "A csoport szétosztása itt nem hoz megtakarítást.",
+  "progress_split": "Az árak készen vannak, próbálom szétosztani a csoportot: {0} / {1} nap.",
+  "split_unseen": "A Skyscanner nem mutatja ezt a járatot",
+  "split_buy": "Minden részt külön vegyél meg, közvetlenül egymás után. Az árak változhatnak."
 }

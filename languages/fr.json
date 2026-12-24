@@ -559,5 +559,18 @@
   "e_ac_exists": "Un compte existe déjà avec cet e-mail. Connecte-toi.",
   "e_ac_offline": "Le compte est injoignable. Vérifie ta connexion internet.",
   "e_ac_out": "Ta connexion a expiré. Connecte-toi de nouveau.",
-  "e_ac_other": "La connexion a échoué : {0}"
+  "e_ac_other": "La connexion a échoué : {0}",
+  "split": "Essayer de répartir le groupe sur plusieurs vols",
+  "split_hint": "Au prix bas, il ne reste parfois que quelques places. Aviora essaie donc aussi des groupes plus petits, tous partent le même jour du même aéroport.",
+  "split_gap": "Écart maximal entre les départs",
+  "split_day": "même jour",
+  "e_split_max": "La répartition du groupe fonctionne jusqu'à {0} voyageurs.",
+  "split_title": "Groupe réparti",
+  "split_save": "tu économises {0}, ensemble sur un seul vol {1}",
+  "split_arrive": "Écart à l'arrivée",
+  "split_try": "Essayer de répartir le groupe",
+  "split_none": "Répartir le groupe ne fait rien économiser ici.",
+  "progress_split": "Les prix sont prêts, j'essaie de répartir le groupe : {0} jours sur {1}.",
+  "split_unseen": "Skyscanner n'affiche pas ce vol",
+  "split_buy": "Achète chaque partie séparément, l'une juste après l'autre. Les prix peuvent changer."
 }

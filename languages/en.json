@@ -562,5 +562,18 @@
   "e_ac_exists": "An account with this e-mail already exists. Sign in instead.",
   "e_ac_offline": "The account cannot be reached. Check your internet connection.",
   "e_ac_out": "You have been signed out. Sign in again.",
-  "e_ac_other": "Signing in did not work: {0}"
+  "e_ac_other": "Signing in did not work: {0}",
+  "split": "Try splitting the group across flights",
+  "split_hint": "Low fares sometimes have only a few seats left. Aviora also tries smaller groups, all leaving on the same day from the same airport.",
+  "split_gap": "Departures apart at most",
+  "split_day": "same day",
+  "e_split_max": "Splitting the group works for up to {0} travellers.",
+  "split_title": "Split group",
+  "split_save": "you save {0}, together on one flight {1}",
+  "split_arrive": "Arrival difference",
+  "split_try": "Try splitting the group",
+  "split_none": "Splitting the group saves nothing here.",
+  "progress_split": "Prices are ready, trying to split the group: {0} of {1} days.",
+  "split_unseen": "Skyscanner does not list this flight",
+  "split_buy": "Buy each part separately, one right after the other. Prices can change."
 }

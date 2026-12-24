@@ -21,6 +21,7 @@ You pick a place, a period and how many nights you want to stay. Aviora checks e
 - **Price check on Skyscanner** – opens the flight on Skyscanner and saves the price shown there
 - **Watch a whole route** – set your price and Aviora checks the entire period every 3 hours, then tells you when something drops to it and checks it on Skyscanner
 - **Price per person** – shown next to the total when more people travel
+- **Split a group** (Beta) – low fares sometimes have only a few seats left. For 2 to 8 people Aviora can also try every way to divide the group across flights that leave close to each other from the same airport, and shows it when it saves money. It also checks the price for the whole group more precisely
 - **Compare flights** – put 2 or 3 flights side by side, the best value in each row is highlighted
 - **Favourites** – saves a flight, checks its price every hour, also in the background, and keeps its price history. The price you verified on Skyscanner is the main one
 - **Keeps running next to the clock** – closing the window only hides it, one click brings you back where you left off, and Windows tells you when a search is finished
@@ -108,6 +109,7 @@ flights/           flight prices
   kiwi.py          Kiwi search and the background worker
   skyscanner.py    reads verified prices from Skyscanner
   dayprices.py     prices for the calendar in the search form
+  split.py         looks for a cheaper way to divide a group across flights
 
 account/           sign-in and sync, only for people with an account
   account.py       registration, sign-in, forgotten password, profile

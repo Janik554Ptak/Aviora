@@ -1,6 +1,6 @@
 /* Výsledky hľadania: načítanie, výber letov a prepínanie medzi kartami (cards.js), tabuľkou (table.js) a grafmi (chart-view.js). */
 const TOP = 10, ROWS = 100;
-const state = { id: null, data: null, view: 'simple', order: 'cheapest', all: false, scope: 'dates', rows: ROWS, sort: 'price', dir: 1, open: null, manual: null, compare: [], signature: '' };
+const state = { id: null, data: null, view: 'simple', order: 'cheapest', all: false, scope: 'dates', rows: ROWS, sort: 'price', dir: 1, open: null, manual: null, compare: [], splits: false, signature: '' };
 const noFilters = () => ({ origin: null, stops: null, price: null, hours: null, times: new Set(), back: new Set(), airlines: new Set(), verified: false, jaw: false, bags: null });
 let filter = noFilters();
 
@@ -19,8 +19,7 @@ const timeOf = at => at ? TIMES[Math.floor(+at.slice(11, 13) / 6)][0] : null;
 
 const ofKind = (f, kind) => kind == null || (maxStops(f) != null && (kind === 'via' ? maxStops(f) > 0 : maxStops(f) <= kind));
 
-function filtered() {
-  return state.data.flights.filter(f =>
+const passes = f =>
     (filter.jaw || !f.open_jaw) &&
     (filter.origin == null || f.origin === filter.origin) &&
     (!filter.verified || f.source === 'skyscanner') &&
@@ -30,8 +29,8 @@ function filtered() {
     (filter.hours == null || (longest(f) != null && longest(f) <= filter.hours * 60)) &&
     (!filter.times.size || filter.times.has(timeOf(f.out_dep))) &&
     (!filter.back.size || filter.back.has(timeOf(f.in_dep))) &&
-    (!filter.airlines.size || names(f).some(n => filter.airlines.has(n))));
-}
+    (!filter.airlines.size || names(f).some(n => filter.airlines.has(n)));
+const filtered = () => state.data.flights.filter(passes);
 const filterCount = () => (filter.origin != null) + (filter.stops != null) + (filter.price != null) + (filter.hours != null) + (filter.times.size > 0) + (filter.back.size > 0) + (filter.airlines.size > 0) + filter.verified + filter.jaw + !!filter.bags;
 
 const groupBy = (list, key) => { const m = new Map(); for (const x of list) { const k = key(x); m.has(k) ? m.get(k).push(x) : m.set(k, [x]); } return m; };
@@ -74,15 +73,15 @@ async function refresh() {
   try {
     const data = await api('/searches/' + id);
     if (id !== state.id || mine !== refresh.seq) return;  // medzitým sa otvorilo iné alebo sa pýtalo znova
-    for (const f of data.flights) for (const k of ['airlines', 'out_airlines', 'in_airlines']) f[k] = oneName(f[k]);
+    for (const f of [...data.flights, ...data.splits.flatMap(s => s.parts.map(p => p.flight))]) for (const k of ['airlines', 'out_airlines', 'in_airlines']) f[k] = oneName(f[k]);
     data.gap.airlines = data.gap.airlines.map(([name, gap]) => [oneName(name), gap]);
     addRides(data);
     const isNew = !state.data;
     state.data = data;
     if (isNew) fillForm(data.params);
-    const signature = JSON.stringify([data.status, data.status === 'queued' && (runningNow() || {}).id, data.done, data.verify, data.more, data.watch, data.params.home, data.rides, data.flights.map(f => f.id).join()]);
+    const signature = JSON.stringify([data.status, data.status === 'queued' && (runningNow() || {}).id, data.done, data.verify, data.more, data.watch, data.params.home, data.rides, data.splits, data.flights.map(f => f.id).join()]);
     if (signature !== state.signature) { state.signature = signature; render(); }
-    const busy = ['queued', 'running'].includes(data.status) || data.rides && data.rides.left > 0 || Object.values(data.verify).some(v => v.state === 'queued' || v.state === 'running');
+    const busy = ['queued', 'running'].includes(data.status) || data.rides && data.rides.left > 0 || Object.values(data.verify).some(v => v.state === 'queued' || v.state === 'running') || splitBusy(data);
     again = busy ? 1200 : 0;
   } catch (err) {
     if (id !== state.id || mine !== refresh.seq) return;
@@ -94,13 +93,14 @@ async function refresh() {
 
 const isBusy = d => d.status === 'running' || d.status === 'queued';
 /* Prvé kolo zistí cenu každého dňa. V druhom sa pri každom dni ešte skúsi, či Kiwi nezamlčalo niečo lacnejšie, výsledky sa však už dajú používať. */
-const firstLeft = d => d.total - d.done - d.check_left, settled = d => !isBusy(d) || d.status === 'running' && d.check_total > 0 && firstLeft(d) <= 0;
+const firstLeft = d => d.total - d.done - d.check_left, settled = d => !isBusy(d) || d.status === 'running' && (d.check_total > 0 || d.splits.length > 0) && firstLeft(d) <= 0;
 function progressText(d) {
   const p = d.params, total = d.total - d.check_total, good = total - firstLeft(d) - d.failed;
   if (d.status === 'queued') return t('waiting_other');
   if (d.trouble) return `${errorText(d.trouble)} ${t('trying_again')}`;
   if (!d.flights.length) return t('none_yet');
   if (isPlaces()) return t('progress_places', good, total, duration(d.left));
+  if (settled(d) && d.splits.length) return t('progress_split', d.splits.filter(s => s.status !== 'pending').length, d.splits.length);
   if (settled(d)) return t('progress_lower', d.check_total - d.check_left, d.check_total, duration(d.check_left_s));
   const now = d.rough_left ? t('progress_rough', duration(d.rough_left_s), duration(d.left)) : t(p.jobs > d.days.length && !p.exact ? 'progress_exact' : 'progress', good, total, duration(d.left));
   return now + (d.check_left ? ' ' + t('then_lower', duration(d.left + d.check_left_s)) : '');

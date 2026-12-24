@@ -559,5 +559,18 @@
   "e_ac_exists": "Există deja un cont cu acest e-mail. Conectează-te.",
   "e_ac_offline": "Contul nu este accesibil. Verifică conexiunea la internet.",
   "e_ac_out": "Conectarea ta a expirat. Conectează-te din nou.",
-  "e_ac_other": "Conectarea nu a reușit: {0}"
+  "e_ac_other": "Conectarea nu a reușit: {0}",
+  "split": "Încearcă împărțirea grupului pe mai multe zboruri",
+  "split_hint": "La preț mic rămân uneori doar câteva locuri. De aceea Aviora încearcă și grupuri mai mici, toți pleacă în aceeași zi de pe același aeroport.",
+  "split_gap": "Diferența maximă între plecări",
+  "split_day": "aceeași zi",
+  "e_split_max": "Cu grupul împărțit poți căuta pentru cel mult {0} călători.",
+  "split_title": "Grup împărțit",
+  "split_save": "economisești {0}, împreună într-un singur zbor {1}",
+  "split_arrive": "Diferență la sosire",
+  "split_try": "Încearcă împărțirea grupului",
+  "split_none": "Împărțirea grupului nu economisește nimic aici.",
+  "progress_split": "Prețurile sunt gata, încerc să împart grupul: {0} din {1} zile.",
+  "split_unseen": "Skyscanner nu afișează acest zbor",
+  "split_buy": "Cumpără fiecare parte separat, una imediat după alta. Prețurile se pot schimba."
 }

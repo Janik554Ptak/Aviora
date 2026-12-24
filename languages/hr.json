@@ -559,5 +559,18 @@
   "e_ac_exists": "Račun s ovom e-poštom već postoji. Prijavi se.",
   "e_ac_offline": "Račun nije dostupan. Provjeri internetsku vezu.",
   "e_ac_out": "Prijava je istekla. Prijavi se ponovno.",
-  "e_ac_other": "Prijava nije uspjela: {0}"
+  "e_ac_other": "Prijava nije uspjela: {0}",
+  "split": "Pokušaj podijeliti grupu na više letova",
+  "split_hint": "Po niskoj cijeni ponekad ostane samo nekoliko mjesta. Aviora zato isprobava i manje grupe, ali svi polaze isti dan iz iste zračne luke.",
+  "split_gap": "Najveći razmak između polazaka",
+  "split_day": "cijeli dan",
+  "e_split_max": "S podjelom grupe može se tražiti za najviše {0} putnika.",
+  "split_title": "Podijeljena grupa",
+  "split_save": "ušteda {0}, zajedno jednim letom {1}",
+  "split_arrive": "Razlika u dolasku",
+  "split_try": "Pokušaj podijeliti grupu",
+  "split_none": "Podjela grupe ovdje ništa ne štedi.",
+  "progress_split": "Cijene su spremne, pokušavam podijeliti grupu: {0} od {1} dana.",
+  "split_unseen": "Skyscanner ne prikazuje ovaj let",
+  "split_buy": "Svaki dio kupi zasebno, jedan odmah nakon drugog. Cijene se mogu promijeniti."
 }

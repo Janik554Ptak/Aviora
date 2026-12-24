@@ -559,5 +559,18 @@
   "e_ac_exists": "May account na sa email na ito. Mag-sign in na lang.",
   "e_ac_offline": "Hindi maabot ang account. Tingnan ang iyong koneksyon sa internet.",
   "e_ac_out": "Nag-expire na ang pag-sign in mo. Mag-sign in ulit.",
-  "e_ac_other": "Hindi nagawa ang pag-sign in: {0}"
+  "e_ac_other": "Hindi nagawa ang pag-sign in: {0}",
+  "split": "Subukang hatiin ang grupo sa ilang flight",
+  "split_hint": "Sa mababang presyo, minsan kaunti na lang ang upuan. Kaya sinusubukan din ng Aviora ang mas maliliit na grupo, pero sabay-sabay ang araw ng alis at iisa ang paliparan.",
+  "split_gap": "Pinakamalaking agwat ng alis",
+  "split_day": "buong araw",
+  "e_split_max": "Hanggang {0} pasahero lang ang puwede kapag hinahati ang grupo.",
+  "split_title": "Hinating grupo",
+  "split_save": "tipid ng {0}, magkakasama sa isang flight {1}",
+  "split_arrive": "Agwat ng dating",
+  "split_try": "Subukang hatiin ang grupo",
+  "split_none": "Walang matitipid sa paghahati ng grupo dito.",
+  "progress_split": "Handa na ang mga presyo, sinusubukang hatiin ang grupo: {0} sa {1} araw.",
+  "split_unseen": "Wala ang flight na ito sa Skyscanner",
+  "split_buy": "Bilhin nang hiwalay ang bawat bahagi, magkasunod agad. Puwedeng magbago ang presyo."
 }

@@ -559,5 +559,18 @@
   "e_ac_exists": "Tällä sähköpostilla on jo tili. Kirjaudu sisään.",
   "e_ac_offline": "Tiliin ei saada yhteyttä. Tarkista internetyhteys.",
   "e_ac_out": "Kirjautumisesi on vanhentunut. Kirjaudu uudelleen.",
-  "e_ac_other": "Kirjautuminen ei onnistunut: {0}"
+  "e_ac_other": "Kirjautuminen ei onnistunut: {0}",
+  "split": "Kokeile jakaa ryhmä usealle lennolle",
+  "split_hint": "Halvalla hinnalla on joskus jäljellä vain muutama paikka. Aviora kokeilee siksi myös pienempiä ryhmiä, mutta kaikki lähtevät samana päivänä samalta lentoasemalta.",
+  "split_gap": "Lähtöjen väli enintään",
+  "split_day": "koko päivä",
+  "e_split_max": "Ryhmän jakaminen toimii enintään {0} matkustajalle.",
+  "split_title": "Jaettu ryhmä",
+  "split_save": "säästät {0}, yhdessä samalla lennolla {1}",
+  "split_arrive": "Ero saapumisessa",
+  "split_try": "Kokeile jakaa ryhmä",
+  "split_none": "Ryhmän jakaminen ei säästä tässä mitään.",
+  "progress_split": "Hinnat ovat valmiit, kokeilen jakaa ryhmän: {0}/{1} päivää.",
+  "split_unseen": "Skyscanner ei näytä tätä lentoa",
+  "split_buy": "Osta jokainen osa erikseen, heti peräkkäin. Hinnat voivat muuttua."
 }

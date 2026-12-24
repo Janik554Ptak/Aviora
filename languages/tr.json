@@ -559,5 +559,18 @@
   "e_ac_exists": "Bu e-postayla zaten bir hesap var. Giriş yap.",
   "e_ac_offline": "Hesaba ulaşılamıyor. İnternet bağlantını kontrol et.",
   "e_ac_out": "Oturumun sona erdi. Yeniden giriş yap.",
-  "e_ac_other": "Giriş başarısız oldu: {0}"
+  "e_ac_other": "Giriş başarısız oldu: {0}",
+  "split": "Grubu birden çok uçuşa bölmeyi dene",
+  "split_hint": "Düşük fiyata bazen yalnızca birkaç koltuk kalır. Aviora bu yüzden daha küçük grupları da dener, ama herkes aynı gün aynı havalimanından kalkar.",
+  "split_gap": "Kalkışlar arasında en çok",
+  "split_day": "tüm gün",
+  "e_split_max": "Bölünmüş grupla en fazla {0} yolcu için arama yapılabilir.",
+  "split_title": "Bölünmüş grup",
+  "split_save": "{0} tasarruf, tek uçuşta birlikte {1}",
+  "split_arrive": "Varış farkı",
+  "split_try": "Grubu bölmeyi dene",
+  "split_none": "Grubu bölmek burada tasarruf sağlamıyor.",
+  "progress_split": "Fiyatlar hazır, grubu bölmeyi deniyorum: {1} günden {0} gün.",
+  "split_unseen": "Skyscanner bu uçuşu göstermiyor",
+  "split_buy": "Her bölümü ayrı ayrı, hemen art arda satın al. Fiyatlar değişebilir."
 }

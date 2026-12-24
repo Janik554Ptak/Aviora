@@ -559,5 +559,18 @@
   "e_ac_exists": "Já existe uma conta com este e-mail. Inicia sessão.",
   "e_ac_offline": "Não é possível aceder à conta. Verifica a ligação à internet.",
   "e_ac_out": "A tua sessão expirou. Inicia sessão de novo.",
-  "e_ac_other": "Não foi possível iniciar sessão: {0}"
+  "e_ac_other": "Não foi possível iniciar sessão: {0}",
+  "split": "Tentar dividir o grupo em vários voos",
+  "split_hint": "Por vezes, ao preço baixo restam poucos lugares. Por isso, a Aviora tenta também grupos mais pequenos, todos partem no mesmo dia do mesmo aeroporto.",
+  "split_gap": "Diferença máxima entre partidas",
+  "split_day": "mesmo dia",
+  "e_split_max": "Com o grupo dividido, a pesquisa funciona para até {0} passageiros.",
+  "split_title": "Grupo dividido",
+  "split_save": "poupas {0}, juntos num só voo {1}",
+  "split_arrive": "Diferença na chegada",
+  "split_try": "Tentar dividir o grupo",
+  "split_none": "Dividir o grupo não poupa nada aqui.",
+  "progress_split": "Os preços estão prontos, a tentar dividir o grupo: {0} de {1} dias.",
+  "split_unseen": "O Skyscanner não mostra este voo",
+  "split_buy": "Compra cada parte em separado, uma logo a seguir à outra. Os preços podem mudar."
 }

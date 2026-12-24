@@ -559,5 +559,18 @@
   "e_ac_exists": "Paskyra su šiuo el. paštu jau yra. Prisijunk.",
   "e_ac_offline": "Paskyra nepasiekiama. Patikrink interneto ryšį.",
   "e_ac_out": "Prisijungimas baigė galioti. Prisijunk iš naujo.",
-  "e_ac_other": "Prisijungti nepavyko: {0}"
+  "e_ac_other": "Prisijungti nepavyko: {0}",
+  "split": "Pabandyti padalyti grupę į kelis skrydžius",
+  "split_hint": "Už mažą kainą kartais lieka tik kelios vietos. Todėl Aviora bando ir mažesnes grupes, bet visi išskrenda tą pačią dieną iš to paties oro uosto.",
+  "split_gap": "Didžiausias tarpas tarp išskridimų",
+  "split_day": "visa diena",
+  "e_split_max": "Su padalyta grupe galima ieškoti ne daugiau kaip {0} keleiviams.",
+  "split_title": "Padalyta grupė",
+  "split_save": "sutaupai {0}, kartu vienu skrydžiu {1}",
+  "split_arrive": "Atvykimo skirtumas",
+  "split_try": "Pabandyti padalyti grupę",
+  "split_none": "Grupės padalijimas čia nieko nesutaupo.",
+  "progress_split": "Kainos paruoštos, bandau padalyti grupę: {0} iš {1} dienų.",
+  "split_unseen": "Skyscanner šio skrydžio nerodo",
+  "split_buy": "Kiekvieną dalį pirk atskirai, iškart vieną po kitos. Kainos gali pasikeisti."
 }

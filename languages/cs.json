@@ -559,5 +559,18 @@
   "e_ac_exists": "Účet s tímto e-mailem už existuje. Přihlas se.",
   "e_ac_offline": "Účet je nedostupný. Zkontroluj připojení k internetu.",
   "e_ac_out": "Přihlášení přestalo platit. Přihlas se znovu.",
-  "e_ac_other": "Přihlášení se nepovedlo: {0}"
+  "e_ac_other": "Přihlášení se nepovedlo: {0}",
+  "split": "Zkusit rozdělit skupinu na více letů",
+  "split_hint": "Někdy je za nízkou cenu volných už jen pár míst. Aviora proto zkusí i menší skupiny, všichni ale odletí ve stejný den ze stejného letiště.",
+  "split_gap": "Odlety od sebe nejvýše",
+  "split_day": "celý den",
+  "e_split_max": "S rozdělením skupiny lze hledat nejvýše pro {0} cestujících.",
+  "split_title": "Rozdělená skupina",
+  "split_save": "ušetříš {0}, jedním letem společně {1}",
+  "split_arrive": "Rozdíl v příletu",
+  "split_try": "Zkusit rozdělit skupinu",
+  "split_none": "Rozdělením skupiny se tu neušetří.",
+  "progress_split": "Ceny jsou hotové, zkouším rozdělit skupinu: {0} z {1} dní.",
+  "split_unseen": "Skyscanner tento let v přehledu nemá",
+  "split_buy": "Každou část kup zvlášť, hned po sobě. Ceny se mohou změnit."
 }

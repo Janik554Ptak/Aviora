@@ -559,5 +559,18 @@
   "e_ac_exists": "Ja hi ha un compte amb aquest correu. Inicia la sessió.",
   "e_ac_offline": "No es pot accedir al compte. Comprova la connexió a internet.",
   "e_ac_out": "La sessió ha caducat. Torna a iniciar-la.",
-  "e_ac_other": "No s’ha pogut iniciar la sessió: {0}"
+  "e_ac_other": "No s’ha pogut iniciar la sessió: {0}",
+  "split": "Provar de dividir el grup en diversos vols",
+  "split_hint": "Al preu baix de vegades només queden uns quants seients. Per això Aviora també prova grups més petits, tots surten el mateix dia del mateix aeroport.",
+  "split_gap": "Diferència màxima entre sortides",
+  "split_day": "mateix dia",
+  "e_split_max": "Amb el grup dividit es pot cercar per a {0} viatgers com a màxim.",
+  "split_title": "Grup dividit",
+  "split_save": "estalvies {0}, junts en un sol vol {1}",
+  "split_arrive": "Diferència d'arribada",
+  "split_try": "Provar de dividir el grup",
+  "split_none": "Dividir el grup aquí no estalvia res.",
+  "progress_split": "Els preus són a punt, provo de dividir el grup: {0} de {1} dies.",
+  "split_unseen": "Skyscanner no mostra aquest vol",
+  "split_buy": "Compra cada part per separat, una just després de l'altra. Els preus poden canviar."
 }

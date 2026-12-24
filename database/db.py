@@ -20,6 +20,7 @@ _write_lock = threading.RLock()
 # jobs: jedna požiadavka na Kiwi. ret_to je vyplnené len pri rýchlom prechode (rough), ktorý berie viac návratov naraz.
 # Pri hľadaní „Kamkoľvek“ (rough 2) je v origin krajina príletu a dep a ret sú hranice celého obdobia. Cesta iba tam má ret rovnaké ako dep.
 # Pri presných dátumoch zisťuje rough 3 ceny okolitých dní, tie sú v tabuľke around. Prázdna cena znamená, že v tie dni nič neletí.
+# splits: najlacnejšie rozdelenie skupiny v jednom termíne (flights/split.py). whole je cena pre všetkých spolu, total po rozdelení, parts sú časti aj s letmi. status: pending, ok (ušetrí sa), none (neušetrí sa) alebo error.
 # rough 4 je druhá kontrola: či v ten deň odletu nie je niečo ešte lacnejšie. Ide nakoniec a jedna platí pre všetky dĺžky pobytu, ret a ret_to je najskorší a najneskorší návrat.
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS searches (
@@ -77,6 +78,11 @@ CREATE TABLE IF NOT EXISTS cloud (
 CREATE TABLE IF NOT EXISTS around (
   search_id INTEGER NOT NULL REFERENCES searches(id) ON DELETE CASCADE,
   dep TEXT NOT NULL, ret TEXT NOT NULL, price REAL, PRIMARY KEY (search_id, dep, ret)
+);
+CREATE TABLE IF NOT EXISTS splits (
+  id INTEGER PRIMARY KEY, search_id INTEGER NOT NULL REFERENCES searches(id) ON DELETE CASCADE,
+  dep TEXT NOT NULL, ret TEXT NOT NULL, origin TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending', at TEXT, whole REAL, total REAL, parts TEXT, UNIQUE (search_id, dep, ret, origin)
 );
 """
 
@@ -541,6 +547,48 @@ def get_around(search_id):
         return [dict(r) for r in con.execute("SELECT dep, ret, price FROM around WHERE search_id = ? ORDER BY dep, ret", (search_id,))]
 
 
+# ---------- rozdelenie skupiny ----------
+def add_splits(search_id, keys):
+    """Termíny, v ktorých sa skúsi rozdeliť skupinu. Čo už je vyskúšané, ostane, čo sa nepodarilo, sa skúsi znova."""
+    with connect(write=True) as con:
+        if con.execute("SELECT 1 FROM searches WHERE id = ?", (search_id,)).fetchone():
+            con.execute("UPDATE splits SET status = 'pending' WHERE search_id = ? AND status = 'error'", (search_id,))
+            con.executemany("INSERT OR IGNORE INTO splits (search_id, dep, ret, origin) VALUES (?, ?, ?, ?)", [(search_id,) + tuple(k) for k in keys])
+
+
+def waiting_splits(search_id):
+    with connect() as con:
+        return [(r["dep"], r["ret"], r["origin"]) for r in con.execute("SELECT * FROM splits WHERE search_id = ? AND status = 'pending' ORDER BY id", (search_id,))]
+
+
+def save_split(search_id, key, status, whole=None, total=None, parts=None):
+    with connect(write=True) as con:
+        if con.execute("SELECT 1 FROM searches WHERE id = ?", (search_id,)).fetchone():
+            con.execute("""INSERT INTO splits (search_id, dep, ret, origin, status, at, whole, total, parts) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (search_id, dep, ret, origin) DO UPDATE
+                           SET status = excluded.status, at = excluded.at, whole = excluded.whole, total = excluded.total, parts = excluded.parts""",
+                        (search_id,) + tuple(key) + (status, now(), whole, total, json.dumps(parts, ensure_ascii=False) if parts else None))
+
+
+def get_splits(search_id):
+    with connect() as con:
+        return [dict(r, parts=json.loads(r["parts"]) if r["parts"] else []) for r in con.execute("SELECT dep, ret, origin, status, at, whole, total, parts FROM splits WHERE search_id = ? ORDER BY id", (search_id,))]
+
+
+def save_split_sky(search_id, key, number, sky):
+    """Čo o jednej časti povedal Skyscanner."""
+    with connect(write=True) as con:
+        row = con.execute("SELECT id, parts FROM splits WHERE search_id = ? AND dep = ? AND ret = ? AND origin = ?", (search_id,) + tuple(key)).fetchone()
+        parts = json.loads(row["parts"]) if row and row["parts"] else []
+        if number < len(parts):
+            parts[number]["sky"] = sky
+            con.execute("UPDATE splits SET parts = ?, at = ? WHERE id = ?", (json.dumps(parts, ensure_ascii=False), now(), row["id"]))
+
+
+def drop_splits(search_id, status=None):
+    with connect(write=True) as con:
+        con.execute("DELETE FROM splits WHERE search_id = ? AND status = COALESCE(?, status)", (search_id, status))
+
+
 def save_places(search_id, airports, flights):
     """Lety z hľadania „Kamkoľvek“: nahradia skoršie lety na tie isté letiská."""
     airports = sorted(set(airports) | {f["out_to"] for f in flights})
@@ -753,7 +801,7 @@ def set_home(search_id, home):
 
 # ---------- synchronizácia s účtom ----------
 CLOUD = {  # druh -> tabuľka, stĺpec s jej číslom v ďalších tabuľkách a tieto tabuľky
-    "search": ("searches", "search_id", ("jobs", "flights", "price_history", "around")),
+    "search": ("searches", "search_id", ("jobs", "flights", "price_history", "around", "splits")),
     "favorite": ("favorites", "favorite_id", ("favorite_prices",)),
     "route": ("routes", "route_id", ("route_prices",)),
 }
@@ -783,7 +831,8 @@ def cloud_marks(kind):
         with connect() as con:
             return [dict(r) for r in con.execute("""
                 SELECT s.id, s.created_at AS born, s.status NOT IN ('queued', 'running') AS ready, f.fresh,
-                       s.status || '|' || COALESCE(s.updated_at, '') || '|' || COALESCE(f.n, 0) || '|' || COALESCE(f.fresh, '') || '|' || length(s.params) || '|' || COALESCE(json_extract(s.params, '$.home.label'), '') AS mark
+                       s.status || '|' || COALESCE(s.updated_at, '') || '|' || COALESCE(f.n, 0) || '|' || COALESCE(f.fresh, '') || '|' || length(s.params) || '|' || COALESCE(json_extract(s.params, '$.home.label'), '')
+                         || COALESCE((SELECT '|' || COUNT(*) || MAX(at) FROM splits WHERE search_id = s.id), '') AS mark
                 FROM searches s LEFT JOIN (SELECT search_id, COUNT(*) AS n, MAX(fetched_at) AS fresh FROM flights GROUP BY search_id) f ON f.search_id = s.id WHERE """ + MINE + " ORDER BY s.id DESC")]
     with connect() as con:
         ids = [r["id"] for r in con.execute("SELECT id FROM %s WHERE %s ORDER BY id DESC" % (CLOUD[kind][0], MINE))]
@@ -809,6 +858,13 @@ def cloud_export(kind, local_id):
         return dict(plain(row), **{p: [plain(r) for r in con.execute("SELECT * FROM %s WHERE %s = ? ORDER BY rowid" % (p, key), (local_id,))] for p in parts})
 
 
+def _parts(text):
+    """Či sa z textu dajú prečítať časti rozdelenej skupiny."""
+    parts = json.loads(text) if isinstance(text, str) else None
+    return isinstance(parts, list) and all(isinstance(p, dict) and isinstance(p.get("flight"), dict) and all(type(p.get(k)) is int for k in ("adults", "children", "infants"))
+                                           and isinstance(p.get("child_ages"), list) and isinstance(p.get("price"), (int, float)) for p in parts)
+
+
 def cloud_import(kind, data, local_id=None):
     """Uloží prijatý riadok, local_id ho nahradí. Berie len známe stĺpce s jednoduchými hodnotami, inak ValueError. Vráti číslo riadku."""
     table, key, parts = CLOUD[kind]
@@ -824,6 +880,8 @@ def cloud_import(kind, data, local_id=None):
                     if not isinstance(v, dict):
                         raise ValueError(c)
                     v = json.dumps(v, ensure_ascii=False)
+                if c == "parts" and v is not None and not _parts(v):
+                    raise ValueError(c)
                 if c == "url" and not str(v or "").startswith("https://"):
                     v = None
                 if v is not None and not isinstance(v, (str, int, float)):

@@ -559,5 +559,18 @@
   "e_ac_exists": "Konto z tym e-mailem już istnieje. Zaloguj się.",
   "e_ac_offline": "Konto jest niedostępne. Sprawdź połączenie z internetem.",
   "e_ac_out": "Logowanie wygasło. Zaloguj się ponownie.",
-  "e_ac_other": "Logowanie nie powiodło się: {0}"
+  "e_ac_other": "Logowanie nie powiodło się: {0}",
+  "split": "Spróbuj podzielić grupę na kilka lotów",
+  "split_hint": "W niskiej cenie czasem zostaje tylko kilka miejsc. Aviora sprawdza więc też mniejsze grupy, ale wszyscy wylatują tego samego dnia z tego samego lotniska.",
+  "split_gap": "Różnica między wylotami najwyżej",
+  "split_day": "cały dzień",
+  "e_split_max": "Z podziałem grupy można szukać dla najwyżej {0} podróżnych.",
+  "split_title": "Podzielona grupa",
+  "split_save": "oszczędzasz {0}, razem jednym lotem {1}",
+  "split_arrive": "Różnica w przylocie",
+  "split_try": "Spróbuj podzielić grupę",
+  "split_none": "Podział grupy nic tu nie daje.",
+  "progress_split": "Ceny są gotowe, próbuję podzielić grupę: {0} z {1} dni.",
+  "split_unseen": "Skyscanner nie pokazuje tego lotu",
+  "split_buy": "Każdą część kup osobno, jedną zaraz po drugiej. Ceny mogą się zmienić."
 }

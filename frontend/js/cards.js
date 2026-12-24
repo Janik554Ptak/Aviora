@@ -2,6 +2,7 @@
 const origins = () => [[null, t('all_origins')], ...[state.data.params.origin, ...state.data.params.nearby].map(p => [p.kiwi, p.label])];
 function renderSimple() {
   const flights = filtered(), n = persons(state.data.params);
+  renderSplits();
   const picks = Object.fromEntries(['cheapest', 'best', 'fastest'].map(o => [o, pick(flights, o)]));
   $('sorts').replaceChildren(...Object.entries(picks).map(([order, rows]) => el('button', { type: 'button', 'aria-pressed': String(order === state.order), title: order === 'best' ? t('best_tip') : null, onclick: () => { state.order = order; state.open = null; renderSimple(); } },
     el('span', {}, t(order)), el('b', {}, rows.length ? money(rows[0].price) : '–'), el('small', {}, rows.length && total(rows[0]) != null ? isOneway() ? hours(total(rows[0])) : t('per_leg', hours(Math.round(total(rows[0]) / 2))) : ' '))));
@@ -69,7 +70,7 @@ function card(f) {
       bagText(f) ? el('p', { class: 'hint' }, `${t('bags')}: ${bagText(f)}`) : null),
     el('div', { class: 'card-price' },
       el('div', { class: 'state' }, badge(f), heart(f)),
-      el('strong', {}, money(f.price), eachPart(f.price, state.data.params)), rideText(f), n > 1 ? el('small', {}, t('total_for', n)) : null, otherPrice(f),
+      el('strong', {}, money(f.price), eachPart(f.price, state.data.params)), rideText(f), n > 1 ? el('small', {}, t('total_for', n)) : null, otherPrice(f), splitLine(f),
       isPlaces() ? thereButton(f, true) : verified ? link(skyUrl(f), '', t('open_sky'), true)
         : el('button', { type: 'button', class: 'primary', disabled: working(f), title: t('verify_tip'), onclick: () => verify(f) }, t('verify')),
       el('div', { class: 'buy' }, verified || f.open_jaw ? null : link(skyUrl(f), 'Skyscanner', t('open_sky')), link(kiwiUrl, 'Kiwi', t('open_kiwi'))),

@@ -1,0 +1,17 @@
+/* rozdelená skupina */
+.split-pick { flex-wrap: wrap; gap: 6px 10px; }
+.split-pick .split-more { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
+.extras .split-pick small { color: var(--top-ink-2); max-width: 62ch; }
+.extras .split-pick small.warn { color: inherit; font-weight: 600; }
+.split-list { display: grid; gap: 12px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+.split-list .section-head { margin: 0; }
+.split-card { border-color: var(--good); }
+.split-card .card-main { gap: 14px; }
+.split-part { display: grid; gap: 10px; }
+.split-part + .split-part { border-top: 1px solid var(--line); padding-top: 14px; }
+.split-end { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px 14px; min-height: 30px; }
+.split-end small { color: var(--ink-2); }
+.split-end small.bad { color: var(--bad); }
+.split-end .button { padding: 4px 12px; font-size: 14px; }
+.card-price .link.good { color: var(--good); }
+.card-price > .link { justify-self: start; text-align: left; font-size: 14px; }

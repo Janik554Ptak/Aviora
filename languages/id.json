@@ -559,5 +559,18 @@
   "e_ac_exists": "Akun dengan email ini sudah ada. Silakan masuk.",
   "e_ac_offline": "Akun tidak dapat dijangkau. Periksa koneksi internetmu.",
   "e_ac_out": "Sesi masukmu sudah berakhir. Masuk lagi.",
-  "e_ac_other": "Gagal masuk: {0}"
+  "e_ac_other": "Gagal masuk: {0}",
+  "split": "Coba bagi grup ke beberapa penerbangan",
+  "split_hint": "Pada harga murah kadang hanya tersisa beberapa kursi. Karena itu Aviora juga mencoba grup yang lebih kecil, semua berangkat pada hari yang sama dari bandara yang sama.",
+  "split_gap": "Selisih keberangkatan paling lama",
+  "split_day": "hari yang sama",
+  "e_split_max": "Pembagian grup berlaku untuk paling banyak {0} penumpang.",
+  "split_title": "Grup terbagi",
+  "split_save": "hemat {0}, bersama dalam satu penerbangan {1}",
+  "split_arrive": "Selisih kedatangan",
+  "split_try": "Coba bagi grup",
+  "split_none": "Membagi grup tidak menghemat di sini.",
+  "progress_split": "Harga sudah siap, mencoba membagi grup: {0} dari {1} hari.",
+  "split_unseen": "Skyscanner tidak menampilkan penerbangan ini",
+  "split_buy": "Beli setiap bagian terpisah, langsung berurutan. Harga bisa berubah."
 }

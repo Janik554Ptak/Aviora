@@ -559,5 +559,18 @@
   "e_ac_exists": "Det finnes allerede en konto med denne e-posten. Logg inn.",
   "e_ac_offline": "Kontoen kan ikke nås. Sjekk internettforbindelsen.",
   "e_ac_out": "Innloggingen din er utløpt. Logg inn igjen.",
-  "e_ac_other": "Innloggingen mislyktes: {0}"
+  "e_ac_other": "Innloggingen mislyktes: {0}",
+  "split": "Prøv å dele gruppen på flere fly",
+  "split_hint": "Til den lave prisen er det noen ganger bare noen få plasser igjen. Aviora prøver derfor også mindre grupper, men alle reiser samme dag fra samme flyplass.",
+  "split_gap": "Høyst mellom avgangene",
+  "split_day": "samme dag",
+  "e_split_max": "Med delt gruppe kan du søke for høyst {0} reisende.",
+  "split_title": "Delt gruppe",
+  "split_save": "du sparer {0}, sammen på ett fly {1}",
+  "split_arrive": "Forskjell i ankomst",
+  "split_try": "Prøv å dele gruppen",
+  "split_none": "Å dele gruppen sparer ingenting her.",
+  "progress_split": "Prisene er klare, prøver å dele gruppen: {0} av {1} dager.",
+  "split_unseen": "Skyscanner viser ikke dette flyet",
+  "split_buy": "Kjøp hver del for seg, rett etter hverandre. Prisene kan endre seg."
 }

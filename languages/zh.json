@@ -559,5 +559,18 @@
   "e_ac_exists": "此邮箱已有账号，请登录。",
   "e_ac_offline": "无法连接账号，请检查网络连接。",
   "e_ac_out": "登录已失效，请重新登录。",
-  "e_ac_other": "登录失败：{0}"
+  "e_ac_other": "登录失败：{0}",
+  "split": "尝试将团队分到多个航班",
+  "split_hint": "低价有时只剩几个座位，因此 Aviora 也会尝试更小的团队，但所有人都在同一天从同一机场出发。",
+  "split_gap": "起飞时间最多相差",
+  "split_day": "同一天",
+  "e_split_max": "拆分团队最多可搜索 {0} 位旅客。",
+  "split_title": "拆分的团队",
+  "split_save": "节省 {0}，同乘一个航班共 {1}",
+  "split_arrive": "到达时间差",
+  "split_try": "尝试拆分团队",
+  "split_none": "在这里拆分团队并不省钱。",
+  "progress_split": "价格已就绪，正在尝试拆分团队：{0}/{1} 天。",
+  "split_unseen": "Skyscanner 未显示此航班",
+  "split_buy": "请分别购买每个部分，并接连完成。价格可能会变动。"
 }

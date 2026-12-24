@@ -559,5 +559,18 @@
   "e_ac_exists": "Selle e-postiga konto on juba olemas. Logi sisse.",
   "e_ac_offline": "Konto pole kättesaadav. Kontrolli internetiühendust.",
   "e_ac_out": "Sinu sisselogimine on aegunud. Logi uuesti sisse.",
-  "e_ac_other": "Sisselogimine ei õnnestunud: {0}"
+  "e_ac_other": "Sisselogimine ei õnnestunud: {0}",
+  "split": "Proovi jagada grupp mitmele lennule",
+  "split_hint": "Madala hinnaga on mõnikord alles vaid mõni koht. Seepärast proovib Aviora ka väiksemaid gruppe, kuid kõik lendavad samal päeval samast lennujaamast.",
+  "split_gap": "Väljumiste vahe kõige rohkem",
+  "split_day": "terve päev",
+  "e_split_max": "Jagatud grupiga saab otsida kuni {0} reisijale.",
+  "split_title": "Jagatud grupp",
+  "split_save": "säästad {0}, koos ühe lennuga {1}",
+  "split_arrive": "Saabumiste vahe",
+  "split_try": "Proovi grupp jagada",
+  "split_none": "Grupi jagamine siin midagi ei säästa.",
+  "progress_split": "Hinnad on valmis, proovin gruppi jagada: {0} päeva {1}-st.",
+  "split_unseen": "Skyscanner seda lendu ei näita",
+  "split_buy": "Osta iga osa eraldi, kohe üksteise järel. Hinnad võivad muutuda."
 }

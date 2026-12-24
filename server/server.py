@@ -25,6 +25,7 @@ from languages import texts
 from places import location
 from places import places
 from flights import skyscanner
+from flights import split
 from server import accounts
 from transport import rides
 from updates import news
@@ -182,7 +183,7 @@ def index():
     if repaired:  # povie sa to raz
         db.save_settings({"repaired": False})
     page = page.replace('<html lang="sk" data-theme="system">', '<html lang="%s" data-theme="%s" data-window="%s">' % (now["lang"], now["theme"], now["window"] if verifier else "browser"))
-    values = dict(now, key=KEY, account=dict(account.view(), sync=cloud.view(), skipped=bool(db.get_settings().get("account_skip"))), desktop=verifier is not None, speed=dict(kiwi.speed(), burst=kiwi.BURST, fast=kiwi.FAST, check=kiwi.CHECK), version=VERSION, fresh=fresh, repaired=repaired, updates=updates.able(), languages=texts.names(), currencies=rates.CODES, rates=rates.saved(), max_jobs=MAX_JOBS, max_origins=MAX_ORIGINS,
+    values = dict(now, key=KEY, account=dict(account.view(), sync=cloud.view(), skipped=bool(db.get_settings().get("account_skip"))), desktop=verifier is not None, speed=dict(kiwi.speed(), burst=kiwi.BURST, fast=kiwi.FAST, check=kiwi.CHECK), version=VERSION, fresh=fresh, repaired=repaired, updates=updates.able(), languages=texts.names(), currencies=rates.CODES, rates=rates.saved(), max_jobs=MAX_JOBS, max_origins=MAX_ORIGINS, split_most=split.MOST, split_days=split.TOP + split.MORE, split_each=split.EACH,
                   countries={kiwi_name: len(places.countries({"kiwi": kiwi_name}, {"type": "airport", "kiwi": "VIE"})) for _, kiwi_name, _ in places.ANYWHERE})
     for mark, data in (("/*SETTINGS*/{}", values), ("/*TEXT*/{}", texts.load(now["lang"]))):
         page = page.replace(mark, app.json.dumps(data).replace("<", "\\u003c"))
@@ -358,6 +359,7 @@ def _with_places(row):
     p["nearby"] = [places.known(x) or x for x in p.get("nearby", [])]
     p.setdefault("child_ages", [8] * p["children"])
     p.setdefault("home", None)
+    p.setdefault("split", 0)
     p["kinds"] = kiwi.kinds(p)
     return row
 
@@ -425,6 +427,11 @@ def _trip(data):
     ages = data.get("child_ages") or [8] * children
     if not isinstance(ages, list) or len(ages) != children or any(type(a) is not int or not 2 <= a <= 11 for a in ages):
         fail("bad_request")
+    apart = data.get("split") or 0
+    if type(apart) is not int or apart not in split.HOURS:
+        fail("bad_request")
+    if apart and adults > 1 and dest["type"] != "anywhere" and adults + children + infants > split.MOST:
+        fail("split_max", split.MOST)
     cabin, stops = data.get("cabin"), data.get("max_stops")
     if cabin not in CABINS:
         fail("bad_request")
@@ -433,7 +440,7 @@ def _trip(data):
         fail("bad_request")
     return {"origin": origin, "dest": dest, "nearby": nearby, "oneway": oneway, "days": sorted(set(days)) if len(set(days)) < 7 else [], "nights": nights, "nights_to": nights_to, "stay": stay, "flex": flex, "bags": sorted(set(bags)),
             "adults": adults, "children": children, "infants": infants, "child_ages": ages, "cabin": cabin, "kinds": wanted,
-            "max_stops": 0 if wanted == "direct" else stops or None, "self_transfer": bool(data.get("self_transfer"))}
+            "max_stops": 0 if wanted == "direct" else stops or None, "self_transfer": bool(data.get("self_transfer")), "split": apart}
 
 
 def _home(value):
@@ -554,17 +561,82 @@ def one_search(search_id):
         row["rides"] = ride_costs(row["params"], row["flights"])
     row["around"] = db.get_around(search_id) if row["params"]["exact"] else []
     row["more"] = any((row["params"].get("more") or {}).values())
+    row["splits"] = split_view(row)
     row["verify"] = verifier.states("search", search_id) if verifier else {}
     row["watch"] = next((r["id"] for r in db.list_routes() if route_key(r["params"]) == route_key(row["params"])), None)
     row["gap"] = price_gap()
     first = row["total"] - row["done"] - row["check_left"]
     row["left"] = kiwi.time_left(first, row["params"]["cabin"])  # druhá kontrola má vlastný čas
-    row["check_left_s"] = kiwi.time_left(first + row["check_left"] * kiwi.CHECK, row["params"]["cabin"]) - row["left"]
+    later = split.questions(len({d["dep"] for d in row["days"]})) if split.wanted(row["params"]) and not row["splits"] else 0  # po druhej kontrole sa ešte skúsi rozdeliť skupinu
+    row["check_left_s"] = kiwi.time_left(first + row["check_left"] * kiwi.CHECK + later, row["params"]["cabin"]) - row["left"]
     row["trouble"] = kiwi.trouble() if row["status"] == "running" else None
     row["rough_left_s"] = kiwi.time_left(row["rough_left"], row["params"]["cabin"])
     for f in row["flights"]:
         f["open_jaw"] = not kiwi.usual(f)
     return jsonify(row)
+
+
+def split_view(row):
+    """Rozdelenia skupiny. Čo čaká, sa ukáže, iba kým hľadanie beží alebo sa práve skúša."""
+    p, out = row["params"], []
+    if not split.wanted(p):
+        return out
+    states = verifier.states("split", row["id"]) if verifier else {}
+    for s in db.get_splits(row["id"]):
+        key = (s["dep"], s["ret"], s["origin"])
+        busy = (row["id"], key) in split.active
+        if s["dep"] < db.today() or s["status"] == "pending" and row["status"] not in ("queued", "running") and not busy:
+            continue
+        for i, part in enumerate(s["parts"]):
+            part["verify"] = states.get("|".join(key + (str(i),)))
+            part["sky_url"] = _part_url(p, s, part)
+            if not str(part["flight"].get("url")).startswith("https://"):
+                part["flight"]["url"] = None
+        out.append(dict(s, status="pending" if busy else s["status"]))
+    known = {(s["dep"], s["ret"], s["origin"]) for s in out}
+    return out + [dict(zip(("dep", "ret", "origin"), key), status="pending", parts=[]) for number, key in list(split.active) if number == row["id"] and key not in known]
+
+
+def _part_url(params, s, part):
+    """Skyscanner pre jednu časť skupiny."""
+    return _sky_url(dict(params, **{k: part[k] for k in ("adults", "children", "infants", "child_ages")}), dict(part["flight"], dep=s["dep"], ret=s["ret"], origin=s["origin"], search_id=None))
+
+
+def _split_key():
+    data = body()
+    key = tuple(data.get(k) for k in ("dep", "ret", "origin"))
+    if any(not isinstance(k, str) for k in key):
+        fail("bad_request")
+    return key
+
+
+@app.post("/api/searches/<int(max=2147483647):search_id>/split")
+def split_day(search_id):
+    """Skúsi rozdeliť skupinu v dňoch, na ktoré človek klikol."""
+    params = _search_or_404(search_id)["params"]
+    if not split.wanted(params):
+        fail("bad_request")
+    split.now(search_id, params, _split_key())
+    return jsonify(ok=True)
+
+
+@app.post("/api/searches/<int(max=2147483647):search_id>/split/verify")
+def verify_split(search_id):
+    """Každú časť rozdelenej skupiny overí na Skyscanneri zvlášť."""
+    row, key = _search_or_404(search_id), _split_key()
+    found = next((s for s in split_view(row) if (s["dep"], s["ret"], s["origin"]) == key and s["parts"]), None)
+    if found is None or verifier is None:
+        fail("not_found", status=404)
+
+    def save(number, part):
+        def store(flights, partial):
+            same = next((f for f in flights if kiwi.same_flight(f, part["flight"])), None)
+            db.save_split_sky(search_id, key, number, {"price": same and same["price"], "at": db.now()})
+        return store
+    for i, part in enumerate(found["parts"]):
+        if part["sky_url"]:
+            verifier.add(("split", search_id) + key + (str(i),), key[0], _back(row["params"], key[1]), part["sky_url"], save(i, part))
+    return jsonify(ok=True)
 
 
 def _all_past(row):
@@ -613,6 +685,7 @@ def refresh(search_id):
     if _all_past(_search_or_404(search_id)):
         fail("all_past")
     if db.get_status(search_id) not in ("queued", "running"):
+        db.drop_splits(search_id)
         db.reset_jobs(search_id, ("ok", "empty", "error"), with_rough=not db.has_exact(search_id))
         db.set_status(search_id, "queued")
         db.go_first(search_id)
