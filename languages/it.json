@@ -64,7 +64,7 @@
 
   "cal_need": "Scegli da dove e per dove voli: i giorni si coloreranno in base al prezzo.",
   "cal_what": "Prezzo indicativo partendo quel giorno, {0}.",
-  "cal_left": "Carico i prezzi ({0})…",
+  "cal_left": "Carico i prezzi, mancano circa {0}…",
   "cal_better": "Ricontrollo i prezzi dei giorni ({0})…",
   "g_middle": "medio",
   "about": "circa",

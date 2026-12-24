@@ -1,4 +1,6 @@
 """Ceny v kalendári."""
+import sys
+import threading
 import time
 from datetime import date, timedelta
 from unittest import mock
@@ -118,6 +120,83 @@ class Calendar(AppTest):
         db.save_day_prices("k", {day(0): 95}, exact=1)  # menej istá cena ju neprepíše
         self.assertEqual(prices("k")[day(0)]["price"], 80)
 
+    def test_first_month_is_finished_first(self):
+        cal, first = dayprices.DayPrices(), (date.today() + timedelta(70)).replace(day=1)
+        p, last = self.trip(nights=5, nights_to=5), first + timedelta(55)
+        view = cal.view(p, first, last)
+        near = cal.params["near"]
+        self.assertEqual(((near + timedelta(1)).day, near.month, view["left"]), (1, first.month, 56))
+        asked = self.work(cal, lambda kind, days: ({d.isoformat(): 100 for d in days[:2]}, True))
+        self.assertEqual([len(days) for _, days in asked[:8]], [7] * 8)
+        rest = [days[0] for _, days in asked[8:]]
+        self.assertEqual(len(rest), 24)  # z každej odpovede dva dni, v každom týždni ich chýba päť
+        self.assertEqual([d <= near for d in rest], sorted((d <= near for d in rest), reverse=True))
+        self.assertEqual(rest[:3], [first + timedelta(i) for i in (2, 4, 6)])
+        cal = dayprices.DayPrices()
+        cal.view(p, first, last)
+        cal.tasks.clear()
+        soon, later = ("quick", [first, first + timedelta(1)]), ("quick", [near + timedelta(3)])
+        cal._add([later, soon])
+        with mock.patch.object(kiwi.gate, "spare", return_value=1):
+            self.assertEqual(cal._next()[2], soon)
+            self.assertIsNone(cal._next())  # zásoba nestačí na oba mesiace, ďalší počká na prvý
+            cal.open, cal.left = True, 3
+            with mock.patch.object(kiwi.gate, "spare", return_value=kiwi.BURST):
+                cal.tasks.append(later)
+                self.assertEqual(cal._next()[2], later)  # zásoby je dosť, idú naraz
+            cal.doing.clear()
+            self.assertEqual(cal._next()[2], later)
+
+    def test_time_left(self):
+        cal, first = dayprices.DayPrices(), (date.today() + timedelta(70)).replace(day=1)
+        p = self.trip(nights=5, nights_to=5)
+        seconds = lambda: cal.view(p, first, first + timedelta(20))["left_s"]
+        with mock.patch.object(kiwi, "gate", kiwi.Gate()):
+            with mock.patch.object(kiwi.gate, "spare", return_value=kiwi.BURST):
+                self.assertEqual(seconds(), 2)  # všetko pôjde zo zásoby
+            with mock.patch.object(kiwi.gate, "spare", return_value=0):
+                before = seconds()
+                self.assertEqual(before, round((3 + dayprices.GAPS * 21 * 2 / 3) * kiwi.PACE))
+                self.assertEqual(cal.view(dict(p), first, first + timedelta(20), light=True)["left_s"], before + 2 * 2 * kiwi.RESERVE)
+                seconds()
+                cal.tasks.clear()
+                cal._add([("quick", [first + timedelta(i) for i in range(4)])])
+                slow = seconds()
+                for _ in range(6):
+                    cal._done("quick", [first, first + timedelta(1)], [("quick", [first])], None)  # každá otázka prinesie jeden deň
+                cal.tasks.clear()
+                cal._add([("quick", [first + timedelta(i) for i in range(4)])])
+                self.assertGreater(seconds(), slow)
+        self.assertEqual(cal.view(p, first, first + timedelta(20))["left"] > 0, cal.busy())
+
+    def test_watching_waits_for_the_colours(self):
+        cal, first, passed = dayprices.DayPrices(), date.today() + timedelta(40), []
+        self.assertFalse(cal.busy())
+        cal.view(self.trip(nights=5, nights_to=5), first, first + timedelta(6))
+        self.assertTrue(cal.busy())
+        self.assertEqual(kiwi.painting, server.calendar.busy)
+
+        def check():  # ako kontrola stráženej trasy vo vlastnom vlákne
+            kiwi.how.waits = lambda: kiwi.painting()
+            with kiwi.gate:
+                passed.append(1)
+        with mock.patch.object(kiwi, "painting", cal.busy), mock.patch.object(kiwi, "gate", kiwi.Gate()):
+            thread = threading.Thread(target=check, daemon=True)
+            thread.start()
+            with kiwi.gate:  # farby samy nečakajú
+                passed.append(0)
+            thread.join(.6)
+            self.assertEqual(passed, [0])
+            cal.stop()  # začalo sa hľadanie alebo je kalendár zavretý
+            thread.join(5)
+        self.assertEqual(passed, [0, 1])
+        self.assertFalse(cal.busy())
+        for work, inside in ((kiwi.Worker().check_favorites, "next_favorite"), (kiwi.Worker().watch_routes, "queue_routes")):
+            seen = []
+            with mock.patch.object(kiwi, "painting", return_value="farby"), mock.patch.object(kiwi.db, inside, side_effect=lambda *_: seen.append(kiwi.how.waits()) or sys.exit()):
+                self.assertRaises(SystemExit, work)
+            self.assertEqual(seen, ["farby"])
+
     def test_checking_waits_for_every_day(self):
         cal, first = dayprices.DayPrices(), date.today() + timedelta(40)
         p, last = self.trip(nights=5, nights_to=5), first + timedelta(13)
@@ -199,7 +278,10 @@ class Calendar(AppTest):
         view = cal.view(p, dep, dep + timedelta(7), back=dep, light=True)["days"]
         self.assertEqual({d: v["price"] for d, v in view.items() if v["price"]}, {day(2): 150, day(3): 200, day(4): 180, day(5): 170})
         need = lambda i, size: cal._reserve(cal.params, "quick", [dep + timedelta(i + n) for n in range(size)])
-        self.assertEqual([need(1, 7), need(29, 7), need(43, 7), need(1, 2)], [0, 0, dayprices.RESERVE, 8])  # niečo zo zásoby ostane hľadaniu
+        self.assertEqual([need(1, 7), need(29, 7), need(43, 7), need(1, 2)], [0, 0, dayprices.BACK, dayprices.BACK])  # niečo zo zásoby ostane hľadaniu
+        self.assertEqual([cal._reserve({"back": None, "light": True}, "quick", some) for some in (week, week[:2])], [0, 8])  # dni odletu nechajú viac, po výbere hneď treba návraty
+        self.assertLess(dayprices.RESERVE, kiwi.BURST - 1)  # inak by sa overovanie nikdy nespustilo
+        self.assertGreater(dayprices.RESERVE, kiwi.BURST - 5)  # overovanie zásobu nevyčerpá, berie iba to, čo sa priebežne dopĺňa
         self.assertEqual([cal._reserve({"back": None, "light": False}, kind, week) for kind in ("quick", "exact", "better", "lower")], [0, 4, dayprices.RESERVE, dayprices.RESERVE])
         self.assertFalse(cal._left(cal.plan))
         cal.stop()  # začalo sa hľadanie

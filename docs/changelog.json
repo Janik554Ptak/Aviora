@@ -1,5 +1,32 @@
 [
   {
+    "version": "2.3.1",
+    "en": {
+      "new": [
+        "While the calendar is loading, it says how much time is left instead of a number of days."
+      ],
+      "changed": [
+        "The calendar finishes the first shown month first and the next one after it.",
+        "Checks of favourite flights and watched routes wait until the calendar has its colours."
+      ],
+      "fixed": [
+        "After picking the departure day, the prices of return days came much later than in version 2.2."
+      ]
+    },
+    "sk": {
+      "new": [
+        "Kým sa kalendár načítava, píše, koľko času ešte zostáva, namiesto počtu dní."
+      ],
+      "changed": [
+        "Kalendár najprv dokončí prvý zobrazený mesiac a až potom ďalší.",
+        "Kontroly obľúbených letov a strážených trás počkajú, kým má kalendár farby."
+      ],
+      "fixed": [
+        "Po výbere dňa odletu prišli ceny dní návratu oveľa neskôr ako vo verzii 2.2."
+      ]
+    }
+  },
+  {
     "version": "2.3.0",
     "en": {
       "new": [

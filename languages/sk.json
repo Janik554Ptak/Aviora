@@ -67,7 +67,7 @@
 
   "cal_need": "Vyber odkiaľ a kam letíš, dni potom dostanú farbu podľa ceny.",
   "cal_what": "Orientačná cena pri odlete v daný deň, {0}.",
-  "cal_left": "Načítavam ceny ({0})…",
+  "cal_left": "Načítavam ceny, ešte asi {0}…",
   "cal_better": "Ešte overujem ceny dní ({0})…",
   "g_middle": "stredné",
   "about": "asi",

@@ -64,7 +64,7 @@
 
   "cal_need": "Piliin kung saan ka manggagaling at pupunta, at magkakakulay ang mga araw ayon sa presyo.",
   "cal_what": "Tinatayang presyo kung aalis sa araw na iyon, {0}.",
-  "cal_left": "Nilo-load ang mga presyo ({0})…",
+  "cal_left": "Nilo-load ang mga presyo, mga {0} pa…",
   "cal_better": "Sinusuri pa ang presyo ng mga araw ({0})…",
   "g_middle": "katamtaman",
   "about": "mga",

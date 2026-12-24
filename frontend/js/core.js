@@ -75,6 +75,11 @@ function duration(seconds) {
   if (seconds < 60) return t('under_minute');
   return t('about_min', (Math.round(seconds / 30) / 2).toLocaleString(LOCALE()));
 }
+/* „20 s“ alebo „1,5 min“ podľa zvoleného jazyka. Sekundy idú po piatich, aby číslo neposkakovalo. */
+function shortTime(seconds) {
+  const minutes = seconds > 75, time = minutes ? Math.round(seconds / 30) / 2 : Math.max(5, Math.ceil(seconds / 5) * 5);
+  return new Intl.NumberFormat(LOCALE(), { style: 'unit', unit: minutes ? 'minute' : 'second', unitDisplay: 'short' }).format(time);
+}
 function ago(at) {
   const min = Math.max(0, Math.round((Date.now() - new Date(at)) / 60000));
   if (min < 1) return t('now');

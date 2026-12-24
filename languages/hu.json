@@ -64,7 +64,7 @@
 
   "cal_need": "Válaszd ki, honnan hová repülsz, és a napok az ár szerint kapnak színt.",
   "cal_what": "Becsült ár az adott napi indulással, {0}.",
-  "cal_left": "Árak betöltése ({0})…",
+  "cal_left": "Árak betöltése, még kb. {0}…",
   "cal_better": "A napok árainak ellenőrzése ({0})…",
   "g_middle": "közepes",
   "about": "kb.",

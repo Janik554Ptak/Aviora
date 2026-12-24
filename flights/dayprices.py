@@ -1,6 +1,6 @@
 """Orientačné ceny do kalendára, v ktorom sa vyberá obdobie.
 
-Najprv idú naraz otázky na celé týždne a hneď po nich na dni, ktoré v odpovediach chýbali, takže farbu má čo najskôr každý deň.
+Najprv idú naraz otázky na celé týždne a hneď po nich na dni, ktoré v odpovediach chýbali, od najbližších, takže prvý zobrazený mesiac je hotový najskôr.
 Až keď je kalendár plný, potichu sa presne overia všetky dni od najlacnejších a pri tých najlacnejších sa skúsi, či Kiwi nezamlčalo ešte nižšiu cenu.
 Všetko je z Kiwi, rovnako ako výsledky hľadania, takže farby a výsledky k sebe sedia.
 """
@@ -22,8 +22,12 @@ RETRY = 20         # po toľkých sekundách sa skúsia znova dni, ktoré sa nep
 CHECKS = ("better", "lower")  # druhy otázok, ktoré cenu iba spresňujú: presná cena dňa a druhá kontrola, či nie je niečo lacnejšie
 LOWER = 10         # pri toľkých najlacnejších dňoch sa robí druhá kontrola
 GIVE_UP = 3        # po toľkých neúspechoch za sebou sa spresňovanie vzdá
-RESERVE = 14       # toľko zásoby otázok nechá presné overovanie farbám ďalšieho mesiaca a hľadaniu
+RESERVE = kiwi.BURST - 3  # presné overovanie berie iba to, čo by zo zásoby otázok pretieklo, aby farby po výbere dňa, ďalší mesiac aj hľadanie mali z čoho ísť hneď
+BACK = 3           # toľko nechajú hľadaniu farby dní návratu. Človek na ne čaká, a prvým letenkám toľko stačí
 FORGET = 12        # keď sa kalendár toľko sekúnd nepýta, je zavretý a načítavanie sa zastaví
+GAPS = .5          # taká časť dní zvyčajne chýba v odpovedi na celý týždeň
+GOT = 3, 2         # koľko dní prinesie koľko otázok na chýbajúce dni, spresní sa počas načítavania
+BUSY = 3           # toľko sekúnd od poslednej otázky okna sa počíta, že na farby niekto čaká
 LOOK_AGAIN = 30    # po koľkých sekundách sa znova pozrie, čo našli hľadania
 BASE = ("adults", "children", "infants", "cabin", "max_stops")
 
@@ -47,7 +51,8 @@ class DayPrices:
         self.tried, self.missed = set(), 0  # čo sa už spresňovalo a koľkokrát za sebou to nevyšlo
         self.open = False
         self.errors, self.failed, self.error = 0, None, None
-        self.asked = self.built = 0
+        self.asked = self.built = self.left = 0
+        self.got = GOT
         self.searched = (None, 0, {})   # čo našli hľadania, prejsť ich všetky pri každej otázke by trvalo
 
     def start(self):
@@ -55,15 +60,16 @@ class DayPrices:
             threading.Thread(target=self._run, daemon=True, name="calendar-%d" % i).start()
 
     def view(self, params, first, last, back=None, light=False, open=True):
-        """Známe ceny v období, počet dní, ktoré ešte nemajú farbu (left), a počet dní, ktoré sa už iba overujú (better).
+        """Známe ceny v období, počet dní, ktoré ešte nemajú farbu (left, o koľko sekúnd ju asi budú mať je left_s), a počet dní, ktoré sa už iba overujú (better).
 
         back je zvolený deň odletu: ceny sú potom za celú cestu podľa dňa návratu. light: vyberajú sa presné dátumy, hneď po výbere sa hľadá, preto treba nechať zásobu otázok.
         open False: kalendár je zavretý, vopred sa načítajú iba celé týždne."""
         first = max(first, (back or date.today()) + timedelta(1))
         key = json.dumps([trip_key(params), params["nights"], params["nights_to"]] + ([back.isoformat()] if back else []))
-        params = dict(params, back=back.isoformat() if back else None, light=light)
         wanted = [first + timedelta(i) for i in range((last - first).days + 1)]
         wanted = [d for d in wanted if not params.get("days") or d.weekday() in params["days"]]
+        near = max((d for d in wanted if (d.year, d.month) == (wanted[0].year, wanted[0].month)), default=None)
+        params = dict(params, back=back.isoformat() if back else None, light=light, near=near)  # near je posledný deň prvého zobrazeného mesiaca
         plan, now, limit = (key, tuple(wanted), light), time.time(), _ago(hours=FRESH_HOURS)
         found = {} if back else self._searched(plan, params, first, last, limit)
         with self.lock:
@@ -72,7 +78,7 @@ class DayPrices:
                 self.plan, self.params = plan, params  # iný mesiac nečaká na dni predošlého
                 self.tasks.clear()
                 self.better.clear()
-                self.errors, self.failed, self.error = 0, None, None
+                self.errors, self.failed, self.error, self.got = 0, None, None, GOT
             opened = open and not self.open or now - self.asked > FORGET
             self.open, self.asked = open, now
             if other or opened:
@@ -85,7 +91,7 @@ class DayPrices:
             missing = [d for d in wanted if d.isoformat() not in days]
             waiting = self._waiting()
             if missing and (other or opened or not waiting and now - self.built > RETRY):  # aj znova to, čo zlyhalo či medzitým zostarlo
-                self.tasks.extend(self._tasks(wanted, set(missing) - waiting, open))
+                self._add(self._tasks(wanted, set(missing) - waiting, open))
                 self.built = now
                 if self.tasks:
                     self.errors, self.failed, self.error = 0, None, None
@@ -96,13 +102,17 @@ class DayPrices:
                 if not self.better and not checking:
                     self.better.extend(exact or lower)  # najprv presná cena každého dňa, z nej je jasné, ktoré dni sú naozaj najlacnejšie
                 better = len(self.better) + len(checking) + (len(lower) if exact or any(task[0] == "better" for task in checking) else 0)
-            left = len(self._waiting())
-            error = self.error
+            self.left = left = len(self._waiting())
+            left_s, error = self._seconds(wanted[-1]) if left else 0, self.error
             self.lock.notify_all()
         for dep, price in (db.day_prices(key, first.isoformat(), last.isoformat(), _ago(days=OLD_DAYS)) if missing else {}).items():
             if dep not in days and price["price"] is not None:
                 days[dep] = {"price": price["price"], "exact": 0, "old": 1}
-        return {"days": days, "left": left, "better": better, "error": error}
+        return {"days": days, "left": left, "left_s": left_s, "better": better, "error": error}
+
+    def busy(self):
+        """Či niekto práve čaká na farby. Bez zámku, pýta sa na to spoločná vstupenka."""
+        return self.left > 0 and time.time() - self.asked < BUSY
 
     def _checks(self, wanted, days):
         """Čo ešte spresniť, od najlacnejších dní: presné ceny a druhá kontrola najlacnejších."""
@@ -111,10 +121,31 @@ class DayPrices:
         todo = lambda kind, some: [(kind, [d], of(d)["price"]) for d in some if (kind, d) not in self.tried]
         return todo("better", [d for d in priced if not of(d)["exact"]]), todo("lower", [d for d in priced[:LOWER] if of(d)["exact"] < 2])
 
+    def _started(self):
+        """Rozrobené otázky na farby zobrazeného kalendára."""
+        return [task for plan, task in self.doing if plan == self.plan and task[0] not in CHECKS]
+
     def _waiting(self):
         """Dni zobrazeného kalendára, na ktorých farbu sa ešte čaká."""
-        tasks = list(self.tasks) + [task for plan, task in self.doing if plan == self.plan and task[0] not in CHECKS]
-        return {d for task in tasks for d in task[1]}
+        return {d for task in [*self.tasks, *self._started()] for d in task[1]}
+
+    def _add(self, tasks):
+        """Celé týždne idú prvé, aby bolo rýchlo vidno aspoň niečo. Potom chýbajúce dni od najbližších."""
+        self.tasks = deque(sorted([*self.tasks, *tasks], key=lambda task: (len(task[1]) < WEEK, task[1][0])))
+
+    def _too_soon(self, days):
+        """Chýbajúce dni ďalšieho mesiaca počkajú na prvý mesiac, ak zásoba otázok nevystačí na oba."""
+        near = self.params["near"]
+        first = 0 if len(days) >= WEEK or days[0] <= near else sum(task[1][0] <= near for task in self._started())
+        return first > 0 and kiwi.gate.spare() < self._reserve(self.params, "quick", days) + 2 * first  # z odpovede zvyčajne vznikne ešte jedna otázka
+
+    def _seconds(self, last):
+        """Odhad, o koľko sekúnd bude mať farbu každý deň: zo zásoby hneď, ostatné otázky stálym tempom. Odoslané otázky už zo zásoby ubudli."""
+        sizes = [len(task[1]) for task in [*self.tasks, *self._started()]]
+        weeks = [n for n in sizes if n >= WEEK]
+        missing = GAPS * sum(weeks) + sum(n for n in sizes if n < WEEK)
+        questions = max(len(sizes), len(weeks) + missing * self.got[1] / self.got[0])
+        return round(max(2, (questions - kiwi.gate.inside - kiwi.gate.spare() + self._reserve(self.params, "quick", [last])) * kiwi.gate.pace))
 
     @staticmethod
     def _tasks(wanted, missing, open=True):
@@ -154,8 +185,10 @@ class DayPrices:
         """Koľko zásoby otázok nechať iným. Celé týždne idú hneď, farbu z nich dostane každý deň.
 
         Po výbere presných dátumov (light) sa zvyčajne hneď hľadá, preto dopĺňanie chýbajúcich čísel nechá hľadaniu dosť na prvé letenky."""
-        if kind in CHECKS or params["back"] and (days[0] - date.fromisoformat(params["back"])).days > 35:
+        if kind in CHECKS:
             return RESERVE
+        if params["back"]:
+            return 0 if len(days) >= WEEK and (days[0] - date.fromisoformat(params["back"])).days <= 35 else BACK
         if params["light"]:
             return 2 * kiwi.RESERVE if len(days) < WEEK else 0
         return kiwi.RESERVE if kind == "exact" else 0
@@ -176,6 +209,8 @@ class DayPrices:
                 self.plan = None  # po otvorení kalendára sa pokračuje tam, kde sa skončilo
                 return None
             if self.tasks:
+                if self._too_soon(self.tasks[0][1]):
+                    return None
                 task = self.tasks.popleft()
             elif self.open and not self._waiting():
                 task = self.better.popleft()
@@ -213,17 +248,19 @@ class DayPrices:
         with self.lock:
             self.doing.remove((plan, task))
             if plan == self.plan:
-                self._done(task[0], more, failed)
+                self._done(*task[:2], more, failed)
             self.lock.notify_all()
 
-    def _done(self, kind, more, failed):
+    def _done(self, kind, days, more, failed):
         if kind in CHECKS:
             self.missed = self.missed + 1 if failed else 0
             if self.missed >= GIVE_UP:
                 self.better.clear()  # farby už sú, overovanie sa potichu vzdá
             return
+        if len(days) < WEEK and not failed:
+            self.got = self.got[0] + len(days) - sum(len(rest) for _, rest in more), self.got[1] + 1
         if self.open:
-            self.tasks.extend(more)
+            self._add(more)
         self.errors = self.errors + 1 if failed else 0
         self.failed = failed or self.failed
         if self.errors >= 4:

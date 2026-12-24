@@ -38,7 +38,7 @@ function monthGrid(m) {
 }
 
 /* ---------- farby dní podľa ceny ---------- */
-const dayPrices = { key: '', days: {}, left: 0, better: 0, error: null };
+const dayPrices = { key: '', days: {}, left: 0, left_s: 0, better: 0, error: null };
 const tripBody = () => ({ origin: form.origin, dest: form.dest, nearby: form.nearby, oneway: form.oneway, days: byDates() ? [] : form.days, exact: byDates(), nights: form.nights || (byDates() ? STAYS[1] : null), nights_to: byDates() ? null : form.nights_to,
   flex: byDates() ? 0 : form.flex, bags: form.bags, adults: form.adults, children: form.children,
   infants: form.infants, child_ages: form.child_ages, cabin: form.cabin, kinds: kindsOf(form), max_stops: form.via ? form.max_stops : 0, self_transfer: form.self_transfer });
@@ -64,7 +64,7 @@ async function askPrices() {
       const got = await api('/calendar', { method: 'POST', body: { ...body, open, from: form.month + '-01', to: monthEnd(shiftMonth(form.month, 1)) } });
       if (mine !== askPrices.seq) return;
       Object.assign(dayPrices.days, got.days);
-      dayPrices.left = got.left; dayPrices.better = got.better; dayPrices.error = got.error ? errorText(got.error) : null;
+      dayPrices.left = got.left; dayPrices.left_s = got.left_s; dayPrices.better = got.better; dayPrices.error = got.error ? errorText(got.error) : null;
     } catch (e) {
       if (mine !== askPrices.seq) return;
       dayPrices.left = dayPrices.better = 0; dayPrices.error = e.message;
@@ -101,5 +101,5 @@ function paintPrices() {
     button.title = price != null ? `${day.exact ? '' : t('about') + ' '}${withEach(price, form)}` : day ? t('no_flight') : '';
   }
   $('cal-status').textContent = !form.origin || !form.dest ? t('cal_need') : dayPrices.error && !dayPrices.left ? dayPrices.error
-    : [backFrom() ? t('cal_back', dayFull(form.from)) : t('cal_what', lower(byDates() && !form.oneway ? t('days', form.nights || STAYS[1]) : tripText(form))), persons(form) > 1 ? t('note_all') : null, dayPrices.left ? t('cal_left', dayPrices.left) : dayPrices.better ? t('cal_better', dayPrices.better) : null].filter(Boolean).join(' ');
+    : [backFrom() ? t('cal_back', dayFull(form.from)) : t('cal_what', lower(byDates() && !form.oneway ? t('days', form.nights || STAYS[1]) : tripText(form))), persons(form) > 1 ? t('note_all') : null, dayPrices.left ? t('cal_left', shortTime(dayPrices.left_s)) : dayPrices.better ? t('cal_better', dayPrices.better) : null].filter(Boolean).join(' ');
 }

@@ -67,7 +67,7 @@
 
   "cal_need": "Choose where you fly from and to, and the days will be coloured by price.",
   "cal_what": "Estimated price when departing that day, {0}.",
-  "cal_left": "Loading prices ({0})…",
+  "cal_left": "Loading prices, about {0} left…",
   "cal_better": "Double-checking the prices of the days ({0})…",
   "g_middle": "medium",
   "about": "about",

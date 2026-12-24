@@ -64,7 +64,7 @@
 
   "cal_need": "Izaberi odakle i gde letiš, pa će se dani obojiti prema ceni.",
   "cal_what": "Okvirna cena za polazak tog dana, {0}.",
-  "cal_left": "Učitavam cene ({0})…",
+  "cal_left": "Učitavam cene, još oko {0}…",
   "cal_better": "Još proveravam cene po danima ({0})…",
   "g_middle": "srednje",
   "about": "oko",

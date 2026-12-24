@@ -64,7 +64,7 @@
 
   "cal_need": "Tria d’on i cap a on voles i els dies s’acoloriran segons el preu.",
   "cal_what": "Preu aproximat sortint aquell dia, {0}.",
-  "cal_left": "S’estan carregant els preus ({0})…",
+  "cal_left": "S’estan carregant els preus, falten uns {0}…",
   "cal_better": "S’estan comprovant els preus dels dies ({0})…",
   "g_middle": "mitjà",
   "about": "uns",

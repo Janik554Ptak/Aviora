@@ -68,12 +68,17 @@ class Gate:
         self.stock, self.at = min(BURST, self.stock + (now - self.at) / self.pace), now
         return self.stock
 
+    def spare(self):
+        """Zásoba pre toho, kto sa podľa nej iba rozhoduje."""
+        with self.free:
+            return self.left()
+
     def __enter__(self):
         with self.free:
             while True:
                 if getattr(how, "stopped", bool)():
                     raise Stopped
-                if self.inside < getattr(how, "at_once", AT_ONCE) and self.left() >= 1 + getattr(how, "reserve", 0):
+                if not getattr(how, "waits", bool)() and self.inside < getattr(how, "at_once", AT_ONCE) and self.left() >= 1 + getattr(how, "reserve", 0):
                     break
                 self.free.wait(.2)
             self.inside += 1
@@ -93,7 +98,8 @@ class Gate:
             self.free.notify_all()
 
 
-how = threading.local()  # ako sa má pýtať toto vlákno: at_once (koľko otázok smie ísť naraz), reserve (koľko zásoby má nechať iným), later (prázdnu odpoveď overí neskôr), stopped (či už netreba čakať)
+how = threading.local()  # ako sa má pýtať toto vlákno: at_once (koľko otázok smie ísť naraz), reserve (koľko zásoby má nechať iným), later (prázdnu odpoveď overí neskôr), stopped (či už netreba čakať), waits (či má počkať na dôležitejšie)
+painting = bool  # či sa práve načítavajú farby kalendára, kontroly obľúbených letov a trás vtedy počkajú
 gate = Gate()
 _bad = [0, None]  # koľko pokusov za sebou zlyhalo a posledná chyba
 
@@ -650,6 +656,13 @@ class Worker(threading.Thread):
 
     # ---------- obľúbené ----------
     def check_favorites(self):
+        how.waits = lambda: painting()  # hľadanie, ktoré robí to isté vlákno, sa tým nezdrží: pri jeho začiatku sa farby zastavia
+        try:
+            self._check_favorites()
+        finally:
+            how.waits = bool
+
+    def _check_favorites(self):
         while True:
             fav = db.next_favorite()
             if fav is None:
@@ -689,7 +702,7 @@ class Worker(threading.Thread):
     def watch_routes(self):
         """Vlastné vlákno: kontrola trasy má viac otázok a nesmie zdržať hľadanie. Kiwi stráži spoločná vstupenka.
         Zaraďuje aj obľúbené lety, lebo beží stále, aj keď sa práve dlho hľadá."""
-        how.reserve, self.looked = RESERVE, None
+        how.reserve, how.waits, self.looked = RESERVE, lambda: painting(), None
         while True:
             try:
                 self.watch_step()

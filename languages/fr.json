@@ -64,7 +64,7 @@
 
   "cal_need": "Choisissez le départ et l’arrivée, les jours seront colorés selon le prix.",
   "cal_what": "Prix estimé pour un départ ce jour-là, {0}.",
-  "cal_left": "Chargement des prix ({0})…",
+  "cal_left": "Chargement des prix, encore environ {0}…",
   "cal_better": "Vérification des prix des jours ({0})…",
   "g_middle": "moyen",
   "about": "environ",

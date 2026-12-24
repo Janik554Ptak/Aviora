@@ -73,6 +73,7 @@ SAFE = {
 app.json.ensure_ascii = False
 worker = kiwi.Worker()
 calendar = dayprices.DayPrices()
+kiwi.painting = calendar.busy
 travel = rides.Rides()
 verifier = frame = None  # nastaví sa len v okne na ploche
 tried = {}  # obľúbený let -> cena na Kiwi, pri ktorej sa naposledy overoval na Skyscanneri
