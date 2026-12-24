@@ -16,7 +16,7 @@ You pick a place, a period and how many nights you want to stay. Aviora checks e
 - **Up to 3 departure places** – compares them side by side, for example Vienna, Budapest and London
 - **Anywhere** – no destination in mind? It finds the cheapest places in Europe or in the whole world
 - **Return or one way**, direct flights or flights with stops
-- **Coloured price calendar** – green days are cheap, red days are expensive
+- **Coloured price calendar** – green days are cheap, red days are expensive, two months are filled in a few seconds
 - **Three views** – simple cards, a sortable table with filters, and charts of price by day, length of stay, travel time and airline
 - **Price check on Skyscanner** – opens the flight on Skyscanner and saves the price shown there
 - **Watch a whole route** – set your price and Aviora checks the entire period every 3 hours, then tells you when something drops to it and checks it on Skyscanner

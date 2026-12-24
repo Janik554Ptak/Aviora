@@ -65,6 +65,7 @@
   "cal_need": "Pasirink, iš kur ir kur skrendi, ir dienos nusispalvins pagal kainą.",
   "cal_what": "Apytikslė kaina išvykstant tą dieną, {0}.",
   "cal_left": "Įkeliamos kainos ({0})…",
+  "cal_better": "Dar tikrinamos pigiausios dienos ({0})…",
   "g_middle": "vidutinė",
   "about": "apie",
 

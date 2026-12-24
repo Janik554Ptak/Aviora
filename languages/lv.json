@@ -65,6 +65,7 @@
   "cal_need": "Izvēlies, no kurienes un kurp lido, un dienas iekrāsosies pēc cenas.",
   "cal_what": "Aptuvenā cena, izlidojot šajā dienā, {0}.",
   "cal_left": "Ielādē cenas ({0})…",
+  "cal_better": "Vēl pārbaudu lētākās dienas ({0})…",
   "g_middle": "vidēji",
   "about": "apmēram",
 

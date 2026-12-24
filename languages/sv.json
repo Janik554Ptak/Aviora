@@ -65,6 +65,7 @@
   "cal_need": "Välj varifrån och vart du flyger så färgas dagarna efter pris.",
   "cal_what": "Ungefärligt pris vid avresa den dagen, {0}.",
   "cal_left": "Hämtar priser ({0})…",
+  "cal_better": "Dubbelkollar de billigaste dagarna ({0})…",
   "g_middle": "medel",
   "about": "cirka",
 

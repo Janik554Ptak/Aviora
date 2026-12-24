@@ -525,12 +525,12 @@ def new_search():
 
 @app.post("/api/calendar")
 def calendar_prices():
-    """Ceny pre dva zobrazené mesiace. Kalendár sa pýta opakovane, kým niečo chýba. back je už zvolený deň odletu, vyberá sa návrat."""
+    """Ceny pre dva zobrazené mesiace. Kalendár sa pýta opakovane, kým niečo chýba. back je už zvolený deň odletu, vyberá sa návrat. open False: kalendár je ešte zavretý, ceny sa chystajú vopred."""
     data = body()
     first, last = _date(data, "from"), _date(data, "to")
     if not 0 <= (last - first).days <= 62:
         fail("bad_request")
-    return jsonify(calendar.view(_trip(data), first, last, _date(data, "back") if data.get("back") else None, light=bool(data.get("exact"))))
+    return jsonify(calendar.view(_trip(data), first, last, _date(data, "back") if data.get("back") else None, light=bool(data.get("exact")), open=data.get("open") is not False))
 
 
 def _search_or_404(search_id):

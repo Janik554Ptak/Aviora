@@ -1,88 +1,245 @@
 """Ceny v kalendári."""
+import time
 from datetime import date, timedelta
 from unittest import mock
 
 from tests.common import AppTest, flight, params
 from database import db
-from flights import kiwi
+from flights import dayprices, kiwi
 from places import places
 from server import server
 
 
 class Calendar(AppTest):
+    def setUp(self):
+        super().setUp()
+        self.addCleanup(kiwi.how.__dict__.clear)  # práca vlákna tu beží v hlavnom vlákne, jej nastavenie nesmie ostať ďalším testom
+        with db.connect(write=True) as con:
+            con.execute("DELETE FROM day_prices")
+
+    @staticmethod
+    def trip(**more):
+        return server._with_places({"params": params(nearby=[], **more)})["params"]
+
+    @staticmethod
+    def work(cal, answer):
+        """Prejde všetky úlohy v jednom vlákne. answer(druh, dni) vráti ceny podľa dňa a či je odpoveď plná."""
+        asked = []
+
+        def load(key, p, kind, days):
+            asked.append((kind, days))
+            prices, full = answer(kind, days)
+            db.save_day_prices(key, prices, exact=kind != "quick")
+            missing = [d for d in days if d.isoformat() not in prices]
+            return [("quick", missing)] if full and missing else []
+        with mock.patch.object(cal, "load", load):
+            while True:
+                job = cal._next()
+                if job is None:
+                    return asked
+                cal._do(*job)
+
     def test_calendar_prices(self):
-        cal, first = server.dayprices.DayPrices(), date.today() + timedelta(40)
+        cal, first = dayprices.DayPrices(), date.today() + timedelta(40)
         day = lambda i: (first + timedelta(i)).isoformat()
-        p = server._with_places({"params": params(nights=5, nights_to=5, nearby=[])})["params"]
-        view = cal.view(p, first, first + timedelta(5))
-        self.assertEqual((view["days"], view["left"]), ({}, 1 + 2 + 6))  # týždeň a dve trojice rýchlo, potom šesť dní presne
-        self.assertEqual(server.dayprices.DayPrices().view(dict(p, days=[first.weekday()]), first, first + timedelta(5))["left"], 1 + 1)
-        with mock.patch.object(kiwi, "quick", return_value=[flight(300, day(1), day(6)), flight(350, day(1), day(6))]):
-            cal.load(cal.plan[0], p, "quick", first, first + timedelta(2))
-        with mock.patch.object(kiwi, "search", side_effect=[[flight(280, day(1), day(6))], []]):
-            cal.load(cal.plan[0], p, "exact", first + timedelta(1), first + timedelta(1))
-            cal.load(cal.plan[0], p, "exact", first, first)
-        with mock.patch.object(kiwi, "quick", return_value=[flight(300, day(1), day(6))]):
-            cal.load(cal.plan[0], p, "quick", first, first + timedelta(2))  # rýchla cena presnú neprepíše
-        self.assertEqual(cal.view(p, first, first + timedelta(5))["days"], {day(0): {"price": None, "exact": 1}, day(1): {"price": 280, "exact": 1}})
-        sid = self.create(nights=5, date_from=day(3), date_to=day(8)).get_json()["id"]
-        self.run_worker(sid, lambda p, o, dep, ret, ret_to=None: [flight(210, dep, ret)])
-        view = server.dayprices.DayPrices().view(p, first, first + timedelta(5))
-        self.assertEqual((view["days"][day(3)]["price"], view["left"]), (210, 1 + 2 + 3))  # hotové hľadanie sa využije
-        body = dict(params(nights=5), **{"from": day(0), "to": day(5)})
-        self.assertEqual(self.http.post("/api/calendar", json=body, headers=self.head).status_code, 200)
-        self.assertEqual(self.http.post("/api/calendar", json=dict(body, dest=None), headers=self.head).get_json()["error"], "pick_dest")
-        self.http.delete("/api/searches/%d" % sid, headers=self.head)
+        week = [first + timedelta(i) for i in range(7)]
+        p = self.trip(nights=5, nights_to=5)
+        view = cal.view(p, first, first + timedelta(9))
+        self.assertEqual((view["days"], view["left"], view["better"]), ({}, 10, 0))
+        self.assertEqual([len(d) for _, d in cal.tasks], [7, 3])  # každý týždeň jedna otázka
+        key, asked = cal.plan[0], cal.params
+        some = [flight(300 + i, day(1 + i % 2), day(6 + i % 2)) for i in range(kiwi.FULL)]
+        with mock.patch.object(kiwi, "quick", return_value=some) as quick:
+            more = cal.load(key, asked, "quick", week)
+        self.assertEqual(quick.call_args.args[0]["days"], [])
+        self.assertEqual(more, [("quick", [week[0]] + week[3:])])  # plná odpoveď, na zvyšné dni sa treba spýtať
+        with mock.patch.object(kiwi, "quick", return_value=[flight(400, day(3), day(8)), flight(90, day(4), day(10)), flight(80, day(1), day(6))]) as quick:
+            self.assertEqual(cal.load(key, asked, *more[0]), [])  # neplná odpoveď: v ostatné dni nič neletí
+        self.assertEqual(quick.call_args.args[0]["days"], sorted(d.weekday() for d in more[0][1]))
+        days = cal.view(p, first, first + timedelta(9))["days"]
+        self.assertEqual([days[day(i)]["price"] for i in range(7)], [None, 300, 301, 400, None, None, None])  # iná dĺžka pobytu ani deň, na ktorý sa nepýtalo, sa neráta
+        with mock.patch.object(kiwi, "search", return_value=[flight(280, day(1), day(6))]):
+            cal.load(key, asked, "better", [week[1]])
+        with mock.patch.object(kiwi, "quick", return_value=[flight(290, day(1), day(6))]):
+            cal.load(key, asked, "quick", [week[1]])  # rýchla cena presnú neprepíše
+        self.assertEqual(cal.view(p, first, first + timedelta(9))["days"][day(1)], {"price": 280, "exact": 1})
+        useless = [flight(100 + i, day(0), day(9)) for i in range(kiwi.FULL)]  # samé cesty s inou dĺžkou
+        with mock.patch.object(kiwi, "quick", return_value=useless):
+            self.assertEqual(cal.load(key, asked, "quick", week[:2]), [("exact", [week[0]]), ("exact", [week[1]])])
         far = lambda c: places.arrives_later(places.known({"type": "airport", "kiwi": "VIE"}), places.known({"type": "country", "kiwi": c}))
         self.assertEqual([far(c) for c in ("JP", "TH", "GB", "US", "AE")], [1, 1, 0, 0, 0])
 
+    def test_only_some_weekdays(self):
+        cal, first = dayprices.DayPrices(), date.today() + timedelta(40)
+        p = self.trip(nights=5, nights_to=5, days=[first.weekday()])
+        self.assertEqual(cal.view(p, first, first + timedelta(27))["left"], 4)
+        days = cal.tasks[0][1]
+        day = lambda d, n=0: (d + timedelta(n)).isoformat()
+        with mock.patch.object(kiwi, "quick", return_value=[flight(200 + i, day(days[1]), day(days[1], 5)) for i in range(kiwi.FULL)]) as quick:
+            more = cal.load(cal.plan[0], cal.params, *cal.tasks[0])
+        self.assertEqual((quick.call_args.args[0]["days"], quick.call_args.args[2:]), ([first.weekday()], (days[0], days[-1])))
+        self.assertEqual(more, [("quick", [days[0], days[2]]), ("quick", [days[3]])])  # rovnaký deň v týždni, preto po častiach
+
+    def test_all_days_first_then_the_cheapest_ones_exactly(self):
+        cal, first = dayprices.DayPrices(), date.today() + timedelta(40)
+        p, last = self.trip(nights=5, nights_to=5), first + timedelta(27)
+        price = lambda d: 100 + (d - first).days
+        cal.view(p, first, last)
+
+        def answer(kind, days):  # každá prvá odpoveď prezradí iba tri dni
+            return {d.isoformat(): price(d) - (kind == "better") for d in (days[:3] if len(days) == 7 else days)}, len(days) == 7
+        asked = self.work(cal, answer)
+        self.assertEqual([(kind, len(days)) for kind, days in asked], [("quick", 7)] * 4 + [("quick", 4)] * 4)
+        view = cal.view(p, first, last)
+        self.assertEqual((len(view["days"]), view["left"], view["better"], {d["exact"] for d in view["days"].values()}), (28, 0, dayprices.BETTER, {0}))
+        asked = self.work(cal, answer)
+        self.assertEqual(asked, [("better", [first + timedelta(i)]) for i in range(dayprices.BETTER)])  # od najlacnejšieho
+        view = cal.view(p, first, last)
+        self.assertEqual((view["left"], view["better"], view["days"][first.isoformat()]), (0, 0, {"price": 99, "exact": 1}))
+        self.assertEqual(self.work(cal, answer), [])
+
+    def test_checking_waits_for_every_day(self):
+        cal, first = dayprices.DayPrices(), date.today() + timedelta(40)
+        p, last = self.trip(nights=5, nights_to=5), first + timedelta(13)
+        cal.view(p, first, last)
+        self.work(cal, lambda kind, days: ({d.isoformat(): 100 for d in days if d != last}, False))
+        self.assertEqual((cal.view(p, first, last)["better"], cal.better), (0, None))  # jeden deň stále chýba
+        db.save_day_prices(cal.plan[0], {last.isoformat(): 90}, exact=False)
+        self.assertEqual(cal.view(p, first, last)["better"], dayprices.BETTER)
+        busy = cal._next()
+        cal.tasks.append(("quick", [first]))
+        self.assertEqual((busy[2], cal._next()[2]), (("better", [last]), ("quick", [first])))  # farba má prednosť
+        self.assertIsNone(cal._next())  # overovanie čaká, kým sa rýchla otázka dokončí
+        cal.doing.clear()
+        cal.open = False
+        self.assertIsNone(cal._next())  # zavretý kalendár nič neoveruje
+        cal.open = True
+        with mock.patch.object(cal, "load", side_effect=kiwi.KiwiError("kiwi_http|429")):
+            cal._do(*cal._next())
+        view = cal.view(p, first, last)
+        self.assertEqual((view["better"], view["error"]), (0, None))  # farby sú, vzdá sa to potichu
+
+    def test_prices_are_prepared_before_opening(self):
+        cal, first = dayprices.DayPrices(), date.today() + timedelta(40)
+        p, last = self.trip(nights=5, nights_to=5), first + timedelta(13)
+        part = lambda kind, days: ({d.isoformat(): 100 for d in (days[:3] if len(days) == 7 else days)}, len(days) == 7)
+        self.assertEqual(cal.view(p, first, last, open=False)["left"], 14)
+        self.assertEqual([len(d) for _, d in self.work(cal, part)], [7, 7])  # iba celé týždne
+        self.assertEqual(cal.view(p, first, last, open=False)["left"], 0)
+        cal.built -= dayprices.RETRY + 1
+        view = cal.view(p, first, last, open=False)
+        self.assertEqual((len(view["days"]), view["left"], view["better"]), (6, 0, 0))
+        self.assertEqual(cal.view(p, first, last)["left"], 8)  # po otvorení sa doplní zvyšok
+        self.assertEqual([len(d) for _, d in self.work(cal, part)], [4, 4])
+        self.assertEqual(len(cal.view(p, first, last)["days"]), 14)
+        body = dict(params(nights=5), **{"from": first.isoformat(), "to": last.isoformat()})
+        for more, wanted in (({}, True), ({"open": False}, False)):
+            with mock.patch.object(server.calendar, "view", return_value={}) as asked:
+                self.assertEqual(self.http.post("/api/calendar", json=dict(body, **more), headers=self.head).status_code, 200)
+            self.assertIs(asked.call_args.kwargs["open"], wanted)
+        self.assertEqual(self.http.post("/api/calendar", json=dict(body, dest=None), headers=self.head).get_json()["error"], "pick_dest")
+
+    def test_older_prices_are_shown_until_new_ones_come(self):
+        cal, first = dayprices.DayPrices(), date.today() + timedelta(40)
+        p = self.trip(nights=5, nights_to=5)
+        cal.view(p, first, first + timedelta(3))
+        key, day = cal.plan[0], lambda i: (first + timedelta(i)).isoformat()
+        db.save_day_prices(key, {day(0): 100, day(1): 110, day(2): None}, exact=True)
+        db.save_day_prices(key, {day(3): 130}, exact=False)
+        with db.connect(write=True) as con:
+            con.execute("UPDATE day_prices SET at = ? WHERE dep <> ?", (dayprices._ago(hours=dayprices.FRESH_HOURS + 1), day(3)))
+        view = dayprices.DayPrices().view(p, first, first + timedelta(3))
+        self.assertEqual((view["left"], view["days"]), (3, {day(0): {"price": 100, "exact": 0, "old": 1}, day(1): {"price": 110, "exact": 0, "old": 1}, day(3): {"price": 130, "exact": 0}}))
+        db.save_day_prices(key, {day(0): 95}, exact=False)  # čerstvý odhad nahradí aj starú presnú cenu
+        self.assertEqual(cal.view(p, first, first + timedelta(3))["days"][day(0)], {"price": 95, "exact": 0})
+
     def test_prices_by_return_day(self):
-        cal, dep = server.dayprices.DayPrices(), date.today() + timedelta(40)
+        cal, dep = dayprices.DayPrices(), date.today() + timedelta(40)
         day = lambda i: (dep + timedelta(i)).isoformat()
-        p = server._with_places({"params": params(nights=5, nights_to=5)})["params"]
-        self.assertEqual(cal.view(p, dep, dep + timedelta(7), light=True)["left"], 1 + 3)  # stačí odhad, presné ceny príjdu po výbere
+        p = self.trip(nights=5, nights_to=5)
+        self.assertEqual(cal.view(p, dep, dep + timedelta(7), light=True)["left"], 8)
+        self.work(cal, lambda kind, days: ({d.isoformat(): 100 for d in days}, False))
+        self.assertEqual(cal.view(p, dep, dep + timedelta(7), light=True)["better"], 0)  # stačí odhad, presné ceny prídu po výbere
         view = cal.view(p, dep - timedelta(5), dep + timedelta(7), back=dep, light=True)
-        self.assertEqual((view["left"], cal.tasks[0]), (1 + 7, ("quick", dep + timedelta(1), dep + timedelta(7))))
-        with mock.patch.object(kiwi, "search", return_value=[flight(200, day(0), day(3)), flight(180, day(0), day(4))]) as search:
-            cal.load(cal.plan[0], cal.params, *cal.tasks[0])
-        self.assertEqual(search.call_args.args[2:], (day(0), day(1), day(7)))
-        self.assertEqual({d: v["price"] for d, v in cal.view(p, dep, dep + timedelta(7), back=dep, light=True)["days"].items()}, {day(3): 200, day(4): 180})
-        need = lambda i, size: cal._reserve(cal.params, "quick", dep + timedelta(i), dep + timedelta(i + size - 1))
-        self.assertEqual([need(1, 7), need(29, 7), need(43, 7), need(1, 1)], [0, 0, kiwi.BURST - 2, kiwi.BURST - 2])  # zásoba ostane hľadaniu
-        self.assertTrue(cal._known(cal.plan, "exact", dep + timedelta(3), dep + timedelta(3), back=day(0)))
+        week = [dep + timedelta(i) for i in range(1, 8)]
+        self.assertEqual((view["left"], cal.tasks[0]), (7, ("quick", week)))
+        answer = [flight(200, day(0), day(3)), flight(180, day(0), day(4))]
+        with mock.patch.object(kiwi, "search", return_value=answer * 8) as search:
+            more = cal.load(cal.plan[0], cal.params, *cal.tasks[0])
+        self.assertEqual((search.call_args.args[2:], search.call_args.kwargs), ((day(0), day(1), day(7)), {}))
+        self.assertEqual(more, [("quick", week[:2] + week[4:])])
+        with mock.patch.object(kiwi, "search", return_value=[flight(150, day(0), day(2))]) as search:
+            self.assertEqual(cal.load(cal.plan[0], cal.params, *more[0]), [])
+        self.assertEqual(search.call_args.kwargs, {"ret_fly_days": kiwi.fly_days(sorted(d.weekday() for d in more[0][1]))})
+        with mock.patch.object(kiwi, "search", return_value=[flight(170, day(0), day(5))]):
+            cal.load(cal.plan[0], cal.params, "exact", [week[4]])
+        view = cal.view(p, dep, dep + timedelta(7), back=dep, light=True)["days"]
+        self.assertEqual({d: v["price"] for d, v in view.items() if v["price"]}, {day(2): 150, day(3): 200, day(4): 180, day(5): 170})
+        need = lambda i, size: cal._reserve(cal.params, "quick", [dep + timedelta(i + n) for n in range(size)])
+        self.assertEqual([need(1, 7), need(29, 7), need(43, 7), need(1, 2)], [0, 0, dayprices.RESERVE, 8])  # niečo zo zásoby ostane hľadaniu
+        self.assertEqual([cal._reserve({"back": None, "light": False}, kind, week) for kind in ("quick", "exact", "better")], [0, 4, dayprices.RESERVE])
         self.assertFalse(cal._left(cal.plan))
         cal.stop()  # začalo sa hľadanie
         self.assertTrue(cal._left(cal.plan))
 
     def test_other_month_does_not_wait(self):
-        cal, first = server.dayprices.DayPrices(), date.today() + timedelta(40)
-        p = server._with_places({"params": params(nights=6, nights_to=6)})["params"]
+        cal, first = dayprices.DayPrices(), date.today() + timedelta(40)
+        p = self.trip(nights=6, nights_to=6)
         cal.view(p, first, first + timedelta(20))
         plan, _, task = cal._next()  # jedna požiadavka prvého mesiaca ešte beží
-        self.assertEqual(task, ("quick", first, first + timedelta(6)))
+        self.assertEqual(task, ("quick", [first + timedelta(i) for i in range(7)]))
         later = first + timedelta(100)
         self.assertFalse(cal._left(plan))
-        cal.view(p, later, later + timedelta(20))
+        self.assertEqual(cal.view(p, later, later + timedelta(20))["left"], 21)
         self.assertTrue(cal._left(plan))  # čakajúca požiadavka starého mesiaca uvoľní miesto
-        self.assertEqual(cal._next()[2], ("quick", later, later + timedelta(6)))
-        three = ("quick", later, later + timedelta(2))
-        self.assertFalse(cal._known(cal.plan, *three))
-        db.save_day_prices(cal.plan[0], {(later + timedelta(i)).isoformat(): 100 for i in range(3)}, exact=False)
-        self.assertTrue(cal._known(cal.plan, *three))
-        self.assertFalse(cal._known(cal.plan, "exact", later, later))
-        while cal.tasks[0][0] == "quick":
-            cal.tasks.popleft()
-        self.assertEqual(cal._next()[2][0], "exact")
+        with mock.patch.object(cal, "load", return_value=[("quick", [first])]):
+            cal._do(plan, cal.params, task)
+        self.assertEqual([task[1][0] for task in cal.tasks], [later + timedelta(i) for i in (0, 7, 14)])  # jej zvyšok sa už nežiada
+        cal.asked -= dayprices.FORGET + 1
+        self.assertIsNone(cal._next())  # zavretý kalendár
+        self.assertEqual(cal.view(p, later, later + timedelta(20))["left"], 21)
 
     def test_calendar_tries_again_after_failure(self):
-        cal, first = server.dayprices.DayPrices(), date.today() + timedelta(90)
-        p = server._with_places({"params": params(nights=4, nights_to=4)})["params"]
-        self.assertEqual(cal.view(p, first, first)["left"], 2)
-        cal.tasks.clear()  # všetko zlyhalo
-        cal.error = "kiwi_silent"
-        self.assertEqual((cal.view(p, first, first)["left"], cal.view(p, first, first)["error"]), (0, "kiwi_silent"))
-        cal.built -= server.dayprices.RETRY + 1
-        self.assertEqual((cal.view(p, first, first)["left"], cal.error), (2, None))
+        cal, first = dayprices.DayPrices(), date.today() + timedelta(90)
+        p = self.trip(nights=4, nights_to=4)
+        self.assertEqual(cal.view(p, first, first)["left"], 1)
+        with mock.patch.object(cal, "load", side_effect=kiwi.KiwiError("kiwi_silent")):
+            cal._do(*cal._next())
+        self.assertEqual([cal.view(p, first, first)[k] for k in ("left", "error")], [0, "kiwi_silent"])
+        cal.built -= dayprices.RETRY + 1
+        self.assertEqual((cal.view(p, first, first)["left"], cal.error), (1, None))
+
+    def test_threads_fill_the_calendar(self):
+        cal, first = dayprices.DayPrices(), date.today() + timedelta(40)
+        p, last = self.trip(nights=5, nights_to=5), first + timedelta(27)
+
+        def quick(params, origins, a, b, whole):
+            every = [a + timedelta(i) for i in range((b - a).days + 1)]
+            every = [d for d in every if not params["days"] or d.weekday() in params["days"]][:3]
+            return [flight(100 + i, every[i % len(every)].isoformat(), (every[i % len(every)] + timedelta(5)).isoformat()) for i in range(kiwi.FULL)]
+        with mock.patch.object(kiwi, "quick", quick), mock.patch.object(dayprices, "BETTER", 0):
+            cal.view(p, first, last)
+            cal.start()
+            until = time.time() + 20
+            while cal.view(p, first, last)["left"] and time.time() < until:
+                time.sleep(.02)
+            view = cal.view(p, first, last)
+        self.assertEqual((len(view["days"]), view["left"], view["error"], cal.doing), (28, 0, None, []))
+
+    def test_finished_search_is_used(self):
+        cal, first = dayprices.DayPrices(), date.today() + timedelta(40)
+        day = lambda i: (first + timedelta(i)).isoformat()
+        p = server._with_places({"params": params(nights=5, nights_to=5)})["params"]
+        cal.view(p, first, first + timedelta(5))
+        sid = self.create(nights=5, date_from=day(3), date_to=day(8)).get_json()["id"]
+        self.run_worker(sid, lambda p, o, dep, ret, ret_to=None: [flight(210, dep, ret)])
+        with mock.patch.object(cal, "_from_searches", side_effect=AssertionError):
+            cal.view(p, first, first + timedelta(5))  # hľadania sa neprechádzajú pri každej otázke
+        cal.stop()
+        view = cal.view(p, first, first + timedelta(5))
+        self.assertEqual((view["days"][day(3)]["price"], len(view["days"])), (210, 1))
+        self.assertEqual(dayprices.DayPrices().view(p, first, first + timedelta(5))["left"], 5)
+        self.http.delete("/api/searches/%d" % sid, headers=self.head)
 
     def test_quick_pass_of_a_search_is_not_exact(self):
         first = date.today() + timedelta(60)
@@ -92,7 +249,7 @@ class Calendar(AppTest):
             kiwi.Worker.save({"origin": params()["origin"]}, job, [flight(100, job["dep"], job["ret"])])
         p = server._with_places({"params": params(nights=6, nights_to=7)})["params"]
         limit = "2000-01-01"
-        found = lambda: server.dayprices.DayPrices._from_searches(p, first, first + timedelta(3), limit)[day(0)]
+        found = lambda: dayprices.DayPrices._from_searches(p, first, first + timedelta(3), limit)[day(0)]
         self.assertEqual(found(), {"price": 100, "exact": 0})
         for ret in (day(6), day(7)):
             kiwi.Worker.save({}, {"search_id": sid, "dep": day(0), "ret": ret, "origin": "VIE", "rough": 0}, [flight(110, day(0), ret)])

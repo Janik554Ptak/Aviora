@@ -57,7 +57,7 @@ class Gate:
     stock je zásoba požiadaviek, ktoré môžu ísť hneď, a dopĺňa sa jednou za pace sekúnd. Po odmietnutí sa tempo spomalí."""
     def __init__(self):
         self.free, self.inside = threading.Condition(), 0
-        self.stock, self.pace, self.at = BURST, PACE, time.time()
+        self.stock, self.pace, self.at, self.refused = BURST, PACE, time.time(), 0
 
     def left(self):
         now = time.time()
@@ -69,23 +69,27 @@ class Gate:
             while True:
                 if getattr(how, "stopped", bool)():
                     raise Stopped
-                if self.inside < AT_ONCE and self.left() >= 1 + getattr(how, "reserve", 0):
+                if self.inside < getattr(how, "at_once", AT_ONCE) and self.left() >= 1 + getattr(how, "reserve", 0):
                     break
                 self.free.wait(.2)
             self.inside += 1
             self.stock -= 1
+            how.since = time.time()
 
     def __exit__(self, kind, error, trace):
         with self.free:
             self.inside -= 1
-            if kind is KiwiError:
+            if kind is KiwiError and how.since < self.refused:
+                pass  # išla spolu s tou, za ktorú sa už spomalilo
+            elif kind is KiwiError:
+                self.refused = time.time()
                 self.stock, self.pace = min(self.stock, 0) - 2, min(3 * PACE, self.pace * 1.25)
             else:
                 self.pace = max(PACE, self.pace * .98)
             self.free.notify_all()
 
 
-how = threading.local()  # ako sa má pýtať toto vlákno: reserve (koľko zásoby má nechať iným), later (prázdnu odpoveď overí neskôr), stopped (či už netreba čakať)
+how = threading.local()  # ako sa má pýtať toto vlákno: at_once (koľko otázok smie ísť naraz), reserve (koľko zásoby má nechať iným), later (prázdnu odpoveď overí neskôr), stopped (či už netreba čakať)
 gate = Gate()
 _bad = [0, None]  # koľko pokusov za sebou zlyhalo a posledná chyba
 
@@ -220,19 +224,29 @@ def _surely(args):
     return flights
 
 
+def fly_days(days):
+    """Kiwi počíta dni od nedele, appka od pondelka."""
+    return ",".join(str((d + 1) % 7) for d in days)
+
+
+def stays(params, f):
+    """Či má cesta zadanú dĺžku."""
+    stay = (date.fromisoformat(f["in_dep"][:10]) - date.fromisoformat(f["out_dep"][:10])).days if f.get("in_dep") else 0
+    return params["nights"] <= stay <= params["nights_to"]
+
+
 def quick(params, origin, first, last, dest=None, whole=False):
     """Najlacnejšie lety pre niekoľko dní odletu naraz. Drahší deň v odpovedi môže chýbať. whole vráti odpoveď bez výberu."""
     args = dict(_common(params), flyFrom=origin, flyTo=dest or params["dest"]["kiwi"], departureDate=first.strftime("%d/%m/%Y"), departureDateTo=last.strftime("%d/%m/%Y"))
-    if params.get("days"):  # Kiwi počíta dni od nedele, appka od pondelka
-        args["fly_days"] = ",".join(str((d + 1) % 7) for d in params["days"])
+    if params.get("days"):
+        args["fly_days"] = fly_days(params["days"])
     if not params.get("oneway"):
         later = places.arrives_later(params["origin"], params["dest"])  # Kiwi počíta noci od príletu, appka dni od odletu
         args.update(nights_in_dst_from=max(0, params["nights"] - later), nights_in_dst_to=max(0, params["nights_to"] - later))
-    stay = lambda f: (date.fromisoformat(f["in_dep"][:10]) - date.fromisoformat(f["out_dep"][:10])).days if f.get("in_dep") else 0
     found = _surely(args)
     if whole:
         return found
-    return [f for f in found if params["nights"] <= stay(f) <= params["nights_to"] and not (kinds(params) == "via" and is_direct(f))]
+    return [f for f in found if stays(params, f) and not (kinds(params) == "via" and is_direct(f))]
 
 
 def search(params, origin, dep, ret, ret_to=None, dest=None, **more):

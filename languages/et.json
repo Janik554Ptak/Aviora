@@ -65,6 +65,7 @@
   "cal_need": "Vali, kust ja kuhu lendad, ja päevad värvuvad hinna järgi.",
   "cal_what": "Ligikaudne hind sel päeval väljudes, {0}.",
   "cal_left": "Laadin hindu ({0})…",
+  "cal_better": "Kontrollin veel odavaimaid päevi ({0})…",
   "g_middle": "keskmine",
   "about": "umbes",
 

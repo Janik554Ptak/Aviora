@@ -1,4 +1,6 @@
 """Otázky na Kiwi a výber letov z odpovedí."""
+import time
+import threading
 import http.client
 import ssl
 import urllib.error
@@ -63,6 +65,29 @@ class Kiwi(unittest.TestCase):
         for answer in ({"return_value": [monday] * kiwi.FULL}, {"side_effect": kiwi.KiwiError("kiwi_refused")}):  # keď to isté nie je, radšej sa opýta
             with mock.patch.object(kiwi, "quick", **answer):
                 self.assertTrue(kiwi.DirectDays(params()).maybe("VIE", "2027-05-05"))
+
+    def test_refusals_of_questions_sent_together_count_once(self):
+        gate, inside, go = kiwi.Gate(), threading.Barrier(5), threading.Event()
+
+        def ask():
+            kiwi.how.at_once = 4
+            try:
+                with gate:
+                    inside.wait(5)
+                    go.wait(5)
+                    raise kiwi.KiwiError("kiwi_refused")
+            except kiwi.KiwiError:
+                pass
+        crowd = [threading.Thread(target=ask) for _ in range(4)]
+        for one in crowd:
+            one.start()
+        inside.wait(5)  # štyri otázky sú vnútri naraz, viac než AT_ONCE
+        time.sleep(.05)
+        go.set()
+        for one in crowd:
+            one.join(5)
+        self.assertEqual((gate.inside, round(gate.pace, 2)), (0, round(kiwi.PACE * 1.25, 2)))
+        self.assertGreater(gate.left(), -3)
 
     def test_gate_keeps_the_pace(self):
         clock = [1000.0]

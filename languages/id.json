@@ -65,6 +65,7 @@
   "cal_need": "Pilih asal dan tujuan, lalu hari akan diwarnai menurut harga.",
   "cal_what": "Perkiraan harga jika berangkat hari itu, {0}.",
   "cal_left": "Memuat harga ({0})…",
+  "cal_better": "Memeriksa ulang hari termurah ({0})…",
   "g_middle": "sedang",
   "about": "sekitar",
 

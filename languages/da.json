@@ -65,6 +65,7 @@
   "cal_need": "Vælg, hvor du flyver fra og til, så farves dagene efter pris.",
   "cal_what": "Anslået pris ved afrejse den dag, {0}.",
   "cal_left": "Henter priser ({0})…",
+  "cal_better": "Dobbelttjekker de billigste dage ({0})…",
   "g_middle": "middel",
   "about": "ca.",
 

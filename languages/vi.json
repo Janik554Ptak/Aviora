@@ -65,6 +65,7 @@
   "cal_need": "Chọn nơi đi và nơi đến, các ngày sẽ được tô màu theo giá.",
   "cal_what": "Giá ước tính khi khởi hành ngày đó, {0}.",
   "cal_left": "Đang tải giá ({0})…",
+  "cal_better": "Đang kiểm tra lại những ngày rẻ nhất ({0})…",
   "g_middle": "trung bình",
   "about": "khoảng",
 

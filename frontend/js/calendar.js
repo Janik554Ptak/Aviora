@@ -38,7 +38,7 @@ function monthGrid(m) {
 }
 
 /* ---------- farby dní podľa ceny ---------- */
-const dayPrices = { key: '', days: {}, left: 0, error: null };
+const dayPrices = { key: '', days: {}, left: 0, better: 0, error: null };
 const tripBody = () => ({ origin: form.origin, dest: form.dest, nearby: form.nearby, oneway: form.oneway, days: byDates() ? [] : form.days, exact: byDates(), nights: form.nights || (byDates() ? STAYS[1] : null), nights_to: byDates() ? null : form.nights_to,
   flex: byDates() ? 0 : form.flex, bags: form.bags, adults: form.adults, children: form.children,
   infants: form.infants, child_ages: form.child_ages, cabin: form.cabin, kinds: kindsOf(form), max_stops: form.via ? form.max_stops : 0, self_transfer: form.self_transfer });
@@ -46,24 +46,31 @@ const tripBody = () => ({ origin: form.origin, dest: form.dest, nearby: form.nea
 /* Pri presných dátumoch sa po výbere odletu ukazujú ceny podľa dňa návratu. */
 const backFrom = () => byDates() && !form.oneway && form.from || null;
 
-/* Kým je kalendár otvorený, pýta sa na ceny dvoch zobrazených mesiacov. */
+const calendarOpen = () => !$('when-pop').hidden;
+function stopPrices() { clearTimeout(askPrices.timer); askPrices.seq = (askPrices.seq || 0) + 1; }
+/* Ceny sa začnú chystať, len čo je jasné odkiaľ a kam. Počas hľadania nie, zdržali by ho. */
+function loadAhead() {
+  stopPrices();
+  if (form.origin && form.dest && !anywhere(form.dest) && !runningNow()) askPrices.timer = setTimeout(askPrices, 400);
+}
+/* Pýta sa na ceny dvoch zobrazených mesiacov, kým niečo chýba. */
 async function askPrices() {
-  clearTimeout(askPrices.timer);
-  const mine = askPrices.seq = (askPrices.seq || 0) + 1;
-  if ($('when-pop').hidden) return;
+  stopPrices();
+  const mine = askPrices.seq, open = calendarOpen();
   const body = { ...tripBody(), back: backFrom() }, key = JSON.stringify({ ...body, origin: form.origin && form.origin.kiwi, dest: form.dest && form.dest.kiwi });
-  if (key !== dayPrices.key) Object.assign(dayPrices, { key, days: {}, left: 0, error: null });
+  if (key !== dayPrices.key) Object.assign(dayPrices, { key, days: {}, left: 0, better: 0, error: null });
   if (form.origin && form.dest && (body.nights || form.oneway)) {
     try {
-      const got = await api('/calendar', { method: 'POST', body: { ...body, from: form.month + '-01', to: monthEnd(shiftMonth(form.month, 1)) } });
+      const got = await api('/calendar', { method: 'POST', body: { ...body, open, from: form.month + '-01', to: monthEnd(shiftMonth(form.month, 1)) } });
       if (mine !== askPrices.seq) return;
       Object.assign(dayPrices.days, got.days);
-      dayPrices.left = got.left; dayPrices.error = got.error ? errorText(got.error) : null;
+      dayPrices.left = got.left; dayPrices.better = got.better; dayPrices.error = got.error ? errorText(got.error) : null;
     } catch (e) {
       if (mine !== askPrices.seq) return;
-      dayPrices.left = 0; dayPrices.error = e.message;
+      dayPrices.left = dayPrices.better = 0; dayPrices.error = e.message;
     }
-    if (dayPrices.left || dayPrices.error) askPrices.timer = setTimeout(askPrices, dayPrices.left ? 700 : 10000);  // po chybe to skúša ďalej
+    const wait = dayPrices.left ? 300 : !open ? 0 : dayPrices.better ? 2000 : dayPrices.error ? 10000 : 0;  // po chybe to skúša ďalej
+    if (wait) askPrices.timer = setTimeout(askPrices, wait);
   }
   paintPrices();
 }
@@ -86,13 +93,13 @@ function paintPrices() {
     const guess = !day && !button.disabled && dayPrices.left && limits ? guessPrice(button.dataset.day) : null, value = price ?? guess;
     const level = value != null && limits && flyDay(button.dataset.day) ? (value <= limits[0] ? 'c1' : value <= limits[1] ? 'c2' : 'c3') : null;
     button.classList.remove('c1', 'c2', 'c3', 'rough', 'guess');
-    if (guess != null && !button.classList.contains('edge')) button.classList.add('guess');
+    if ((guess != null || price != null && day.old) && !button.classList.contains('edge')) button.classList.add('guess');
     if (level) button.classList.add(level);
     if (price != null && !day.exact) button.classList.add('rough');
-    note.textContent = price != null ? moneyShort(price) : day && day.exact && !button.disabled ? '–' : '';
+    note.textContent = price != null ? (day.exact ? '' : '~') + moneyShort(price) : day && !button.disabled ? '–' : '';
     note.classList.toggle('long', note.textContent.length > 7);
-    button.title = price != null ? `${day.exact ? '' : t('about') + ' '}${money(price)}` : day && day.exact ? t('no_flight') : '';
+    button.title = price != null ? `${day.exact ? '' : t('about') + ' '}${money(price)}` : day ? t('no_flight') : '';
   }
   $('cal-status').textContent = !form.origin || !form.dest ? t('cal_need') : dayPrices.error && !dayPrices.left ? dayPrices.error
-    : [backFrom() ? t('cal_back', dayFull(form.from)) : t('cal_what', lower(byDates() && !form.oneway ? t('days', form.nights || STAYS[1]) : tripText(form))), persons(form) > 1 ? t('note_all') : null, dayPrices.left ? t('cal_left', dayPrices.left) : null].filter(Boolean).join(' ');
+    : [backFrom() ? t('cal_back', dayFull(form.from)) : t('cal_what', lower(byDates() && !form.oneway ? t('days', form.nights || STAYS[1]) : tripText(form))), persons(form) > 1 ? t('note_all') : null, dayPrices.left ? t('cal_left', dayPrices.left) : dayPrices.better ? t('cal_better', dayPrices.better) : null].filter(Boolean).join(' ');
 }

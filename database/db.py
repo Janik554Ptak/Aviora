@@ -514,7 +514,7 @@ def save_day_prices(key, prices, exact):
     """Rýchly odhad neprepíše čerstvú presnú cenu."""
     fresh = (datetime.now() - timedelta(hours=48)).isoformat()
     with connect(write=True) as con:
-        con.execute("DELETE FROM day_prices WHERE at < ?", ((datetime.now() - timedelta(days=5)).isoformat(),))
+        con.execute("DELETE FROM day_prices WHERE at < ?", ((datetime.now() - timedelta(days=14)).isoformat(),))
         con.executemany("""INSERT INTO day_prices VALUES (?, ?, ?, ?, ?) ON CONFLICT (key, dep) DO UPDATE
                            SET price = excluded.price, exact = excluded.exact, at = excluded.at WHERE excluded.exact OR NOT day_prices.exact OR day_prices.at < ?""",
                         [(key, dep, price, int(exact), now(), fresh) for dep, price in prices.items()])

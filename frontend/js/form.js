@@ -10,7 +10,10 @@ const BAGS = () => [['cabin', t('f_cabin')], ['checked', t('f_checked')]];
 
 /* ---------- vyskakovacie okienka pásu ---------- */
 const POPS = [['when-btn', 'when-pop'], ['stay-btn', 'stay-pop'], ['who-btn', 'who-pop']];
-function closePops() { for (const [b, p] of POPS) { $(p).hidden = true; $(b).setAttribute('aria-expanded', 'false'); } }
+function closePops() {
+  if (!$('stay-pop').hidden || !$('who-pop').hidden) loadAhead();  // dĺžka pobytu alebo cestujúci sa mohli zmeniť
+  for (const [b, p] of POPS) { $(p).hidden = true; $(b).setAttribute('aria-expanded', 'false'); }
+}
 function setupPops() {
   for (const [b, p] of POPS) {
     $(b).addEventListener('click', () => { const open = $(p).hidden; closePops(); $(p).hidden = !open; $(b).setAttribute('aria-expanded', String(open)); if (open && p === 'when-pop') askPrices(); });
@@ -122,7 +125,8 @@ function renderForm() {
   $('self-transfer').parentElement.title = t('self_transfer_hint');
   showHome('home-', form.homeOn, form.home || homeTown);
   for (const key of ['origin', 'dest']) if (form[key]) $(key).value = form[key].label;
-  renderStay(); renderNearby(); renderEstimate(); paintPrices(); askPrices();
+  renderStay(); renderNearby(); renderEstimate(); paintPrices();
+  if (calendarOpen()) askPrices();
 }
 function renderEstimate() {
   const n = plannedJobs(), box = $('estimate'), { burst, fast } = SETTINGS.speed;
@@ -176,6 +180,7 @@ async function submitForm(e) {
   $('submit').disabled = true;
   try {
     await Promise.all([commits.origin(), commits.dest()]);
+    stopPrices();  // zásoba otázok ostane hľadaniu
     const body = { ...tripBody(), date_from: form.from, date_to: form.to, home: form.homeOn ? form.home || homeTown || {} : null };
     const { id } = await api('/searches', { method: 'POST', body });
     localStorage.setItem('origin', JSON.stringify(form.origin));

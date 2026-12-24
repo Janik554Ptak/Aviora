@@ -10,7 +10,7 @@ function setupPlace(key) {
   const close = () => { list.hidden = true; input.setAttribute('aria-expanded', 'false'); active = -1; };
   const pick = place => {
     if (key === 'extra') { items = []; typed = input.value = ''; close(); addOrigin(place); return; }
-    form[key] = place; items = []; input.value = place.label; close(); if (key === 'origin') originChanged(); else renderEstimate(); };
+    form[key] = place; items = []; input.value = place.label; close(); if (key === 'origin') originChanged(); else renderEstimate(); loadAhead(); };
   const mark = () => [...list.children].forEach((li, i) => {
     li.setAttribute('aria-selected', i === active);
     if (i === active) li.scrollIntoView({ block: 'nearest' });
@@ -75,7 +75,7 @@ function renderNearby() {
   $('origins-note').textContent = full ? t('origins_max', SETTINGS.max_origins) : form.around.some(p => p.you) ? t('near_note') : '';
   choices($('nearby-list'), form.around.map(p => [p.kiwi, [p.label, p.km ? el('small', {}, [p.reach ? t('reach', p.reach) : null, `${p.km} km`].filter(Boolean).join(' · ')) : null].filter(Boolean)]), on, code => {
     form.nearby = on.has(code) ? form.nearby.filter(p => p.kiwi !== code) : [...form.nearby, form.around.find(p => p.kiwi === code)];
-    renderNearby(); renderEstimate();
+    renderNearby(); renderEstimate(); loadAhead();
   });
   if (full) for (const b of $('nearby-list').children) b.disabled = b.getAttribute('aria-pressed') !== 'true';
 }
@@ -83,7 +83,7 @@ function addOrigin(place) {
   if (place.kiwi === form.origin.kiwi) return;
   if (!form.around.some(p => p.kiwi === place.kiwi)) form.around = [place, ...form.around];
   if (!form.nearby.some(p => p.kiwi === place.kiwi)) form.nearby = [...form.nearby, place];
-  renderNearby(); renderEstimate();
+  renderNearby(); renderEstimate(); loadAhead();
 }
 const anywhere = p => !!p && p.type === 'anywhere';
 const flyDay = day => byDates() || !form.days.length || form.days.includes((parseDay(day).getDay() + 6) % 7);

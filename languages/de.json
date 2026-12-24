@@ -65,6 +65,7 @@
   "cal_need": "Wähle Start und Ziel, dann werden die Tage nach Preis eingefärbt.",
   "cal_what": "Ungefährer Preis bei Abflug an diesem Tag, {0}.",
   "cal_left": "Preise werden geladen ({0})…",
+  "cal_better": "Die günstigsten Tage werden noch geprüft ({0})…",
   "g_middle": "mittel",
   "about": "etwa",
 

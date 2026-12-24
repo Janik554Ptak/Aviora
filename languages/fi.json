@@ -65,6 +65,7 @@
   "cal_need": "Valitse mistä ja minne lennät, niin päivät värittyvät hinnan mukaan.",
   "cal_what": "Arvioitu hinta kyseisen päivän lähdölle, {0}.",
   "cal_left": "Ladataan hintoja ({0})…",
+  "cal_better": "Tarkistetaan vielä halvimmat päivät ({0})…",
   "g_middle": "keskitaso",
   "about": "noin",
 

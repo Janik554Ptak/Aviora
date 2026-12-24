@@ -65,6 +65,7 @@
   "cal_need": "Izberi, od kod in kam letiš, in dnevi se obarvajo po ceni.",
   "cal_what": "Okvirna cena ob odhodu na ta dan, {0}.",
   "cal_left": "Nalagam cene ({0})…",
+  "cal_better": "Še preverjam najcenejše dni ({0})…",
   "g_middle": "srednje",
   "about": "približno",
 

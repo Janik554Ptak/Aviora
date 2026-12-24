@@ -1,5 +1,34 @@
 [
   {
+    "version": "2.2.0",
+    "en": {
+      "new": [
+        "Prices for the calendar start loading as soon as you pick where from and where to, so many days are coloured before you open it.",
+        "Prices from the last two weeks are shown at once in a paler colour and fresh ones replace them."
+      ],
+      "changed": [
+        "The calendar fills all days of two months in a few seconds. Only then it quietly double-checks the 10 cheapest days.",
+        "An approximate price in the calendar has a ~ in front of it."
+      ],
+      "fixed": [
+        "Some days in the calendar used to stay without a price for a long time."
+      ]
+    },
+    "sk": {
+      "new": [
+        "Ceny do kalendára sa začnú načítavať, len čo vyberieš odkiaľ a kam, takže veľa dní má farbu ešte pred jeho otvorením.",
+        "Ceny z posledných dvoch týždňov sa ukážu hneď bledšou farbou a čerstvé ich nahradia."
+      ],
+      "changed": [
+        "Kalendár vyplní všetky dni dvoch mesiacov za pár sekúnd. Až potom potichu overí 10 najlacnejších dní.",
+        "Približná cena v kalendári má pred sebou vlnovku ~."
+      ],
+      "fixed": [
+        "Niektoré dni v kalendári ostávali dlho bez ceny."
+      ]
+    }
+  },
+  {
     "version": "2.1.5",
     "en": {
       "changed": [

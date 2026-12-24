@@ -59,6 +59,7 @@
 .days .guess.c3 { background: color-mix(in srgb, var(--c3) 45%, var(--surface)) !important; }
 .days .c1, .days .c2, .days .c3 { border: 1px solid var(--surface); }
 .cal-legend { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px 18px; min-height: 22px; }
+.cal-legend small { flex: 1 1 100%; }  /* vlastný riadok, aby okienko pri zmene textu neposkočilo */
 .cal-legend i, figcaption .c1, figcaption .c2, figcaption .c3 { width: 14px; height: 14px; border-radius: 4px; }
 .fly-days { flex-wrap: wrap; font-size: 14px; }
 .days button.skip { opacity: .38; }

@@ -65,6 +65,7 @@
   "cal_need": "Alege de unde și unde zbori, iar zilele vor fi colorate după preț.",
   "cal_what": "Preț estimat la plecarea în acea zi, {0}.",
   "cal_left": "Se încarcă prețurile ({0})…",
+  "cal_better": "Se verifică din nou cele mai ieftine zile ({0})…",
   "g_middle": "mediu",
   "about": "circa",
 

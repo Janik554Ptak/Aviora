@@ -65,6 +65,7 @@
   "cal_need": "Wybierz, skąd i dokąd lecisz, a dni dostaną kolor według ceny.",
   "cal_what": "Orientacyjna cena przy wylocie w danym dniu, {0}.",
   "cal_left": "Wczytuję ceny ({0})…",
+  "cal_better": "Sprawdzam jeszcze najtańsze dni ({0})…",
   "g_middle": "średnio",
   "about": "około",
 
