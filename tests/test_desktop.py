@@ -224,6 +224,21 @@ class Notices(unittest.TestCase):
         for card in (long, small, big):
             card.close()
 
+    def test_every_screen_has_its_own_stack(self):
+        """Na nižšej obrazovke by sa inak upozornenie počítalo od tých na vyššej a skončilo by pod jej okrajom."""
+        areas = {1: (0, 0, 1920, 1040), 2: (-1366, 0, 0, 728)}
+
+        def place(screen):
+            one = notice.Notice("Aviora", "text", lambda: None)
+            one.scale, one.card = 1, mock.Mock(**{"canvas.w": 372})
+
+            def info(handle, out):
+                out._obj.work = notice.wintypes.RECT(*areas[screen])
+            with mock.patch.object(notice, "user", mock.Mock(GetMonitorInfoW=info)):
+                return one._place(100)
+        with mock.patch.dict(notice._shown, clear=True):
+            self.assertEqual([place(1), place(1), place(2), place(1), place(2)], [(1536, 928), (1536, 816), (-384, 616), (1536, 704), (-384, 504)])
+
     def test_clicks(self):
         one = notice.Notice("Aviora", "Text", None)
         one.scale = 1

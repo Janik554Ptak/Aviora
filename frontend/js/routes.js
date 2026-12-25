@@ -55,7 +55,7 @@ function routeCard(r) {
   const again = async () => { await api(`/routes/${r.id}/check`, { method: 'POST' }).catch(e => toast(e.message)); loadFavorites(); };
   const verifySky = async () => { await api(`/routes/${r.id}/verify`, { method: 'POST' }).catch(e => toast(e.message)); loadFavorites(); };
   const find = () => { fillForm(r.params); const today = iso(new Date()); if (form.from < today) form.from = today; submitForm(); };
-  return el('article', { class: 'card fav-card' + (r.past ? ' past' : '') },
+  return el('article', { class: 'card fav-card' + (r.past ? ' past' : ''), 'data-id': 'r' + r.id },
     el('header', {}, el('span', { class: 'route-icon' }, icon('bell')), el('div', {}, el('h3', {}, searchName(r.params)), el('small', {}, searchDates(r.params))),
       el('button', { type: 'button', class: 'heart', 'aria-label': t('watch_stop'), title: t('watch_stop'), onclick: () => stopWatch(r) }, icon('bin'))),
     el('div', { class: 'fav-price' }, el('strong', {}, mainPrice(r) ? [money(mainPrice(r).value), eachPart(mainPrice(r).value, r.params)] : '–'), el('div', {}, r.current ? priceSide(r) : null)),
@@ -73,7 +73,7 @@ function routeCard(r) {
 }
 function renderRoutes() {
   $('route-section').hidden = !routes.length;
-  $('route-list').replaceChildren(...[...routes].sort((a, b) => a.past - b.past).map(routeCard));
+  swap($('route-list'), [...routes].sort((a, b) => a.past - b.past).map(routeCard));
   document.querySelectorAll('#route-list .plot').forEach(box => { const r = routes.find(x => x.id === +box.dataset.route); if (box.clientWidth) drawTrend(box, r.params, r.prices); });
 }
 

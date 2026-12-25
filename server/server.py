@@ -92,7 +92,7 @@ def _readable(kind, row_id):
     try:
         if kind == "search":
             _with_places(db.get_search(row_id))
-            app.json.dumps([s for s in search_list() if s["id"] == row_id])
+            app.json.dumps(search_list([row_id]))
         elif kind == "favorite":
             app.json.dumps(favorite_view(db.get_favorite(row_id), {}))
         else:
@@ -392,15 +392,16 @@ def price_gap():
     return {"airlines": airlines, "safe": max(0, min(.25, gaps[len(gaps) // 10])), "typical": max(0, min(.35, gaps[len(gaps) // 2]))}
 
 
-def search_list():
-    best = {}
-    for r in db.lowest_by_airports():
+def search_list(only=None):
+    """Hľadania s najnižšou cenou. only: čísla hľadaní, o ktoré ide, aby sa zbytočne nerátali všetky."""
+    best, today = {}, db.today()
+    for r in db.lowest_by_airports(only):
         if kiwi.usual(dict(r)):
             best[r["search_id"]] = min(r["price"], best.get(r["search_id"], r["price"]))
-    found = [_with_places(dict(s, best=best.get(s["id"]), past=_all_past(s))) for s in db.list_searches()]
+    found = [_with_places(dict(s, best=best.get(s["id"]), past=_all_past(s))) for s in db.list_searches() if only is None or s["id"] in only]
     for s in found:
         if s["params"]["home"] and s["best"] is not None:  # rovnaká suma, akú ukážu výsledky
-            flights = [f for f in db.get_flights(s["id"]) if f["dep"] >= db.today() and kiwi.usual(f)]
+            flights = [f for f in db.get_flights(s["id"]) if f["dep"] >= today and kiwi.usual(f)]
             costs = ride_costs(s["params"], flights, look=False)["prices"]
             s["best"] = min((f["price"] + costs[f["id"]][0] for f in flights), default=s["best"])
     return found

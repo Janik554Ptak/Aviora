@@ -16,9 +16,19 @@ function el(tag, props, ...children) {
 /* Klik do zoznamu ani ťahanie jeho posuvníka neberie poľu kurzor, inak by sa zoznam hneď zavrel. */
 const keepFocus = list => list.addEventListener('mousedown', e => e.preventDefault());
 
+/* Nakreslí zoznam znova. Čo bolo označené klávesnicou, ostane označené, inak by sa pri každej novej cene vrátila na začiatok stránky.
+   Lety sa spoznajú podľa data-id, tlačidlá v rade podľa poradia. */
+function swap(box, items) {
+  const now = document.activeElement, at = [...box.children].findIndex(x => x.contains(now)), old = box.children[at], parts = x => [...x.querySelectorAll('button, a[href]')], part = old ? parts(old).indexOf(now) : -1;
+  box.replaceChildren(...items);
+  if (!old) return;
+  const same = old.dataset.id ? items.find(x => x.dataset.id === old.dataset.id) : items[at], again = same && (part < 0 ? same : parts(same)[part]);
+  if (again) again.focus({ preventScroll: true });
+}
+
 /* Skupina tlačidiel, z ktorých je zvolené jedno (alebo viac, ak je value množina). */
 function choices(box, options, value, onPick) {
-  box.replaceChildren(...options.map(([key, label]) => el('button', { type: 'button', 'aria-pressed': String(value instanceof Set ? value.has(key) : value === key), onclick: () => onPick(key) }, label)));
+  swap(box, options.map(([key, label]) => el('button', { type: 'button', 'aria-pressed': String(value instanceof Set ? value.has(key) : value === key), onclick: () => onPick(key) }, label)));
 }
 
 async function api(path, options = {}) {

@@ -1,5 +1,30 @@
 [
   {
+    "version": "2.7.1",
+    "en": {
+      "changed": [
+        "Sorting can be turned off: the first click sorts upwards, the second downwards and the third turns it off. It works for favourites and for the table of results."
+      ],
+      "fixed": [
+        "In a narrow window the table of results scrolls sideways by itself again, not the whole page.",
+        "With two monitors, messages in the corner of each screen are stacked separately, so none ends up below the edge.",
+        "When you control Aviora with the keyboard, the selected button stays selected even after the prices refresh.",
+        "Saving to the database is faster, and signing in with many saved searches no longer recalculates all of them for each one."
+      ]
+    },
+    "sk": {
+      "changed": [
+        "Zoradenie sa dá vypnúť: prvé kliknutie zoradí nahor, druhé nadol a tretie ho vypne. Platí to pri obľúbených aj v tabuľke výsledkov."
+      ],
+      "fixed": [
+        "V úzkom okne sa do strany opäť posúva iba tabuľka výsledkov, nie celá stránka.",
+        "Pri dvoch monitoroch sa správy v rohu ukladajú na každom zvlášť, takže žiadna neskončí pod okrajom.",
+        "Keď Avioru ovládaš klávesnicou, vybrané tlačidlo ostane vybrané aj po obnovení cien.",
+        "Ukladanie do databázy je rýchlejšie a po prihlásení s mnohými hľadaniami sa už pri každom z nich neprepočítavajú všetky."
+      ]
+    }
+  },
+  {
     "version": "2.7.0",
     "en": {
       "new": [

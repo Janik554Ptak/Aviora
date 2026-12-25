@@ -31,15 +31,15 @@ const favView = { tab: 'simple', sort: 'price', dir: 1, filter: noFavFilter() },
 try {  // zobrazenie a poradie si počítač pamätá, filtre nie, aby nabudúce žiadny let nechýbal
   const kept = JSON.parse(localStorage.getItem('fav-view'));
   if (FAV_TABS.includes(kept.tab)) favView.tab = kept.tab;
-  if (FAV_SORTS.some(([key]) => key === kept.sort)) Object.assign(favView, { sort: kept.sort, dir: kept.dir === -1 ? -1 : 1 });
+  if (kept.sort === null || FAV_SORTS.some(([key]) => key === kept.sort)) Object.assign(favView, { sort: kept.sort, dir: kept.dir === -1 ? -1 : 1 });
 } catch (e) { /* prvé otvorenie alebo poškodený záznam */ }
 
 const favPasses = (v, f = favView.filter) => FAV_GROUPS.every(([key, , read]) => !f[key].size || read(v).some(([value]) => f[key].has(value))) &&
   (f.price == null || eachPrice(v) != null && Math.round(eachPrice(v)) <= f.price) && (f.hours == null || longest(v.flight) != null && longest(v.flight) <= f.hours * 60) && (!f.verified || !!v.sky);
 const favFilterCount = (f = favView.filter) => FAV_GROUPS.filter(([key]) => f[key].size).length + (f.price != null) + (f.hours != null) + f.verified;
-/* Čo už odletelo, je vždy na konci, a čo hodnotu nemá, je za tým, čo ju má. */
+/* Čo už odletelo, je vždy na konci, a čo hodnotu nemá, je za tým, čo ju má. Bez zoradenia idú lety tak, ako ich človek pridával. */
 function sortFavorites(list) {
-  const value = FAV_SORTS.find(([key]) => key === favView.sort)[2], price = v => eachPrice(v) ?? Infinity;
+  const value = favView.sort ? FAV_SORTS.find(([key]) => key === favView.sort)[2] : v => `${v.created_at}|${String(v.id).padStart(10, '0')}`, price = v => eachPrice(v) ?? Infinity;
   return [...list].sort((a, b) => {
     const x = value(a), y = value(b), order = x == null || y == null ? (x == null) - (y == null) : (typeof x === 'string' ? x.localeCompare(y, LOCALE()) : x - y) * favView.dir;
     return a.past - b.past || order || (price(a) === price(b) ? 0 : price(a) - price(b)) || a.dep.localeCompare(b.dep) || a.id - b.id;
@@ -53,7 +53,7 @@ function renderFavView() {
   const list = many ? sortFavorites(favorites.filter(v => favPasses(v))) : favorites;
   for (const name of FAV_TABS) $('fav-view-' + name).hidden = tab !== name;
   const nothing = () => el('p', { class: 'none' }, t('none_filter'));
-  if (tab === 'simple') $('fav-list').replaceChildren(...(list.length ? list.map(favoriteCard) : favorites.length ? [nothing()] : routes.length ? [] : [emptyFavorites()]));
+  if (tab === 'simple') swap($('fav-list'), list.length ? list.map(favoriteCard) : favorites.length ? [nothing()] : routes.length ? [] : [emptyFavorites()]);
   else if (tab === 'advanced') renderFavTable(list);
   else renderFavCharts(list);
 }
@@ -61,11 +61,11 @@ function renderFavView() {
 function changeFavView(values) {
   Object.assign(favView, values);
   localStorage.setItem('fav-view', JSON.stringify({ tab: favView.tab, sort: favView.sort, dir: favView.dir }));
-  const buttons = () => [...$('favorites-view').querySelectorAll('button')], at = buttons().indexOf(document.activeElement), inside = at >= 0 && !!document.activeElement.closest('#fav-tools, #fav-table thead');
+  const buttons = () => [...$('favorites-view').querySelectorAll('button')], at = buttons().indexOf(document.activeElement), inside = at >= 0 && !!document.activeElement.closest('#fav-tools');
   renderFavView();
   if (inside && !document.activeElement.closest('#favorites-view')) { const again = buttons()[at]; if (again) again.focus({ preventScroll: true }); }
 }
-const sortFavBy = key => changeFavView({ sort: key, dir: favView.sort === key ? -favView.dir : 1 });
+const sortFavBy = key => changeFavView(nextSort(key, favView));
 const sortArrow = key => key !== favView.sort ? '' : favView.dir > 0 ? ' ↑' : ' ↓';
 
 /* ---------- lišta a filtre ---------- */
@@ -127,14 +127,16 @@ function renderFavTable(list) {
     return [el('span', { class: level(v) }, eachMoney(each)), more > 0 ? el('small', {}, `+${money(more)}`) : null, n > 1 ? el('small', {}, `${money(mainPrice(v).value)} ${t('total_for', n)}`) : null, el('small', {}, `${v.sky ? '✓ Skyscanner' : 'Kiwi'}, ${ago(mainPrice(v).at)}`)];
   };
   const leg = (v, prefix, day) => v.flight[prefix + 'dep'] ? legCell(v.flight, prefix, day) : el('td', {}, '–');
-  const row = v => el('tr', { class: 'flight' + (v.past ? ' past' : ''), tabindex: 0, title: t('fav_open'), onclick: () => showFavorite(v.id), onkeydown: e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); showFavorite(v.id); } } },
+  const row = v => el('tr', { class: 'flight' + (v.past ? ' past' : ''), 'data-id': v.id, tabindex: 0, title: t('fav_open'), onclick: () => showFavorite(v.id), onkeydown: e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); showFavorite(v.id); } } },
     el('td', { class: 'price' }, price(v)),
     el('td', { class: 'wrap' }, el('b', {}, favoriteName(v)), el('small', {}, peopleText(v.params) + (v.params.cabin === 'economy' ? '' : `, ${lower(t(v.params.cabin))}`)), v.note ? el('small', { class: 'fav-note' }, v.note) : null, v.past ? el('small', {}, t('departed')) : reached(v) ? el('span', { class: 'badge ok' }, t('target_hit', money(v.target))) : null),
     leg(v, 'out_', v.dep), leg(v, 'in_', v.ret), el('td', {}, el('b', {}, nightsOf(v) == null ? '–' : t('days', nightsOf(v)))), el('td', {}, time(v)),
     el('td', { class: 'wrap' }, el('span', { class: 'with-logo' }, airlineLogo(airlinesOf(v).join(', ')), airlinesOf(v).join(', ') || '–')), el('td', {}, changeCell(v)));
   const head = [['price', 'c_price'], ['from', 'trip'], ['dep', 'c_dep'], [null, 'c_ret'], ['nights', 'stay_length'], ['time', 'c_total'], [null, 'c_airline'], ['change', 'h_change']];
-  $('fav-table').replaceChildren(el('thead', {}, el('tr', {}, head.map(([key, text]) => el('th', { 'aria-sort': key && key === favView.sort ? (favView.dir > 0 ? 'ascending' : 'descending') : null }, key ? el('button', { type: 'button', onclick: () => sortFavBy(key) }, t(text) + sortArrow(key)) : el('span', {}, t(text)))))),
-    el('tbody', {}, list.length ? list.map(row) : el('tr', {}, el('td', { colspan: head.length, class: 'none' }, t('none_filter')))));
+  const table = $('fav-table');
+  if (!table.tHead) table.append(el('thead', {}, el('tr')), el('tbody'));
+  swap(table.tHead.rows[0], head.map(([key, text]) => el('th', { 'aria-sort': key && key === favView.sort ? (favView.dir > 0 ? 'ascending' : 'descending') : null }, key ? el('button', { type: 'button', onclick: () => sortFavBy(key) }, t(text) + sortArrow(key)) : el('span', {}, t(text)))));
+  swap(table.tBodies[0], list.length ? list.map(row) : [el('tr', {}, el('td', { colspan: head.length, class: 'none' }, t('none_filter')))]);
 }
 /* Malá čiara vývoja ceny a o koľko percent sa zmenila od uloženia. Percentá sa dajú porovnať aj pri rôznom počte ľudí. */
 function changeCell(v) {

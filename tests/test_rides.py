@@ -97,6 +97,7 @@ class Whole(AppTest):
         self.assertEqual((best["origin"], whole(best), data["rides"]["prices"][str(best["id"])]), ("BUD", 163, [63, 1]))  # traja platiaci, dojča nie
         self.assertEqual({p for p, _ in data["rides"]["prices"].values()}, {63, 183})  # ostatné sa odhadnú podľa známych
         self.assertEqual([s["best"] for s in self.http.get("/api/searches").get_json() if s["id"] == sid], [163])
+        self.assertEqual(([(s["id"], s["best"]) for s in server.search_list([sid])], server.search_list([0]), server.search_list([])), ([(sid, 163)], [], []))  # iba vybrané hľadania
         one = self.http.get("/api/flights/%d/rides" % best["id"]).get_json()
         self.assertEqual((one["left"], one["there"]["offers"][0]["price"], one["back"]["offers"][0]["price"], one["there"]["km"], one["there"]["fuel"]), (0, 30, 33, 500, 60))
         self.http.post("/api/searches/%d/home" % sid, json={"home": None})

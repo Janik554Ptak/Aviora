@@ -85,7 +85,7 @@ const smallLeg = (f, prefix) => !f[prefix + 'dep'] ? null : el('p', {}, el('b', 
 
 function favoriteCard(v) {
   const f = v.flight, busy = v.status === 'queued' || v.status === 'running';
-  return el('article', { class: 'card fav-card' + (v.past ? ' past' : '') },
+  return el('article', { class: 'card fav-card' + (v.past ? ' past' : ''), 'data-id': v.id },
     el('header', {}, airlineLogo(oneName(f.airlines)), el('div', {}, el('h3', {}, favoriteName(v)), el('small', {}, datesOf(v.dep, v.ret, v.params.oneway))),
       el('button', { type: 'button', class: 'heart', 'aria-pressed': 'true', 'aria-label': t('fav_remove'), title: t('fav_remove'), onclick: () => removeFavorite(v) }, icon('heart'))),
     el('div', { class: 'fav-legs' }, smallLeg(f, 'out_'), smallLeg(f, 'in_')),
@@ -105,7 +105,7 @@ function renderFavorites() {
   const now = list => list.filter(v => !v.past).sort((a, b) => reached(b) - reached(a) || change1(a) - change1(b));
   const top = [...now(routes), ...now(favorites)].slice(0, 5);
   $('home-favorites').hidden = !top.length;
-  $('home-fav-list').replaceChildren(...top.map(v => v.route ? routeCard(v) : favoriteCard(v)));
+  swap($('home-fav-list'), top.map(v => v.route ? routeCard(v) : favoriteCard(v)));
   if (openFavorite != null) renderFavorite();
 }
 const emptyFavorites = () => el('div', { class: 'card empty-page' }, icon('heart'), el('p', {}, t('fav_empty')), el('button', { type: 'button', class: 'primary', onclick: () => { location.hash = ''; setTimeout(() => $(form.origin ? 'dest' : 'origin').focus(), 60); } }, t('search')));

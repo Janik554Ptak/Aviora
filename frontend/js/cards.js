@@ -4,7 +4,7 @@ function renderSimple() {
   const flights = filtered(), n = persons(state.data.params);
   renderHoursFound(); renderJaws(); renderSplits();
   const picks = Object.fromEntries(['cheapest', 'best', 'fastest'].map(o => [o, pick(flights, o)]));
-  $('sorts').replaceChildren(...Object.entries(picks).map(([order, rows]) => el('button', { type: 'button', 'aria-pressed': String(order === state.order), title: order === 'best' ? t('best_tip') : null, onclick: () => { state.order = order; state.open = null; renderSimple(); } },
+  swap($('sorts'), Object.entries(picks).map(([order, rows]) => el('button', { type: 'button', 'aria-pressed': String(order === state.order), title: order === 'best' ? t('best_tip') : null, onclick: () => { state.order = order; state.open = null; renderSimple(); } },
     el('span', {}, t(order)), el('b', {}, rows.length ? money(rows[0].price) : '–'), el('small', {}, rows.length && total(rows[0]) != null ? isOneway() ? hours(total(rows[0])) : t('per_leg', hours(Math.round(total(rows[0]) / 2))) : ' '))));
   // Miesta odletu a druhy letov vedľa seba, každé s najnižšou cenou.
   const lowestWith = (key, value) => { const old = filter[key]; filter[key] = value; const list = filtered(); filter[key] = old; return list.length ? pickPerDate(list, 'cheapest')[0].price : null; };
@@ -35,7 +35,7 @@ function renderSimple() {
   }
 
   const rows = picks[state.order], shown = state.all ? rows : rows.slice(0, TOP);
-  $('cards').replaceChildren(...(shown.length ? shown.map(card) : !state.data.flights.length && isBusy(state.data) ? [0, 1, 2].map(skeleton) : [el('p', { class: 'none' }, flights.length ? t('no_times') : emptyText())]));
+  swap($('cards'), shown.length ? shown.map(card) : !state.data.flights.length && isBusy(state.data) ? [0, 1, 2].map(skeleton) : [el('p', { class: 'none' }, flights.length ? t('no_times') : emptyText())]);
   $('more').hidden = rows.length <= TOP;
   $('more').textContent = state.all ? t('show_top') : t(isPlaces() ? 'rest_places' : isExact() ? 'show_more' : 'show_rest', rows.length - TOP);
 }
@@ -63,7 +63,7 @@ function card(f) {
   const n = persons(state.data.params), open = state.open === f.id, verified = f.source === 'skyscanner';
   const kiwiUrl = (verified ? cheapestKiwi(f) || {} : f).url, link = (href, name, text, main) => href ? el('a', { class: 'button' + (main ? ' primary' : ''), href, title: main ? null : text, target: '_blank', rel: 'noopener' }, main ? text : name) : null;
   const heading = isExact() ? el('h3', {}, f.airlines || '–') : isPlaces() ? el('h3', {}, placeOf(f).label, el('small', {}, ` ${country(placeOf(f))}`)) : el('h3', {}, datesText(f), isRange() ? el('small', {}, ` ${t('days', stayOf(f))}`) : null);
-  return el('article', { class: 'flight-card' + (open ? ' open' : ''), 'data-dep': f.dep },
+  return el('article', { class: 'flight-card' + (open ? ' open' : ''), 'data-id': f.id, 'data-dep': f.dep },
     el('div', { class: 'card-main' },
       el('header', {}, heading, el('span', {}, isPlaces() ? datesText(f) + (isRange() ? `, ${t('days', stayOf(f))}` : '') : isExact() ? datesText(f) : f.airlines || '')),
       f.out_dep ? [legRow(f, 'out_'), legRow(f, 'in_')] : el('p', { class: 'hint' }, t('no_leg')),

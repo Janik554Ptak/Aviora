@@ -63,6 +63,30 @@ class DamagedDatabase(unittest.TestCase):
             db.init()
         self.assertEqual(self.broken(), [])
 
+    def test_held_file_is_moved_later(self):
+        self.fill()
+        with mock.patch.object(db.os, "replace", side_effect=[PermissionError, PermissionError, None]) as move, mock.patch.object(db.time, "sleep"):
+            db._move(self.path, self.path + ".x")
+        self.assertEqual(move.call_count, 3)
+        with mock.patch.object(db.os, "replace", side_effect=PermissionError), mock.patch.object(db.time, "sleep"), self.assertRaises(PermissionError):
+            db._move(self.path, self.path + ".x")  # donekonečna sa nečaká
+
+
+class KeptOpen(unittest.TestCase):
+    def test_helper_files_stay_between_queries(self):
+        folder = tempfile.mkdtemp()
+        there = lambda: os.path.exists(os.path.join(folder, "letenky.db-wal"))
+        with mock.patch.object(db, "DATA_DIR", folder), mock.patch.object(db, "_kept", []):
+            db.init()
+            self.assertFalse(there())  # bez otvoreného spojenia ich SQLite po každej otázke zmaže
+            db.keep_open()
+            self.addCleanup(db._kept[0].close)
+            for i in range(300):
+                db.save_settings({"x": str(i) * 2000})
+            self.assertTrue(there())
+            self.assertLess(os.path.getsize(os.path.join(folder, "letenky.db-wal")), 6e6)  # zmeny sa priebežne ukladajú do hlavného súboru
+            self.assertEqual(db.get_settings()["x"], "299" * 2000)
+
 
 class OldDatabase(unittest.TestCase):
     def test_direct_flights_leave_searches_with_stops(self):

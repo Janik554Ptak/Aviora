@@ -15,6 +15,7 @@ from datetime import datetime, timedelta
 DATA_DIR = os.environ.get("LETENKY_DATA") or (os.path.join(os.environ["LOCALAPPDATA"], "Aviora") if getattr(sys, "frozen", False)
                                               else os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data"))
 _write_lock = threading.RLock()
+_kept = []  # spojenie, ktoré ostáva otvorené, kým appka beží
 
 # searches.turn: kedy človek hľadanie naposledy chcel. Kto ho má najvyššie, ide prvý.
 # owner: účet, ku ktorému riadok patrí, prázdny je bez účtu. Ukazujú sa iba riadky toho, kto je prihlásený.
@@ -134,6 +135,14 @@ def connect(write=False):
             _write_lock.release()
 
 
+def keep_open():
+    """Nechá jedno spojenie otvorené, kým appka beží. Po zatvorení posledného totiž SQLite uprace a zmaže pomocné súbory
+    a ďalšia otázka ich zakladá znova, čím každý zápis trvá asi trikrát dlhšie (vlastné meranie)."""
+    con = sqlite3.connect(os.path.join(DATA_DIR, "letenky.db"), timeout=15, check_same_thread=False)
+    con.execute("SELECT 1 FROM settings LIMIT 1").fetchall()  # súbory otvorí až prvé čítanie
+    _kept[:] = [con]
+
+
 class Damaged(Exception):
     """Súbor databázy je poškodený."""
 
@@ -164,7 +173,7 @@ def _repair():
     path, aside = os.path.join(DATA_DIR, "letenky.db"), os.path.join(DATA_DIR, "letenky-poskodena-%s.db" % datetime.now().strftime("%Y%m%d-%H%M%S"))
     for tail in ("", "-wal", "-shm"):
         if os.path.exists(path + tail):
-            os.replace(path + tail, aside + tail)
+            _move(path + tail, aside + tail)
     _prepare()
     with closing(sqlite3.connect(aside)) as old, connect(write=True) as con:
         con.execute("PRAGMA foreign_keys = OFF")
@@ -181,6 +190,17 @@ def _repair():
         except sqlite3.DatabaseError as e:
             logging.warning("Majitelia riadkov sa nedajú zistiť: %s", e)
     save_settings({"repaired": True})
+
+
+def _move(path, target):
+    """Appka pri hodinách, ktorá sa práve zatvára, môže súbor ešte chvíľu držať."""
+    for left in range(20, -1, -1):
+        try:
+            return os.replace(path, target)
+        except PermissionError:
+            if not left:
+                raise
+            time.sleep(.25)
 
 
 def _rescue(old, con, table):
@@ -288,10 +308,12 @@ def list_searches():
     return [_search_row(r) for r in rows]
 
 
-def lowest_by_airports():
+def lowest_by_airports(only=None):
+    """Najnižšie ceny hľadaní podľa letísk. only: čísla hľadaní, o ktoré ide."""
+    some = "" if only is None else " AND search_id IN (%s)" % ",".join("?" * len(only))
     with connect() as con:
-        return con.execute("""SELECT search_id, out_from, out_to, in_from, in_to, MIN(price) AS price FROM flights WHERE dep >= ?
-                              GROUP BY search_id, out_from, out_to, in_from, in_to""", (today(),)).fetchall()
+        return con.execute("""SELECT search_id, out_from, out_to, in_from, in_to, MIN(price) AS price FROM flights WHERE dep >= ?%s
+                              GROUP BY search_id, out_from, out_to, in_from, in_to""" % some, (today(), *(only or ()))).fetchall()
 
 
 def get_search(search_id):

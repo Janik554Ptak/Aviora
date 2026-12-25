@@ -27,7 +27,7 @@ user.SetWindowPos.argtypes = [c_void_p, c_void_p, c_int, c_int, c_int, c_int, c_
 user.GetForegroundWindow.restype = user.MonitorFromWindow.restype = user.LoadCursorW.restype = c_void_p
 user.MonitorFromWindow.argtypes, user.GetMonitorInfoW.argtypes = [c_void_p, wintypes.DWORD], [c_void_p, c_void_p]
 user.LoadCursorW.argtypes = [c_void_p, c_void_p]
-_lock, _shown, _started = threading.Lock(), {}, []  # _shown: okienko -> jeho horný okraj
+_lock, _shown, _started = threading.Lock(), {}, []  # _shown: okienko -> na ktorej obrazovke je a jeho horný okraj
 
 
 class MonitorInfo(ctypes.Structure):
@@ -138,12 +138,13 @@ class Notice:
         info = MonitorInfo(size=ctypes.sizeof(MonitorInfo))
         user.GetMonitorInfoW(user.MonitorFromWindow(user.GetForegroundWindow(), 1), byref(info))
         gap, area = round(GAP * self.scale), info.work
+        screen = (area.left, area.top)
         with _lock:
-            low = min(_shown.values(), default=area.bottom)
+            low = min((top for where, top in _shown.values() if where == screen), default=area.bottom)
             y = low - gap - height
             if y < area.top:
                 y = area.bottom - gap - height
-            _shown[self] = y
+            _shown[self] = screen, y
         return area.right - gap - self.card.canvas.w, y
 
     def run(self):

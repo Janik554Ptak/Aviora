@@ -69,6 +69,7 @@ def window(address):
         frame = Frame()
         server.on_background = system.start_with_windows
         server.start(desktop=frame)
+        db.keep_open()
         http = serve(5211, server)
         threading.Thread(target=http.serve_forever, daemon=True).start()
         now = server.settings()
@@ -145,7 +146,7 @@ def tell(server, now, words, done, away, ring, notify):
     money = lambda euros: rates.money(euros, now["currency"])
     if done:
         ring()  # hneď, ešte pred čítaním z databázy
-        text = away and system.finished(done, server.search_list(), words, money)
+        text = away and system.finished(done, server.search_list(done), words, money)
         if text:
             notify("Aviora", text, str(done[-1]))
     found = system.news(server.watched(), server.noticed, words, money, only_targets=now["background"] != "on")
@@ -174,6 +175,7 @@ def background():
     from languages import texts
     from server import server
     server.start()
+    db.keep_open()
     if server.settings()["currency"] != "EUR":
         rates.current()
     wanted = []
@@ -184,6 +186,7 @@ def background():
 def dev():
     from server import server
     server.start()
+    db.keep_open()
     print("Aviora beží na http://127.0.0.1:5210", flush=True)
     serve(5210, server).serve_forever()
 
