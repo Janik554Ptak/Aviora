@@ -4,6 +4,7 @@ Stránka si zmenu okna pýta cez /api/window v server/server.py, k objektom Pyth
 Windows Forms, preto sa mení priamo cez jeho vlastnosti. Všetky rozmery sú v skutočných bodoch obrazovky.
 """
 import ctypes
+import os
 import threading
 
 from database import db
@@ -216,6 +217,25 @@ class Frame:
     def forget(self):
         """Vymaže cookies zo stránok Skyscannera."""
         self._window.clear_cookies()
+
+    def trim(self, most=50e6):
+        """Zahodí obrázky a skripty, ktoré si prehliadač odložil zo stránok Skyscannera, keď ich je veľa. Cookies ani nastavenia stránky sa to netýka."""
+        size = 0
+        for store in ("Cache", "Code Cache"):
+            for folder, _, names in os.walk(os.path.join(db.DATA_DIR, "prehliadac", "EBWebView", "Default", store)):
+                for name in names:
+                    try:
+                        size += os.path.getsize(os.path.join(folder, name))
+                    except OSError:  # prehliadač ho práve zmazal
+                        pass
+        if size <= most:
+            return False
+
+        def action():
+            from Microsoft.Web.WebView2.Core import CoreWebView2BrowsingDataKinds as Kinds
+            self._window.native.browser.webview.CoreWebView2.Profile.ClearBrowsingDataAsync(Kinds.DiskCache)
+        self._ui(action)
+        return True
 
     def grab(self):
         """Začiatok ťahania okna bez okrajov."""

@@ -2,6 +2,7 @@
 import os
 import struct
 import sys
+import tempfile
 import threading
 import time
 import unittest
@@ -15,7 +16,7 @@ from currencies import rates
 from database import db
 from desktop import notice, sounds, system, window
 from desktop.window import Frame
-from flights import kiwi
+from flights import kiwi, skyscanner
 from languages import texts
 from server import server
 
@@ -181,6 +182,52 @@ class Announce(AppTest):
                 user.GetForegroundWindow.return_value = 77
                 user.GetWindowThreadProcessId.side_effect = lambda _, out: setattr(out._obj, "value", owner)
                 self.assertEqual(system.aside(), aside, owner)
+
+
+class Tidy(AppTest):
+    """Vracanie miesta na disku."""
+    def test_only_a_big_store_is_cleared(self):
+        folder, frame = tempfile.mkdtemp(), Frame()
+        frame._window, frame._ui = mock.MagicMock(), lambda action: self.assertIsNone(action())
+        clear = frame._window.native.browser.webview.CoreWebView2.Profile.ClearBrowsingDataAsync
+        for name, size in (("Cache/Cache_Data/f_1", 700), ("Code Cache/js/a", 400), ("Network/Cookies", 5000)):
+            path = os.path.join(folder, "prehliadac", "EBWebView", "Default", *name.split("/"))
+            os.makedirs(os.path.dirname(path))
+            with open(path, "wb") as f:
+                f.write(b"x" * size)
+        core = Box(CoreWebView2BrowsingDataKinds=Box(DiskCache="stránky"))
+        with mock.patch.object(window.db, "DATA_DIR", folder), mock.patch.dict(sys.modules, {"Microsoft": Box(), "Microsoft.Web": Box(), "Microsoft.Web.WebView2": Box(), "Microsoft.Web.WebView2.Core": core}):
+            self.assertFalse(frame.trim(1100))
+            clear.assert_not_called()
+            self.assertTrue(frame.trim(1099))
+            clear.assert_called_once_with("stránky")  # iba odložené stránky, nie cookies
+        with mock.patch.object(window.db, "DATA_DIR", tempfile.mkdtemp()):
+            self.assertFalse(frame.trim(0))  # prehliadač ešte nič neodložil
+
+    def test_only_in_a_quiet_moment(self):
+        for quiet, broken, expected in ((True, None, ["databáza", "stránky"]), (False, None, []), (True, OSError, ["stránky"])):
+            done, waits = [], []
+            frame = Box(trim=lambda: done.append("stránky"))
+            with mock.patch.object(main.db, "shrink", side_effect=broken or (lambda: done.append("databáza"))), mock.patch.object(main.logging, "exception") as told:
+                main.tidy(Box(quiet=lambda: quiet), frame, waits.append, lambda: len(waits) < 2)
+            self.assertEqual((done, waits, told.call_count), (expected, [main.TIDY_FIRST, main.TIDY_EVERY], int(bool(broken))))
+        with mock.patch.object(main.db, "shrink") as shrink:  # stráženie pri hodinách okno nemá
+            waits = []
+            main.tidy(Box(quiet=lambda: True), None, waits.append, lambda: len(waits) < 2)
+            shrink.assert_called_once_with()
+
+    def test_quiet(self):
+        verifier = skyscanner.Verifier()
+        with mock.patch.object(server, "verifier", verifier):
+            self.assertTrue(server.quiet())
+            verifier.add(("search", 1), "2027-05-01", "2027-05-08", "https://example.com", None)
+            self.assertFalse(server.quiet())
+            verifier._set(("search", 1), "failed", "empty")
+            self.assertTrue(server.quiet())
+        search_id = self.create().get_json()["id"]
+        self.assertFalse(server.quiet())
+        db.set_status(search_id, "done")
+        self.assertTrue(server.quiet())
 
 
 class Sounds(unittest.TestCase):

@@ -1,12 +1,14 @@
 """Spoločné veci pre testy: pripravené odpovede, zadanie hľadania a appka s vlastnou databázou."""
 import os
 import shutil
+import sys
 import tempfile
 import unittest
 from datetime import date, timedelta
 from unittest import mock
 
 os.environ["LETENKY_DATA"] = tempfile.mkdtemp()  # skutočnej databázy sa testy nedotknú
+sys.modules.setdefault("_wmi", None)  # nemá ho ani hotová appka, dôvod je v installer/aviora.spec
 from database import db  # noqa: E402
 from flights import kiwi  # noqa: E402
 from places import places  # noqa: E402

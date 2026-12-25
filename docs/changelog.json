@@ -1,5 +1,28 @@
 [
   {
+    "version": "2.7.2",
+    "en": {
+      "changed": [
+        "Aviora takes up less space. Pictures and scripts of the pages where prices are verified are cleared once there is more than 50 MB of them, only while nothing is being searched or verified. Your searches, favourites, sign-in and cookies stay.",
+        "After you delete searches, the file with your data shrinks too.",
+        "The installed program no longer contains files that Windows already has."
+      ],
+      "fixed": [
+        "Aviora no longer asks a Windows service for the version of Windows at every start. In rare cases that could close the app."
+      ]
+    },
+    "sk": {
+      "changed": [
+        "Aviora zaberá menej miesta. Obrázky a skripty stránok, na ktorých sa overujú ceny, sa vyčistia, keď ich je viac než 50 MB, a to iba vtedy, keď sa nič nehľadá ani neoveruje. Hľadania, obľúbené, prihlásenie aj cookies ostanú.",
+        "Po zmazaní hľadaní sa zmenší aj súbor s tvojimi údajmi.",
+        "V nainštalovanom programe už nie sú súbory, ktoré Windows má aj tak."
+      ],
+      "fixed": [
+        "Aviora sa už pri každom spustení nepýta služby Windows na verziu systému. Vo výnimočnom prípade to mohlo appku zavrieť."
+      ]
+    }
+  },
+  {
     "version": "2.7.1",
     "en": {
       "changed": [

@@ -27,6 +27,7 @@ from database import db
 from desktop import system
 
 SHOW_ANYWAY = 25  # ak by stránka nenahlásila, že je hotová, okno sa ukáže po toľkých sekundách
+TIDY_FIRST, TIDY_EVERY = 60, 600  # po koľkých sekundách od spustenia sa uprace a ako často potom
 
 
 def serve(port, server):
@@ -103,6 +104,7 @@ def window(address):
         view.events.closed += close_others
         threading.Thread(target=show, daemon=True).start()
         threading.Thread(target=tell_news, args=(server, frame.show, frame), daemon=True, name="news").start()
+        threading.Thread(target=tidy, args=(server, frame), daemon=True, name="tidy").start()
         system.on("window-show", frame.front)
         system.on("window-quit", frame.quit)
         # private_mode=False: súhlas s cookies na Skyscanneri stačí potvrdiť raz.
@@ -168,6 +170,19 @@ def tell_version(server, frame, words, told, notice):
         server.verify_hits()
 
 
+def tidy(server, frame=None, wait=time.sleep, alive=lambda: True):
+    """Keď sa nič nehľadá ani neoveruje, vráti miesto na disku, ktoré appka nepotrebuje."""
+    wait(TIDY_FIRST)
+    while alive():
+        for work in (db.shrink,) + ((frame.trim,) if frame else ()):
+            try:
+                if server.quiet():
+                    work()
+            except Exception:  # plný disk či práve zatvárané okno, skúsi sa nabudúce
+                logging.exception("Upratovanie sa nepodarilo")
+        wait(TIDY_EVERY)
+
+
 def background():
     if system.running("window") or not system.claim("tray"):
         return
@@ -180,6 +195,7 @@ def background():
         rates.current()
     wanted = []
     threading.Thread(target=tell_news, args=(server, wanted.append), daemon=True, name="news").start()
+    threading.Thread(target=tidy, args=(server,), daemon=True, name="tidy").start()
     system.tray(texts.load(server.settings()["lang"]), wanted)
 
 

@@ -143,6 +143,23 @@ def keep_open():
     _kept[:] = [con]
 
 
+def shrink(least=5e6):
+    """Po zmazaných hľadaniach ostáva v súbore prázdne miesto. Keď ho je aspoň štvrtina, súbor sa prepíše bez neho, údaje sa nemenia."""
+    with connect(write=True) as con:
+        page, pages, free = (con.execute("PRAGMA " + name).fetchone()[0] for name in ("page_size", "page_count", "freelist_count"))
+        if free * page < least or free * 4 < pages:
+            return False
+        con.execute("VACUUM")
+        con.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    return True
+
+
+def searching():
+    """Či niečo prihláseného človeka čaká na hľadanie alebo sa hľadá."""
+    with connect() as con:
+        return con.execute("SELECT 1 FROM searches WHERE status IN ('queued', 'running') AND " + MINE).fetchone() is not None
+
+
 class Damaged(Exception):
     """Súbor databázy je poškodený."""
 

@@ -131,6 +131,11 @@ def start(desktop=None):
         updates.clean()
 
 
+def quiet():
+    """Nič sa nehľadá ani neoveruje."""
+    return not db.searching() and not (verifier and verifier.busy())
+
+
 @app.before_request
 def only_local():
     # Cudzia webová stránka nesmie appku ovládať cez prehliadač.

@@ -165,6 +165,10 @@ class Verifier:
             self.queue.append((key, dep, ret, url, save))
             self.lock.notify()
 
+    def busy(self):
+        with self.lock:
+            return any(job["state"] in ("queued", "running") for job in self.jobs.values())
+
     def states(self, group, number):
         """Stav overení, kľúčom je zvyšok kľúča spojený zvislou čiarou."""
         with self.lock:

@@ -88,6 +88,38 @@ class KeptOpen(unittest.TestCase):
             self.assertEqual(db.get_settings()["x"], "299" * 2000)
 
 
+class Shrink(unittest.TestCase):
+    def test_empty_space_is_returned(self):
+        folder = tempfile.mkdtemp()
+        size = lambda: os.path.getsize(os.path.join(folder, "letenky.db"))
+
+        def everything():
+            with db.connect() as con:
+                return [[tuple(r) for r in con.execute("SELECT rowid, * FROM %s ORDER BY rowid" % table)] for table in ("searches", "jobs", "flights", "price_history", "settings")]
+        with mock.patch.object(db, "DATA_DIR", folder), mock.patch.object(db, "_kept", []):
+            db.init()
+            db.keep_open()  # tak beží aj appka
+            self.addCleanup(db._kept[0].close)
+            ids = []
+            for i in range(8):
+                ids.append(db.create_search("Hľadanie %d" % i, {"nights": 7}, [("2027-05-%02d" % d, "2027-06-01", None, "VIE", 0) for d in range(1, 29)]))
+                for d in range(1, 29):
+                    db.save_flights(ids[-1], "2027-05-%02d" % d, "2027-06-01", "VIE", "kiwi", [flight(100 + n, "2027-05-%02d" % d, "2027-06-01", url="https://www.kiwi.com/" + "x" * 200) for n in range(8)], lowest=100)
+            self.assertFalse(db.shrink(1e5))  # nič prázdne
+            for i in ids[:6]:
+                db.delete_search(i)
+            with db.connect(write=True) as con:
+                con.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            before, data = size(), everything()
+            self.assertFalse(db.shrink(1e9))  # málo prázdneho miesta sa neoplatí
+            self.assertTrue(db.shrink(1e5))
+            self.assertLess(size(), before / 2)
+            self.assertEqual(everything(), data)
+            self.assertFalse(db.shrink(1e5))
+            db.save_settings({"lang": "sk"})
+            self.assertEqual(db.get_settings()["lang"], "sk")
+
+
 class OldDatabase(unittest.TestCase):
     def test_direct_flights_leave_searches_with_stops(self):
         day, back = "2027-05-01", "2027-06-01"
