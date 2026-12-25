@@ -56,7 +56,7 @@ function renderCharts() {
 
   const seen = focus == null ? flights : flights.filter(f => f.origin === focus), originColor = f => (series.find(s => s.key === f.origin) || series[0]).color;
   const timed = exact ? everyFlight(seen, 'fastest') : ['cheapest', 'best', 'fastest'].flatMap(order => seen.length ? pickPerDate(seen, order) : []).filter(f => total(f) != null);
-  drawScatter($('g-scatter'), [...new Map(timed.map(f => [f.id, f])).values()], originColor, openFlight);
+  drawScatter($('g-scatter'), [...new Map(timed.map(f => [f.id, f])).values()].map(f => ({ f, price: f.price, time: total(f), color: originColor(f), title: isPlaces() ? placeOf(f).label : datesText(f), rows: [[full(f.price), hours(total(f)), originColor(f)], ['', f.airlines || '']] })), t(isOneway() ? 'c_out' : 'c_total'), p => openFlight(p.f));
   $('f-grid').hidden = !isRange() || isPlaces();
   if (!$('f-grid').hidden) drawGrid($('g-grid'), pickPerStay(seen.filter(f => !f.open_jaw)), d.days.map(x => x.dep), many ? originColor : null, openFlight);
 

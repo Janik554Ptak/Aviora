@@ -594,5 +594,10 @@
   "jaw_same": "kapareho ng presyo ng karaniwang flight",
   "jaw_only": "Walang nakitang karaniwang flight sa araw na iyon.",
   "progress_jaw": "Handa na ang mga presyo, sinusubukang hatiin ang flight: {0} sa {1} araw, natitira {2}.",
-  "e_jaw_need": "Para mahati ang flight, magdagdag ng ikalawang lugar ng alis o lungsod na babalikan."
+  "e_jaw_need": "Para mahati ang flight, magdagdag ng ikalawang lugar ng alis o lungsod na babalikan.",
+  "sort_by": "Ayusin ayon sa",
+  "fav_each": "Inihahambing ang mga presyo bawat tao.",
+  "g_trips": "Mga biyahe sa kalendaryo",
+  "g_trips_sub": "Mula alis hanggang balik ang bawat bar at ang kulay nito ang nagpapakita ng presyo. I-click para buksan ang flight.",
+  "g_from": "Pinakamababang presyo ayon sa lugar ng alis"
 }

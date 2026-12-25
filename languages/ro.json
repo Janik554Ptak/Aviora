@@ -594,5 +594,10 @@
   "jaw_same": "același preț ca un zbor obișnuit",
   "jaw_only": "În acea zi nu s-a găsit niciun zbor obișnuit.",
   "progress_jaw": "Prețurile sunt gata, încerc să împart zborul: {0} din {1} zile, mai sunt {2}.",
-  "e_jaw_need": "Pentru a împărți zborul, adaugă un al doilea loc de plecare sau un oraș din care te întorci."
+  "e_jaw_need": "Pentru a împărți zborul, adaugă un al doilea loc de plecare sau un oraș din care te întorci.",
+  "sort_by": "Sortează după",
+  "fav_each": "Prețurile sunt comparate de persoană.",
+  "g_trips": "Călătoriile în calendar",
+  "g_trips_sub": "Fiecare bară merge de la plecare la întoarcere, iar culoarea ei arată prețul. Dă clic pentru a deschide zborul.",
+  "g_from": "Cel mai mic preț după locul de plecare"
 }

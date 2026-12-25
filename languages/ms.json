@@ -594,5 +594,10 @@
   "jaw_same": "harga sama dengan penerbangan biasa",
   "jaw_only": "Tiada penerbangan biasa ditemui pada hari itu.",
   "progress_jaw": "Harga sudah siap, cuba memisahkan penerbangan: {0} daripada {1} hari, baki {2}.",
-  "e_jaw_need": "Untuk memisahkan penerbangan, tambah tempat berlepas kedua atau bandar untuk pulang."
+  "e_jaw_need": "Untuk memisahkan penerbangan, tambah tempat berlepas kedua atau bandar untuk pulang.",
+  "sort_by": "Isih mengikut",
+  "fav_each": "Harga dibandingkan bagi setiap orang.",
+  "g_trips": "Perjalanan dalam kalendar",
+  "g_trips_sub": "Setiap bar bermula dari berlepas hingga pulang dan warnanya menunjukkan harga. Klik untuk membuka penerbangan.",
+  "g_from": "Harga terendah mengikut tempat berlepas"
 }

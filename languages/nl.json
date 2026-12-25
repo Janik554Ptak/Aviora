@@ -594,5 +594,10 @@
   "jaw_same": "zelfde prijs als een gewone vlucht",
   "jaw_only": "Op die dag is geen gewone vlucht gevonden.",
   "progress_jaw": "De prijzen zijn klaar, ik probeer de vlucht op te splitsen: {0} van {1} dagen, nog {2}.",
-  "e_jaw_need": "Voeg een tweede vertrekplaats toe of een stad om vanuit terug te vliegen om de vlucht op te splitsen."
+  "e_jaw_need": "Voeg een tweede vertrekplaats toe of een stad om vanuit terug te vliegen om de vlucht op te splitsen.",
+  "sort_by": "Sorteren op",
+  "fav_each": "Prijzen worden per persoon vergeleken.",
+  "g_trips": "Reizen op de kalender",
+  "g_trips_sub": "Elke balk loopt van vertrek tot terugreis en de kleur toont de prijs. Klik om de vlucht te openen.",
+  "g_from": "Laagste prijs per vertrekplaats"
 }

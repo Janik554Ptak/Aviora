@@ -28,6 +28,22 @@
 .fav-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 #fav-body .links { margin-top: 0; }
 
+/* zoradenie, filtre a tabuľka */
+#fav-tools { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.fav-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.fav-bar > b { font-weight: 600; font-size: 14px; }
+#fav-filter-toggle { display: flex; align-items: center; gap: 8px; margin-left: auto; padding: 4px 12px; font-size: 14px; }
+#fav-filter-toggle[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
+#fav-filters { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 6px 32px; padding: 8px 18px; }
+#fav-filters .filter { border: 0; padding-block: 8px; align-content: start; }
+#fav-groups { display: contents; }
+#fav-groups small { margin-left: 5px; }
+#fav-table .past { opacity: .6; }
+#fav-table .price small { font-weight: 400; }
+#fav-table th > span { display: block; padding: 11px 7px; }
+#fav-table td .badge { margin-top: 3px; }
+.fav-change { display: flex; align-items: center; gap: 8px; }
+
 /* strážené trasy */
 #route-section { padding-bottom: 14px; }
 .route-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; background: var(--wash); color: var(--accent); }

@@ -594,5 +594,10 @@
   "jaw_same": "sama hinta kuin tavallisella lennolla",
   "jaw_only": "Sinä päivänä ei löytynyt tavallista lentoa.",
   "progress_jaw": "Hinnat ovat valmiit, kokeilen jakaa lennon: {0}/{1} päivää, jäljellä {2}.",
-  "e_jaw_need": "Lennon voi jakaa, kun lisäät toisen lähtöpaikan tai kaupungin, josta palaat."
+  "e_jaw_need": "Lennon voi jakaa, kun lisäät toisen lähtöpaikan tai kaupungin, josta palaat.",
+  "sort_by": "Järjestä",
+  "fav_each": "Hintoja verrataan henkilöä kohden.",
+  "g_trips": "Matkat kalenterissa",
+  "g_trips_sub": "Palkki ulottuu lähdöstä paluuseen, ja sen väri kertoo hinnan. Avaa lento napsauttamalla.",
+  "g_from": "Alin hinta lähtöpaikan mukaan"
 }

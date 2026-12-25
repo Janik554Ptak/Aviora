@@ -594,5 +594,10 @@
   "jaw_same": "ugyanannyi, mint egy szokásos járat",
   "jaw_only": "Aznap nem található szokásos járat.",
   "progress_jaw": "Az árak készen vannak, próbálom megosztani a repülőutat: {0} / {1} nap, hátravan {2}.",
-  "e_jaw_need": "A megosztáshoz adj hozzá egy második indulási helyet vagy egy várost, ahonnan visszatérsz."
+  "e_jaw_need": "A megosztáshoz adj hozzá egy második indulási helyet vagy egy várost, ahonnan visszatérsz.",
+  "sort_by": "Rendezés",
+  "fav_each": "Az árakat személyenként hasonlítjuk össze.",
+  "g_trips": "Utazások a naptárban",
+  "g_trips_sub": "A sáv az indulástól a visszaútig tart, a színe az árat mutatja. Kattints a járat megnyitásához.",
+  "g_from": "Legalacsonyabb ár indulási helyenként"
 }

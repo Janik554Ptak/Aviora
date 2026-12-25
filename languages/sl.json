@@ -594,5 +594,10 @@
   "jaw_same": "enaka cena kot običajen let",
   "jaw_only": "Ta dan ni bilo najdenega običajnega leta.",
   "progress_jaw": "Cene so pripravljene, poskušam razdeliti let: {0} od {1} dni, še {2}.",
-  "e_jaw_need": "Za razdelitev leta dodaj drugi kraj odhoda ali mesto, iz katerega se vrneš."
+  "e_jaw_need": "Za razdelitev leta dodaj drugi kraj odhoda ali mesto, iz katerega se vrneš.",
+  "sort_by": "Razvrsti po",
+  "fav_each": "Cene se primerjajo na osebo.",
+  "g_trips": "Potovanja v koledarju",
+  "g_trips_sub": "Trak poteka od odhoda do vrnitve, njegova barva pa kaže ceno. Klikni, da odpreš let.",
+  "g_from": "Najnižja cena po kraju odhoda"
 }

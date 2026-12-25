@@ -46,6 +46,10 @@
   .calendar, .people, .stay-pop { width: 100%; padding: 14px; left: 0; right: auto; }
   .kpis, .fav-fields { grid-template-columns: minmax(0, 1fr); }
   .fav-list { grid-template-columns: minmax(0, 1fr); }
+  #fav-filter-toggle { margin-left: 0; }
+  .trips { grid-template-columns: minmax(0, 1fr) max-content max-content; }
+  .trip .line { grid-row: 2; grid-column: 1 / -1; }
+  .trip .mark { top: 0; }
   .fly { gap: 20px; }
   .fly > b { font-size: 14px; max-width: 84px; }
   .when-head { flex-wrap: wrap; }
@@ -61,7 +65,7 @@
   .card-main { padding: 14px; }
   .leg { grid-template-columns: 36px 50px minmax(0, 1fr) 64px; gap: 10px; }
   .card-price { border-left: 0; border-top: 1px solid var(--line); padding: 14px; }
-  #view-charts { grid-template-columns: minmax(0, 1fr); }
+  #view-charts, #fav-view-charts { grid-template-columns: minmax(0, 1fr); }
   .view-tabs button { padding: 10px 11px; }
   .hbars { grid-template-columns: 110px minmax(0, 1fr) minmax(58px, max-content); }
   .heat-month { flex-basis: 100%; }

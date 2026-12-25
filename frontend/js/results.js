@@ -185,7 +185,7 @@ const deleteSearch = ({ id, params }) => askDelete(t('d_title'), t('d_text', sea
 
 function setupResults() {
   for (const v of ['simple', 'advanced', 'charts']) $('tab-' + v).addEventListener('click', () => setView(v));
-  document.querySelector('.view-tabs').addEventListener('keydown', e => {
+  document.querySelector('#result-view .view-tabs').addEventListener('keydown', e => {
     const list = ['simple', 'advanced', 'charts'], by = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
     if (by) { setView(list[(list.indexOf(state.view) + by + 3) % 3]); $('tab-' + state.view).focus(); }
   });

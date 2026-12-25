@@ -1,4 +1,4 @@
-/* Grafy: čiara podľa dní, kalendár cien a vodorovné stĺpce. */
+/* Grafy: čiara podľa dní, kalendár cien, body, cesty v čase a vodorovné stĺpce. */
 const svgEl = (tag, attrs, text) => {
   const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
   for (const k in attrs) node.setAttribute(k, attrs[k]);
@@ -103,24 +103,25 @@ function drawLine(box, points, series, focus, usual, onPick) {
   });
 }
 
-/* Každý bod je let: vpravo dlhšia cesta, hore vyššia cena. Zvýraznené sú tie, ktoré žiadny iný neprekoná oboma naraz. */
-function drawScatter(box, flights, colorOf, onPick) {
-  if (!flights.length) return emptyPlot(box);
+/* Každý bod je let: vpravo dlhšia cesta, hore vyššia cena. Zvýraznené sú tie, ktoré žiadny iný neprekoná oboma naraz.
+   points: [{ price, time (v minútach), color, title, rows (riadky bubliny) }], axis je popis vodorovnej osi. */
+function drawScatter(box, points, axis, onPick) {
+  if (!points.length) return emptyPlot(box);
   box.replaceChildren();
-  const W = box.clientWidth, H = box.clientHeight, R = 20, T = 14, B = 42, prices = flights.map(f => f.price), times = flights.map(f => total(f) / 60);
+  const W = box.clientWidth, H = box.clientHeight, R = 20, T = 14, B = 42, prices = points.map(p => p.price), times = points.map(p => p.time / 60);
   const rows = moneyTicks(prices), cols = ticks(Math.min(...times), Math.max(...times), Math.max(3, Math.floor(W / 130))), L = axisWidth(rows);
   const x = v => L + (v - cols[0]) / (cols[cols.length - 1] - cols[0] || 1) * (W - L - R), y = v => H - B - (v - rows[0]) / (rows[rows.length - 1] - rows[0] || 1) * (H - T - B);
   const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, tabindex: 0, role: 'img', 'aria-label': t('g_scatter') });
   for (const v of rows) svg.append(svgEl('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: v === rows[0] ? 'axis' : 'grid' }), svgEl('text', { x: L - 8, y: y(v) + 4, 'text-anchor': 'end' }, moneyShort(v)));
   cols.forEach(v => svg.append(svgEl('text', { x: x(v), y: H - B + 17, 'text-anchor': 'middle' }, `${v.toLocaleString(LOCALE())} h`)));
-  svg.append(svgEl('text', { x: (L + W - R) / 2, y: H - 4, 'text-anchor': 'middle' }, t(isOneway() ? 'c_out' : 'c_total')));
+  svg.append(svgEl('text', { x: (L + W - R) / 2, y: H - 4, 'text-anchor': 'middle' }, axis));
   let fastest = Infinity;
-  const list = [...flights].sort((a, b) => a.price - b.price || total(a) - total(b)).map(f => {
-    const top = total(f) < fastest;
-    fastest = Math.min(fastest, total(f));
-    return { f, top, x: x(total(f) / 60), y: y(f.price) };
+  const list = [...points].sort((a, b) => a.price - b.price || a.time - b.time).map(p => {
+    const top = p.time < fastest;
+    fastest = Math.min(fastest, p.time);
+    return { ...p, top, x: x(p.time / 60), y: y(p.price) };
   });
-  for (const p of [...list].reverse().sort((a, b) => a.top - b.top)) svg.append(svgEl('circle', { cx: p.x, cy: p.y, r: p.top ? 6 : 4, class: p.top ? 'ring' : 'weak', style: `fill: var(${colorOf(p.f)})` }));
+  for (const p of [...list].reverse().sort((a, b) => a.top - b.top)) svg.append(svgEl('circle', { cx: p.x, cy: p.y, r: p.top ? 6 : 4, class: p.top ? 'ring' : 'weak', style: `fill: var(${p.color})` }));
   const mark = svgEl('circle', { r: 9, class: 'mark', visibility: 'hidden' });
   svg.append(mark);
   box.append(svg);
@@ -132,7 +133,7 @@ function drawScatter(box, flights, colorOf, onPick) {
     svg.style.cursor = p ? 'pointer' : '';
     if (!p) return tip.hide();
     mark.setAttribute('cx', p.x); mark.setAttribute('cy', p.y);
-    tip.show(p.x, p.y - 30, isPlaces() ? placeOf(p.f).label : datesText(p.f), [[full(p.f.price), hours(total(p.f)), colorOf(p.f)], ['', p.f.airlines || '']]);
+    tip.show(p.x, p.y - 30, p.title, p.rows);
   };
   svg.addEventListener('pointermove', e => {
     const r = svg.getBoundingClientRect(), far = p => Math.hypot(p.x - (e.clientX - r.left), p.y - (e.clientY - r.top)) - (p.top ? 5 : 0), near = list.reduce((a, b) => far(a) <= far(b) ? a : b);
@@ -140,11 +141,11 @@ function drawScatter(box, flights, colorOf, onPick) {
   });
   svg.addEventListener('pointerleave', () => show(null));
   svg.addEventListener('blur', () => show(null));
-  svg.addEventListener('click', () => at && onPick(at.f));
+  svg.addEventListener('click', () => at && onPick(at));
   svg.addEventListener('keydown', e => {  // šípkami po zvýraznených letoch
     const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
     if (step) show(best[Math.min(Math.max(best.indexOf(at) + step, 0), best.length - 1)]);
-    else if (e.key === 'Enter' && at) onPick(at.f);
+    else if (e.key === 'Enter' && at) onPick(at);
     else return;
     e.preventDefault();
   });
@@ -183,12 +184,33 @@ function drawHeat(box, points, series, focus, onPick) {
         el('small', {}, String(+p.dep.slice(8)), many && p.from ? el('i', { class: 'from', style: `background: var(${p.from.color})` }) : null), el('span', {}, p.price == null ? '–' : moneyShort(p.price))))))));
 }
 
-/* rows: [{ label, values: [[miesto odletu, cena]] }] */
-function drawBars(box, rows, series, focus) {
+/* Cesty pod sebou v čase: pruh ide od odletu po návrat, farba hovorí o cene. trips: [{ dep, ret (pri ceste iba tam chýba), level, label, sub, side, price, title }] */
+function drawTrips(box, trips, onPick) {
+  const days = trips.flatMap(x => [x.dep, x.ret || x.dep]).sort(), first = addDays(days[0], -1), last = addDays(days[days.length - 1], 1), span = daysBetween(first, last), at = day => 100 * daysBetween(first, day) / span;
+  const starts = span > 100 ? [1] : span > 45 ? [1, 15] : [1, 8, 15, 22], every = [...Array(span)].map((_, i) => addDays(first, i)), marks = every.filter(day => span < 15 || starts.includes(+day.slice(8)));
+  const step = Math.ceil(marks.length / Math.max(2, Math.floor(box.clientWidth * .5 / 66))), shown = marks.filter((_, i) => i % step === 0 && at(marks[i]) < 97);
+  box.replaceChildren(el('div', { class: 'trips' },
+    el('div', { class: 'trip axis', 'aria-hidden': 'true' }, el('span', { class: 'name' }), el('span', { class: 'line' }, shown.map(day => el('small', { style: `left: ${at(day)}%` }, dayShort(day))))),
+    trips.map(x => el('button', { type: 'button', class: 'trip', title: x.title, onclick: () => onPick(x) }, el('span', { class: 'name' }, el('b', {}, x.label), x.sub ? el('small', {}, x.sub) : null),
+      el('span', { class: 'line' }, shown.map(day => el('i', { class: 'mark', style: `left: ${at(day)}%` })), el('i', { class: `bar ${x.level}${x.ret ? '' : ' point'}`, style: `left: ${at(x.dep)}%; width: ${x.ret ? at(x.ret) - at(x.dep) : 0}%` })),
+      el('span', { class: 'nights' }, x.side), el('b', { class: 'cost' }, x.price)))));
+}
+
+/* Malá čiara vývoja ceny do riadka tabuľky, bez osí. Presné čísla sú v podrobnostiach letu. */
+function sparkLine(points) {
+  const W = 84, H = 26, times = points.map(p => +new Date(p.at)), values = points.map(p => p.value), lo = Math.min(...values), hi = Math.max(...values);
+  const x = v => 4 + (v - times[0]) / (times[times.length - 1] - times[0] || 1) * (W - 8), y = v => hi === lo ? H / 2 : H - 4 - (v - lo) / (hi - lo) * (H - 8);
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'spark', 'aria-hidden': 'true' });
+  svg.append(svgEl('path', { d: points.map((p, i) => i ? `H${x(times[i])}V${y(p.value)}` : `M${x(times[0])},${y(p.value)}`).join('') }), svgEl('circle', { cx: x(times[times.length - 1]), cy: y(values[values.length - 1]), r: 3 }));
+  return svg;
+}
+
+/* rows: [{ label, values: [[miesto odletu, cena]] }], say je cena do bubliny */
+function drawBars(box, rows, series, focus, say = full) {
   const all = rows.flatMap(r => r.values.map(v => v[1]));
   if (!all.length) return emptyPlot(box);
   const max = Math.max(...all), low = Math.min(...rows.flatMap(r => r.values.filter(([s]) => !dimmed(s, focus)).map(v => v[1])));
   box.replaceChildren(...rows.map(r => el('div', { class: 'hbar' + (series.length > 1 ? ' many' : '') }, el('span', { title: r.label }, r.label), el('div', { class: 'group' }, r.values.map(([s, value]) =>
-    el('div', { class: dimmed(s, focus) ? 'dim' : null, title: (series.length > 1 ? s.name + ': ' : '') + full(value) }, el('i', { style: `width: ${100 * value / max}%; background: var(${s.color})` })))),
+    el('div', { class: dimmed(s, focus) ? 'dim' : null, title: (series.length > 1 ? s.name + ': ' : '') + say(value) }, el('i', { style: `width: ${100 * value / max}%; background: var(${s.color})` })))),
     el('div', { class: 'group' }, r.values.map(([s, value]) => el('b', { class: [value === low ? 'low' : '', dimmed(s, focus) ? 'dim' : ''].join(' ') }, money(value)))))));
 }

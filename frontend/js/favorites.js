@@ -1,4 +1,4 @@
-/* Obľúbené lety: srdiečko pri lete, stránka so zmenou ceny a okienko s históriou. */
+/* Obľúbené lety: srdiečko pri lete, karty so zmenou ceny a okienko s históriou. Zoradenie, filtre, tabuľku a grafy má favorites-view.js. */
 let favorites = [], openFavorite = null;
 
 const FLIGHT_KEY = ['out_dep', 'out_arr', 'in_dep', 'in_arr', 'out_from', 'out_to', 'in_from', 'in_to'];
@@ -98,7 +98,7 @@ function favoriteCard(v) {
       el('button', { type: 'button', onclick: () => showFavorite(v.id) }, t('fav_open'))));
 }
 function renderFavorites() {
-  $('fav-list').replaceChildren(...(favorites.length ? [...favorites].sort((a, b) => a.past - b.past).map(favoriteCard) : routes.length ? [] : [emptyFavorites()]));
+  renderFavView();
   renderRoutes();
   $('check-all').hidden = ![...favorites, ...routes].some(checkable);
   $('check-all').disabled = [...favorites, ...routes].some(v => v.status === 'queued' || v.status === 'running');
@@ -204,6 +204,7 @@ function drawTrend(box, who, kiwi, sky = []) {
 }
 
 function setupFavorites() {
+  setupFavView();
   $('open-favorites').addEventListener('click', () => { location.hash = 'oblubene'; });
   $('all-favorites').addEventListener('click', () => { location.hash = 'oblubene'; });
   $('check-all').addEventListener('click', async () => { await api('/favorites/check', { method: 'POST' }).catch(e => toast(e.message)); loadFavorites(); });

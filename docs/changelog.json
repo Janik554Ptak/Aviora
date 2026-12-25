@@ -1,5 +1,30 @@
 [
   {
+    "version": "2.7.0",
+    "en": {
+      "new": [
+        "Favourites can be sorted by price, travel time, departure, number of nights, departure place or price change. A second click turns the order around.",
+        "Favourites have filters: departure place, number of nights, price, length of the flight, and also destination, month, stops, travellers and airline when your flights differ in them.",
+        "Detailed: all your favourites in one table. The best value is green, the others show how much they differ, and a small line shows how the price has moved since you saved the flight.",
+        "Charts: your trips below each other on the calendar, coloured by price, then price against travel time and the lowest price by nights, departure place and airline."
+      ],
+      "changed": [
+        "Favourites are compared by the price per person, so a flight for one and a flight for five can stand next to each other."
+      ]
+    },
+    "sk": {
+      "new": [
+        "Obľúbené sa dajú zoradiť podľa ceny, dĺžky cesty, odletu, počtu nocí, miesta odletu alebo zmeny ceny. Druhé kliknutie poradie otočí.",
+        "Obľúbené majú filtre: miesto odletu, počet nocí, cena, dĺžka letu, a keď sa v tom tvoje lety líšia, aj cieľ, mesiac, prestupy, cestujúci a aerolinka.",
+        "Podrobné: všetky obľúbené v jednej tabuľke. Najlepšia hodnota je zelená, pri ostatných vidíš rozdiel a malá čiara ukazuje, ako sa cena hýbala od uloženia.",
+        "Grafy: tvoje cesty pod sebou v kalendári vo farbe podľa ceny, potom cena oproti dĺžke cesty a najnižšia cena podľa počtu nocí, miesta odletu a aerolinky."
+      ],
+      "changed": [
+        "Obľúbené sa porovnávajú podľa ceny na osobu, takže vedľa seba môže stáť let pre jedného aj pre piatich."
+      ]
+    }
+  },
+  {
     "version": "2.6.1",
     "en": {
       "changed": [

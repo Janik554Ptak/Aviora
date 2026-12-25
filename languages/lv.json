@@ -594,5 +594,10 @@
   "jaw_same": "tāda pati cena kā parastam lidojumam",
   "jaw_only": "Tajā dienā parasts lidojums netika atrasts.",
   "progress_jaw": "Cenas ir gatavas, mēģinu sadalīt lidojumu: {0} no {1} dienām, atlicis {2}.",
-  "e_jaw_need": "Lai sadalītu lidojumu, pievieno otru izlidošanas vietu vai pilsētu, no kuras atgriezies."
+  "e_jaw_need": "Lai sadalītu lidojumu, pievieno otru izlidošanas vietu vai pilsētu, no kuras atgriezies.",
+  "sort_by": "Kārtot pēc",
+  "fav_each": "Cenas tiek salīdzinātas uz vienu personu.",
+  "g_trips": "Ceļojumi kalendārā",
+  "g_trips_sub": "Josla iet no izlidošanas līdz atgriešanās dienai, un tās krāsa rāda cenu. Noklikšķini, lai atvērtu lidojumu.",
+  "g_from": "Zemākā cena pēc izlidošanas vietas"
 }

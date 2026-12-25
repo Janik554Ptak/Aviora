@@ -597,5 +597,10 @@
   "jaw_same": "same price as a regular flight",
   "jaw_only": "No regular flight was found that day.",
   "progress_jaw": "Prices are ready, trying to split the flight. {0} of {1} days done, finished {2}.",
-  "e_jaw_need": "To split the flight, add a second departure place or a city to return from."
+  "e_jaw_need": "To split the flight, add a second departure place or a city to return from.",
+  "sort_by": "Sort by",
+  "fav_each": "Prices are compared per person.",
+  "g_trips": "Trips on the calendar",
+  "g_trips_sub": "Each bar runs from departure to return and its colour shows the price. Click to open the flight.",
+  "g_from": "Lowest price by departure place"
 }

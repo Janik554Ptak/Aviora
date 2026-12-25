@@ -25,7 +25,7 @@ You pick a place, a period and how many nights you want to stay. Aviora checks e
 - **Split a group** (Beta) – low fares sometimes have only a few seats left. For 2 to 8 people Aviora can also try every way to divide the group across flights that leave close to each other from the same airport, and shows it when it saves money. It also checks the price for the whole group more precisely
 - **Split the flight** (Beta) – fly out to one city and back from another, or home to a different airport, for example Vienna to Osaka and back from Tokyo to Budapest. It is still one booking, and Aviora shows how much it saves against a regular flight of the same day
 - **Compare flights** – put 2 or 3 flights side by side, the best value in each row is highlighted
-- **Favourites** – saves a flight, checks its price every hour, also in the background, and keeps its price history. The price you verified on Skyscanner is the main one
+- **Favourites** – saves a flight, checks its price every hour, also in the background, and keeps its price history. The price you verified on Skyscanner is the main one. Sort and filter the flights by price, travel time, nights, departure place and more, and compare them in a table or in charts
 - **Keeps running next to the clock** – closing the window only hides it, one click brings you back where you left off, and a sound and a small window in the corner tell you when a search is finished, even over a full-screen game
 - **37 languages and 30 currencies**, light and dark theme, several window modes
 

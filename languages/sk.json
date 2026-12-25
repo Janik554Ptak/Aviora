@@ -597,5 +597,10 @@
   "jaw_same": "rovnaká cena ako bežný let",
   "jaw_only": "V ten deň sa bežný let nenašiel.",
   "progress_jaw": "Ceny sú hotové, skúšam rozbiť let: {0} z {1} dní, zostáva {2}.",
-  "e_jaw_need": "Rozbiť let ide, keď pridáš druhé miesto odletu alebo mesto, z ktorého sa vrátiš."
+  "e_jaw_need": "Rozbiť let ide, keď pridáš druhé miesto odletu alebo mesto, z ktorého sa vrátiš.",
+  "sort_by": "Zoradiť podľa",
+  "fav_each": "Ceny sa porovnávajú na osobu.",
+  "g_trips": "Cesty v kalendári",
+  "g_trips_sub": "Pruh ide od odletu po návrat a jeho farba ukazuje cenu. Kliknutím otvoríš let.",
+  "g_from": "Najnižšia cena podľa miesta odletu"
 }

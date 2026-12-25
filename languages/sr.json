@@ -594,5 +594,10 @@
   "jaw_same": "ista cena kao običan let",
   "jaw_only": "Tog dana nije pronađen običan let.",
   "progress_jaw": "Cene su spremne, pokušavam da podelim let: {0} od {1} dana, još {2}.",
-  "e_jaw_need": "Da podeliš let, dodaj drugo mesto polaska ili grad iz kog se vraćaš."
+  "e_jaw_need": "Da podeliš let, dodaj drugo mesto polaska ili grad iz kog se vraćaš.",
+  "sort_by": "Poređaj po",
+  "fav_each": "Cene se porede po osobi.",
+  "g_trips": "Putovanja u kalendaru",
+  "g_trips_sub": "Traka ide od polaska do povratka, a njena boja pokazuje cenu. Klikni da otvoriš let.",
+  "g_from": "Najniža cena po mestu polaska"
 }

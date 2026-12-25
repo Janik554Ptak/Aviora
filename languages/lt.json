@@ -594,5 +594,10 @@
   "jaw_same": "tokia pati kaina kaip įprasto skrydžio",
   "jaw_only": "Tą dieną įprasto skrydžio nerasta.",
   "progress_jaw": "Kainos paruoštos, bandau išskaidyti skrydį: {0} iš {1} dienų, liko {2}.",
-  "e_jaw_need": "Kad išskaidytum skrydį, pridėk antrą išvykimo vietą arba miestą, iš kurio grįši."
+  "e_jaw_need": "Kad išskaidytum skrydį, pridėk antrą išvykimo vietą arba miestą, iš kurio grįši.",
+  "sort_by": "Rikiuoti pagal",
+  "fav_each": "Kainos lyginamos vienam asmeniui.",
+  "g_trips": "Kelionės kalendoriuje",
+  "g_trips_sub": "Juosta eina nuo išvykimo iki grįžimo, o jos spalva rodo kainą. Spustelėk, kad atidarytum skrydį.",
+  "g_from": "Mažiausia kaina pagal išvykimo vietą"
 }

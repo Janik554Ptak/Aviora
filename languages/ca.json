@@ -594,5 +594,10 @@
   "jaw_same": "mateix preu que un vol normal",
   "jaw_only": "Aquell dia no s’ha trobat cap vol normal.",
   "progress_jaw": "Els preus són a punt, provo de dividir el vol: {0} de {1} dies, falten {2}.",
-  "e_jaw_need": "Per dividir el vol, afegeix un segon lloc de sortida o una ciutat des d’on tornar."
+  "e_jaw_need": "Per dividir el vol, afegeix un segon lloc de sortida o una ciutat des d’on tornar.",
+  "sort_by": "Ordena per",
+  "fav_each": "Els preus es comparen per persona.",
+  "g_trips": "Viatges al calendari",
+  "g_trips_sub": "Cada barra va de la sortida a la tornada i el color mostra el preu. Fes clic per obrir el vol.",
+  "g_from": "Preu més baix per lloc de sortida"
 }

@@ -146,7 +146,36 @@
   <section id="favorites-view" class="section" hidden>
     <div class="section-head"><div class="titled"><button type="button" class="round back" data-back data-t-label="back"><svg><use href="#i-left"/></svg></button><h2 data-t="favorites"></h2></div><button type="button" id="check-all" data-t="check_all"></button></div>
     <div class="section" id="route-section" hidden><h3 data-t="watched"></h3><div class="fav-list" id="route-list"></div></div>
-    <div class="fav-list" id="fav-list"></div>
+    <div id="fav-tools" hidden>
+      <div class="view-bar">
+        <div class="view-tabs" id="fav-tabs" role="tablist" data-t-label="views">
+          <button type="button" role="tab" id="fav-tab-simple" aria-controls="fav-view-simple" data-t="tab_simple"></button>
+          <button type="button" role="tab" id="fav-tab-advanced" aria-controls="fav-view-advanced" data-t="tab_advanced"></button>
+          <button type="button" role="tab" id="fav-tab-charts" aria-controls="fav-view-charts" data-t="tab_charts"></button>
+        </div>
+        <p class="filter-note" id="fav-filtered" hidden><span></span><button type="button" class="link" id="fav-clear" data-t="clear"></button></p>
+      </div>
+      <div class="fav-bar"><b data-t="sort_by"></b><div class="choices slim" id="fav-sorts" role="group" data-t-label="sort_by"></div>
+        <button type="button" id="fav-filter-toggle" aria-expanded="false" aria-controls="fav-filters"><svg><use href="#i-filter"/></svg><span></span></button></div>
+      <div class="filters" id="fav-filters" role="group" data-t-label="filters" hidden>
+        <div id="fav-groups"></div>
+        <div class="filter"><label for="fav-price"><span data-t="f_price"></span><b id="fav-price-text"></b></label><input type="range" id="fav-price"></div>
+        <div class="filter"><label for="fav-hours"><span data-t="f_hours"></span><b id="fav-hours-text"></b></label><input type="range" id="fav-hours"></div>
+        <div class="filter" id="fav-verified-box"><label class="tick"><input type="checkbox" id="fav-verified"><span data-t="f_verified"></span></label></div>
+      </div>
+      <p class="hint" id="fav-each" data-t="fav_each" hidden></p>
+    </div>
+    <div id="fav-view-simple" role="tabpanel" aria-labelledby="fav-tab-simple"><div class="fav-list" id="fav-list"></div></div>
+    <div id="fav-view-advanced" role="tabpanel" aria-labelledby="fav-tab-advanced" hidden><div class="table-wrap"><table id="fav-table"></table></div></div>
+    <div id="fav-view-charts" role="tabpanel" aria-labelledby="fav-tab-charts" hidden>
+      <p class="none" id="fav-no-chart" hidden></p>
+      <div class="kpis" id="fav-kpis"></div>
+      <figure class="card wide wide-always"><figcaption><span><span data-t="g_trips"></span><small data-t="g_trips_sub"></small></span><span class="legend"><span><i class="c1"></i><span data-t="g_cheap"></span></span><span><i class="c2"></i><span data-t="g_middle"></span></span><span><i class="c3"></i><span data-t="g_dear"></span></span></span></figcaption><div id="fav-trips"></div></figure>
+      <figure class="card wide wide-always" id="fav-scatter-box"><figcaption><span><span data-t="g_scatter"></span><small data-t="g_scatter_sub"></small></span><span class="legend" id="fav-legend"></span></figcaption><div class="plot" id="fav-scatter"></div></figure>
+      <figure class="card"><figcaption><span data-t="g_length"></span></figcaption><div class="hbars" id="fav-by-nights"></div></figure>
+      <figure class="card"><figcaption><span data-t="g_from"></span></figcaption><div class="hbars" id="fav-by-from"></div></figure>
+      <figure class="card"><figcaption><span data-t="g_air"></span></figcaption><div class="hbars" id="fav-by-air"></div></figure>
+    </div>
   </section>
 
   <p id="result-wait" class="hint" data-t="loading" hidden></p>
@@ -325,6 +354,7 @@
 <script src="/static/js/table.js"></script>
 <script src="/static/js/chart-view.js"></script>
 <script src="/static/js/favorites.js"></script>
+<script src="/static/js/favorites-view.js"></script>
 <script src="/static/js/routes.js"></script>
 <script src="/static/js/queue.js"></script>
 <script src="/static/js/window.js"></script>

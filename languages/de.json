@@ -594,5 +594,10 @@
   "jaw_same": "gleicher Preis wie ein normaler Flug",
   "jaw_only": "An diesem Tag wurde kein normaler Flug gefunden.",
   "progress_jaw": "Die Preise sind da, ich versuche den Flug aufzuteilen: {0} von {1} Tagen, noch {2}.",
-  "e_jaw_need": "Um den Flug aufzuteilen, füge einen zweiten Abflugort oder eine Stadt für den Rückflug hinzu."
+  "e_jaw_need": "Um den Flug aufzuteilen, füge einen zweiten Abflugort oder eine Stadt für den Rückflug hinzu.",
+  "sort_by": "Sortieren nach",
+  "fav_each": "Die Preise werden pro Person verglichen.",
+  "g_trips": "Reisen im Kalender",
+  "g_trips_sub": "Der Balken reicht vom Abflug bis zum Rückflug, seine Farbe zeigt den Preis. Klicke, um den Flug zu öffnen.",
+  "g_from": "Niedrigster Preis nach Abflugort"
 }

@@ -594,5 +594,10 @@
   "jaw_same": "normal uçuşla aynı fiyat",
   "jaw_only": "O gün normal uçuş bulunamadı.",
   "progress_jaw": "Fiyatlar hazır, uçuşu bölmeyi deniyorum: {1} günden {0} gün, kalan {2}.",
-  "e_jaw_need": "Uçuşu bölmek için ikinci bir kalkış yeri ya da dönüş yapacağın bir şehir ekle."
+  "e_jaw_need": "Uçuşu bölmek için ikinci bir kalkış yeri ya da dönüş yapacağın bir şehir ekle.",
+  "sort_by": "Sırala",
+  "fav_each": "Fiyatlar kişi başı karşılaştırılır.",
+  "g_trips": "Takvimdeki yolculuklar",
+  "g_trips_sub": "Çubuk gidişten dönüşe kadar uzanır, rengi fiyatı gösterir. Uçuşu açmak için tıkla.",
+  "g_from": "Kalkış yerine göre en düşük fiyat"
 }

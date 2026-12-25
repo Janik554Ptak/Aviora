@@ -65,7 +65,7 @@ const dayShort = s => dateText(s, { day: 'numeric', month: monthStyle() });
 const dayFull = s => dateText(s, { day: 'numeric', month: monthStyle(), year: 'numeric' });
 const monthName = s => { const m = dateText(s, { month: 'long' }); return m[0].toUpperCase() + m.slice(1); };
 const clock = s => s ? (monthStyle() === 'short' ? s.slice(11, 16) : s.slice(11, 16).replace(/^0/, '')) : '';
-const hours = m => m == null ? '–' : `${Math.floor(m / 60)} h${m % 60 ? ' ' + m % 60 + ' min' : ''}`;
+const hours = m => m == null ? '–' : [m >= 60 || !m ? `${Math.floor(m / 60)} h` : '', m % 60 ? `${m % 60} min` : ''].filter(Boolean).join(' ');
 const stopsText = n => n == null ? '–' : n === 0 ? t('direct') : t('n_stops', n);
 const originText = p => [p.origin, ...(p.nearby || [])].map(o => o.label).join(', ');
 const searchName = p => `${originText(p)} – ${p.dest.label}`;

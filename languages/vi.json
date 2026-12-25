@@ -594,5 +594,10 @@
   "jaw_same": "bằng giá chuyến bay thường",
   "jaw_only": "Không tìm thấy chuyến bay thường trong ngày đó.",
   "progress_jaw": "Đã có giá, đang thử tách chuyến bay: {0} trên {1} ngày, còn {2}.",
-  "e_jaw_need": "Để tách chuyến bay, hãy thêm nơi khởi hành thứ hai hoặc thành phố để bay về."
+  "e_jaw_need": "Để tách chuyến bay, hãy thêm nơi khởi hành thứ hai hoặc thành phố để bay về.",
+  "sort_by": "Sắp xếp theo",
+  "fav_each": "Giá được so sánh theo đầu người.",
+  "g_trips": "Các chuyến đi trên lịch",
+  "g_trips_sub": "Mỗi thanh kéo dài từ ngày đi đến ngày về, màu sắc cho biết giá. Bấm để mở chuyến bay.",
+  "g_from": "Giá thấp nhất theo nơi khởi hành"
 }

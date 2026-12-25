@@ -594,5 +594,10 @@
   "jaw_same": "même prix qu’un vol normal",
   "jaw_only": "Aucun vol normal n’a été trouvé ce jour-là.",
   "progress_jaw": "Les prix sont prêts, j’essaie de séparer l’aller et le retour : {0} jours sur {1}, encore {2}.",
-  "e_jaw_need": "Pour séparer l’aller et le retour, ajoute un deuxième lieu de départ ou une ville de retour."
+  "e_jaw_need": "Pour séparer l’aller et le retour, ajoute un deuxième lieu de départ ou une ville de retour.",
+  "sort_by": "Trier par",
+  "fav_each": "Les prix sont comparés par personne.",
+  "g_trips": "Voyages dans le calendrier",
+  "g_trips_sub": "Chaque barre va du départ au retour et sa couleur indique le prix. Cliquez pour ouvrir le vol.",
+  "g_from": "Prix le plus bas par lieu de départ"
 }

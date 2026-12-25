@@ -594,5 +594,10 @@
   "jaw_same": "samma pris som en vanlig flygresa",
   "jaw_only": "Ingen vanlig flygresa hittades den dagen.",
   "progress_jaw": "Priserna är klara, försöker dela flygresan: {0} av {1} dagar, kvar {2}.",
-  "e_jaw_need": "Lägg till en andra avreseort eller en stad att resa hem från för att dela flygresan."
+  "e_jaw_need": "Lägg till en andra avreseort eller en stad att resa hem från för att dela flygresan.",
+  "sort_by": "Sortera efter",
+  "fav_each": "Priserna jämförs per person.",
+  "g_trips": "Resor i kalendern",
+  "g_trips_sub": "Varje stapel går från avresa till hemresa och färgen visar priset. Klicka för att öppna resan.",
+  "g_from": "Lägsta pris per avreseort"
 }

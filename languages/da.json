@@ -594,5 +594,10 @@
   "jaw_same": "samme pris som et almindeligt fly",
   "jaw_only": "Der blev ikke fundet et almindeligt fly den dag.",
   "progress_jaw": "Priserne er klar, prøver at dele flyrejsen: {0} af {1} dage, tilbage {2}.",
-  "e_jaw_need": "Tilføj et andet afrejsested eller en by at rejse hjem fra for at dele flyrejsen."
+  "e_jaw_need": "Tilføj et andet afrejsested eller en by at rejse hjem fra for at dele flyrejsen.",
+  "sort_by": "Sortér efter",
+  "fav_each": "Priserne sammenlignes pr. person.",
+  "g_trips": "Rejser i kalenderen",
+  "g_trips_sub": "Hver bjælke går fra afrejse til hjemrejse, og farven viser prisen. Klik for at åbne rejsen.",
+  "g_from": "Laveste pris efter afrejsested"
 }

@@ -594,5 +594,10 @@
   "jaw_same": "sama hind kui tavalisel lennul",
   "jaw_only": "Sel päeval tavalist lendu ei leitud.",
   "progress_jaw": "Hinnad on valmis, proovin lendu jagada: {0}/{1} päeva, jäänud {2}.",
-  "e_jaw_need": "Lennu jagamiseks lisa teine lähtekoht või linn, kust naased."
+  "e_jaw_need": "Lennu jagamiseks lisa teine lähtekoht või linn, kust naased.",
+  "sort_by": "Järjesta",
+  "fav_each": "Hindu võrreldakse inimese kohta.",
+  "g_trips": "Reisid kalendris",
+  "g_trips_sub": "Riba ulatub väljumisest tagasilennuni ja selle värv näitab hinda. Lennu avamiseks klõpsa.",
+  "g_from": "Madalaim hind lähtekoha järgi"
 }

@@ -594,5 +594,10 @@
   "jaw_same": "mismo precio que un vuelo normal",
   "jaw_only": "Ese día no se encontró ningún vuelo normal.",
   "progress_jaw": "Los precios están listos, probando a dividir el vuelo: {0} de {1} días, faltan {2}.",
-  "e_jaw_need": "Para dividir el vuelo, añade un segundo lugar de salida o una ciudad desde la que volver."
+  "e_jaw_need": "Para dividir el vuelo, añade un segundo lugar de salida o una ciudad desde la que volver.",
+  "sort_by": "Ordenar por",
+  "fav_each": "Los precios se comparan por persona.",
+  "g_trips": "Viajes en el calendario",
+  "g_trips_sub": "Cada barra va de la salida al regreso y su color muestra el precio. Haz clic para abrir el vuelo.",
+  "g_from": "Precio más bajo por lugar de salida"
 }

@@ -30,11 +30,12 @@ function renderTable() {
   $('no-flight-days').textContent = t('no_flight_days', without.length) + ' ' + without.slice(0, 20).join('; ') + (without.length > 20 ? '…' : '');
 }
 new ResizeObserver(([{ target }]) => target.parentElement.classList.toggle('narrow', target.offsetWidth > target.parentElement.offsetWidth)).observe(document.querySelector('.table-wrap table'));
+/* Bunka jedného smeru, tabuľka obľúbených ju má tiež. */
+const legCell = (f, prefix, day, nights) => el('td', {}, el('b', {}, dayText(day)), nights ? ` · ${nights}` : null,
+  f[prefix + 'dep'] ? [el('small', { class: 'times' }, `${clock(f[prefix + 'dep'])} ${f[prefix + 'from'] || ''} → ${clock(f[prefix + 'arr'])} ${f[prefix + 'to'] || ''}`),
+    el('small', {}, `${hours(f[prefix + 'min'])}, ${lower(stopsText(f[prefix + 'stops']))}${f[prefix + 'via'] ? ` (${f[prefix + 'via']})` : ''}`)] : null);
 /* scale: najnižšia cena a hranice farieb, rovnaké ako v kalendári. */
 function flightRow(f, scale) {
-  const flight = (prefix, day, nights) => el('td', {}, el('b', {}, dayText(day)), nights ? ` · ${nights}` : null,
-    f[prefix + 'dep'] ? [el('small', { class: 'times' }, `${clock(f[prefix + 'dep'])} ${f[prefix + 'from'] || ''} → ${clock(f[prefix + 'arr'])} ${f[prefix + 'to'] || ''}`),
-      el('small', {}, `${hours(f[prefix + 'min'])}, ${lower(stopsText(f[prefix + 'stops']))}${f[prefix + 'via'] ? ` (${f[prefix + 'via']})` : ''}`)] : null);
   const toggle = () => { state.open = state.open === f.id ? null : f.id; renderTable(); };
   const more = Math.round(f.price) - Math.round(scale.low), level = f.price <= scale.limits[0] ? 'c1' : f.price <= scale.limits[1] ? 'c2' : 'c3';
   return el('tr', { class: 'flight' + (state.open === f.id ? ' open' : ''), 'data-dep': f.dep, tabindex: 0, 'aria-expanded': String(state.open === f.id), onclick: toggle,
@@ -42,7 +43,7 @@ function flightRow(f, scale) {
     ...[el('td', { class: 'price' }, el('span', { class: level }, money(f.price)), eachPart(f.price, state.data.params), el('small', {}, more > 0 ? `+${money(more)}` : t('cheapest')), rideText(f)),
     isPlaces() ? el('td', { class: 'wrap' }, placeOf(f).label, el('small', {}, country(placeOf(f)))) : null,
     el('td', { class: 'go' }, el('div', {}, badge(f)), el('div', {}, isPlaces() ? thereButton(f) : el('button', { type: 'button', disabled: working(f), title: t('verify_tip'), onclick: e => { e.stopPropagation(); verify(f); } }, t(f.source === 'skyscanner' ? 'again' : 'verify_short')), heart(f), compareButton(f, true))),
-    flight('out_', f.dep), isOneway() ? null : flight('in_', f.ret, isRange() ? t('days', stayOf(f)) : ''), el('td', {}, hours(total(f))),
+    legCell(f, 'out_', f.dep), isOneway() ? null : legCell(f, 'in_', f.ret, isRange() ? t('days', stayOf(f)) : ''), el('td', {}, hours(total(f))),
     el('td', { class: 'wrap' }, el('span', { class: 'with-logo' }, airlineLogo(f.airlines), f.airlines || '–'))].filter(Boolean));
 }
 
