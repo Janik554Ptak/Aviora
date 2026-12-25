@@ -277,7 +277,7 @@
   "f_airlines": "Companhias",
   "f_verified": "Só preços verificados",
   "f_jaw": "Incluir regresso de outra cidade",
-  "f_jaw_hint": "Estes voos não podem ser verificados no Skyscanner.",
+  "f_jaw_hint": "Para verificar o preço deles no Skyscanner, assinala Dividir o voo na pesquisa.",
 
   "scope_dates": "Todas as datas ({0})",
   "scope_all": "Todos os voos ({0})",
@@ -577,5 +577,22 @@
   "by_hours_hint": "Às vezes, o Kiwi mostra a um grupo um preço mais alto do que aquele a que vende realmente. Só dá o mais baixo quando a Aviora pergunta pelas horas exatas de partida. A pesquisa demora mais.",
   "hours_usual": "O Kiwi costuma mostrar desde {0}",
   "hours_found": "Perguntar por horas exatas baixou o preço em {0:dia|dias}, até menos {1}.",
-  "hours_none": "Perguntar por horas exatas não encontrou nada mais barato desta vez."
+  "hours_none": "Perguntar por horas exatas não encontrou nada mais barato desta vez.",
+  "jaw": "Dividir o voo",
+  "jaw_hint": "Ida para uma cidade e volta de outra, ou regresso a outro aeroporto. Continua a ser uma única compra. A viagem entre as cidades não está no preço.",
+  "jaw_back": "Voltar também de",
+  "jaw_save": "só quando poupa",
+  "jaw_any": "quero voltar de outro lugar",
+  "jaw_title": "Voos divididos",
+  "jaw_none": "Desta vez, dividir o voo não pouparia nada.",
+  "jaw_empty": "Não foi encontrado nenhum voo com volta de outra cidade.",
+  "jaw_between": "O trajeto {0} → {1} não está no preço, trata dele à parte.",
+  "jaw_home": "Não deixes o carro no aeroporto de partida, voltas a outro lugar: {0}.",
+  "jaw_check": "Um voo normal custa {0} no Skyscanner. Verifica também este.",
+  "jaw_saves": "{0} menos do que um voo normal ({1})",
+  "jaw_more": "{0} mais do que um voo normal ({1})",
+  "jaw_same": "mesmo preço que um voo normal",
+  "jaw_only": "Nesse dia não foi encontrado nenhum voo normal.",
+  "progress_jaw": "Os preços estão prontos, a tentar dividir o voo: {0} de {1} dias, faltam {2}.",
+  "e_jaw_need": "Para dividir o voo, adiciona um segundo local de partida ou uma cidade de onde voltar."
 }

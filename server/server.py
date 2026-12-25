@@ -3,6 +3,7 @@ import json
 import logging
 import mimetypes
 import os
+import re
 import secrets
 from datetime import date, datetime, timedelta
 
@@ -21,6 +22,7 @@ from currencies import rates
 from database import db
 from flights import dayprices
 from flights import hours
+from flights import jaw
 from flights import kiwi
 from languages import texts
 from places import location
@@ -184,7 +186,7 @@ def index():
     if repaired:  # povie sa to raz
         db.save_settings({"repaired": False})
     page = page.replace('<html lang="sk" data-theme="system">', '<html lang="%s" data-theme="%s" data-window="%s">' % (now["lang"], now["theme"], now["window"] if verifier else "browser"))
-    values = dict(now, key=KEY, account=dict(account.view(), sync=cloud.view(), skipped=bool(db.get_settings().get("account_skip"))), desktop=verifier is not None, speed=dict(kiwi.speed(), burst=kiwi.BURST, fast=kiwi.FAST, check=kiwi.CHECK), version=VERSION, fresh=fresh, repaired=repaired, updates=updates.able(), languages=texts.names(), currencies=rates.CODES, rates=rates.saved(), max_jobs=MAX_JOBS, max_origins=MAX_ORIGINS, split_most=split.MOST, split_days=split.TOP + split.MORE, split_each=split.EACH, hours_each=hours.EACH,
+    values = dict(now, key=KEY, account=dict(account.view(), sync=cloud.view(), skipped=bool(db.get_settings().get("account_skip"))), desktop=verifier is not None, speed=dict(kiwi.speed(), burst=kiwi.BURST, fast=kiwi.FAST, check=kiwi.CHECK), version=VERSION, fresh=fresh, repaired=repaired, updates=updates.able(), languages=texts.names(), currencies=rates.CODES, rates=rates.saved(), max_jobs=MAX_JOBS, max_origins=MAX_ORIGINS, split_most=split.MOST, split_days=split.TOP + split.MORE, split_each=split.EACH, hours_each=hours.EACH, jaw_each=jaw.EACH, jaw_most=jaw.MOST,
                   countries={kiwi_name: len(places.countries({"kiwi": kiwi_name}, {"type": "airport", "kiwi": "VIE"})) for _, kiwi_name, _ in places.ANYWHERE})
     for mark, data in (("/*SETTINGS*/{}", values), ("/*TEXT*/{}", texts.load(now["lang"]))):
         page = page.replace(mark, app.json.dumps(data).replace("<", "\\u003c"))
@@ -322,7 +324,7 @@ def _date(data, key):
 def plan_jobs(first, last, nights, nights_to, origins, days=None, rough=True):
     """Požiadavky na Kiwi. Pri viacerých dĺžkach alebo letiskách ide najprv rýchly prechod po dňoch odletu (rough)."""
     jobs, lengths = [], range(nights, nights_to + 1)
-    everything = ",".join(",".join(sorted(places.codes_of(o))) for o in origins)
+    everything = places.listed(origins)
     for i in range((last - first).days - nights + 1):
         dep = first + timedelta(i)
         if days and dep.weekday() not in days:
@@ -336,7 +338,7 @@ def plan_jobs(first, last, nights, nights_to, origins, days=None, rough=True):
 
 def plan_exact(dep, ret, origins, oneway):
     """Presné dátumy: všetky lety v tie dni a potom najnižšie ceny okolitých dní, jedna požiadavka na každý deň odletu."""
-    everything = ",".join(",".join(sorted(places.codes_of(o))) for o in origins)
+    everything = places.listed(origins)
     jobs, near = [(dep.isoformat(), ret.isoformat(), None, o, 0) for o in origins], range(-AROUND, AROUND + 1)
     for out in (dep + timedelta(i) for i in near):
         back = [ret + timedelta(i) for i in near if ret + timedelta(i) > out] if not oneway else [out]
@@ -362,6 +364,8 @@ def _with_places(row):
     p.setdefault("home", None)
     p.setdefault("split", 0)
     p.setdefault("hours", False)
+    p.setdefault("jaw", "")
+    p["back_from"] = [places.known(x) or x for x in p.get("back_from", [])]
     p["kinds"] = kiwi.kinds(p)
     return row
 
@@ -434,6 +438,7 @@ def _trip(data):
         fail("bad_request")
     if apart and adults > 1 and dest["type"] != "anywhere" and adults + children + infants > split.MOST:
         fail("split_max", split.MOST)
+    mode, back = _jaw(data, dest, [origin] + nearby, oneway)
     cabin, stops = data.get("cabin"), data.get("max_stops")
     if cabin not in CABINS:
         fail("bad_request")
@@ -442,7 +447,27 @@ def _trip(data):
         fail("bad_request")
     return {"origin": origin, "dest": dest, "nearby": nearby, "oneway": oneway, "days": sorted(set(days)) if len(set(days)) < 7 else [], "nights": nights, "nights_to": nights_to, "stay": stay, "flex": flex, "bags": sorted(set(bags)),
             "adults": adults, "children": children, "infants": infants, "child_ages": ages, "cabin": cabin, "kinds": wanted,
-            "max_stops": 0 if wanted == "direct" else stops or None, "self_transfer": bool(data.get("self_transfer")), "hours": bool(data.get("hours")), "split": apart}
+            "max_stops": 0 if wanted == "direct" else stops or None, "self_transfer": bool(data.get("self_transfer")), "hours": bool(data.get("hours")), "split": apart, "jaw": mode, "back_from": back}
+
+
+def _jaw(data, dest, homes, oneway):
+    """Či a ako sa majú hľadať rozbité lety a z ktorých ďalších miest sa smie letieť späť."""
+    mode, back = data.get("jaw") or "", data.get("back_from") or []
+    if not isinstance(mode, str) or mode not in jaw.MODES or not isinstance(back, list) or len(back) > jaw.MOST:
+        fail("bad_request")
+    if not mode or oneway or dest["type"] == "anywhere":
+        return "", []
+    back = [places.known(x) for x in back]
+    if None in back or any(x["type"] not in ("airport", "city") for x in back):
+        fail("bad_request")
+    codes = lambda x: places.codes_of(x["kiwi"])
+    if any(codes(x) & codes(h) for x in back for h in homes):
+        fail("same_place")
+    back = [x for i, x in enumerate(back) if not any(codes(x) <= codes(y) for y in [dest] + back[:i])]  # Haneda je už v Tokiu
+    params = {"origin": homes[0], "nearby": homes[1:], "dest": dest, "back_from": back}
+    if not jaw.possible(params):
+        fail("jaw_need")
+    return mode if jaw.elsewhere(params) else "save", back  # bez ďalšieho mesta v cieli sa rozbitý let oplatí, iba keď ušetrí
 
 
 def _home(value):
@@ -524,6 +549,8 @@ def new_search():
         fail("too_long", len(jobs), MAX_JOBS)
     params.update(date_from=first.isoformat(), date_to=last.isoformat(), jobs=len(jobs), exact=exact, home=_home(data.get("home")))
     search_id = db.create_search("%s – %s" % (params["origin"]["label"], params["dest"]["label"]), params, jobs)
+    if jaw.wanted(params):
+        db.add_jaw_jobs(search_id, places.listed(origins))
     if not kiwi.places_search(params) and not exact:  # presné dátumy chcú viac letov, než má bežné hľadanie
         db.add_checks(search_id)
         trip = lambda p: dayprices.trip_key(p)[1:]  # miesto odletu má každý termín svoje
@@ -566,13 +593,14 @@ def one_search(search_id):
     row["around"] = db.get_around(search_id) if row["params"]["exact"] else []
     row["more"] = any((row["params"].get("more") or {}).values())
     row["splits"] = split_view(row)
+    row["jaws"] = jaw_view(row)
     row["verify"] = verifier.states("search", search_id) if verifier else {}
     row["watch"] = next((r["id"] for r in db.list_routes() if route_key(r["params"]) == route_key(row["params"])), None)
     row["gap"] = price_gap()
     first = row["total"] - row["done"] - row["check_left"]
     row["left"] = kiwi.time_left(first, row["params"]["cabin"])  # druhá kontrola má vlastný čas
     later = split.questions(len({d["dep"] for d in row["days"]})) if split.wanted(row["params"]) and not row["splits"] else 0  # po druhej kontrole sa ešte skúsi rozdeliť skupinu
-    checks = (row["check_left"] - row["hours_left"]) * kiwi.CHECK + row["hours_left"] * hours.each(row["params"])
+    checks = (row["check_left"] - row["hours_left"] - row["jaw_left"]) * kiwi.CHECK + row["hours_left"] * hours.each(row["params"]) + row["jaw_left"] * jaw.each(row["params"])
     row["check_left_s"] = kiwi.time_left(first + checks + later, row["params"]["cabin"]) - row["left"]
     row["trouble"] = kiwi.trouble() if row["status"] == "running" else None
     row["rough_left_s"] = kiwi.time_left(row["rough_left"], row["params"]["cabin"])
@@ -641,6 +669,72 @@ def verify_split(search_id):
     for i, part in enumerate(found["parts"]):
         if part["sky_url"]:
             verifier.add(("split", search_id) + key + (str(i),), key[0], _back(row["params"], key[1]), part["sky_url"], save(i, part))
+    return jsonify(ok=True)
+
+
+# ---------- rozbité lety ----------
+def _city(code):
+    """Meno mesta bez kódu letiska."""
+    place = places.of_airport(code)
+    return re.sub(r" \([A-Z]{3}\)$", "", place["label"]) if place else code
+
+
+def jaw_view(row):
+    """Rozbité lety aj s menami miest, stavom overenia a odkazom na Skyscanner. flight a sky sú z databázy alebo z účtu, preto sa odkazy kontrolujú."""
+    p, out = row["params"], []
+    if not jaw.wanted(p):
+        return out
+    states = verifier.states("jaw", row["id"]) if verifier else {}
+    for j in db.get_jaws(row["id"]):
+        if j["dep"] < db.today():
+            continue
+        for f in filter(None, (j["flight"], (j["sky"] or {}).get("flight"))):
+            if not str(f.get("url")).startswith("https://"):
+                f["url"] = None
+        j.pop("search_id")
+        out.append(dict(j, cities=[_city(j["flight"][k]) for k in ("out_from", "out_to", "in_from", "in_to")], sky_url=skyscanner.build_jaw_url(p, j["dep"], j["ret"], j["flight"]),
+                        verify=states.get("|".join((j["dep"], j["ret"], j["route"])))))
+    if p["home"] and out:
+        costs = ride_costs(p, [dict(_shown(j), id=j["id"], dep=j["dep"], origin=j["origin"]) for j in out], look=False)["prices"]
+        for j in out:
+            j["ride"] = costs[j["id"]]
+    return out
+
+
+def _shown(j):
+    """Let, ktorý vidno na karte: overený zo Skyscannera, inak ten z Kiwi."""
+    flight = (j["sky"] or {}).get("flight") or {}
+    return flight if flight.get("out_from") and flight.get("in_to") else j["flight"]
+
+
+def _jaw_or_404(jaw_id):
+    found = db.get_jaw(jaw_id)
+    if found is None:
+        fail("not_found", status=404)
+    return found, _search_or_404(found["search_id"])
+
+
+@app.post("/api/jaws/<int(max=2147483647):jaw_id>/verify")
+def verify_jaw(jaw_id):
+    """Overí rozbitý let na Skyscanneri. Najlacnejší bežný let toho dňa sa overí s ním, inak by sa porovnávala cena z Kiwi s cenou zo Skyscannera."""
+    j, row = _jaw_or_404(jaw_id)
+    if verifier is None:
+        fail("not_found", status=404)
+    p, where = row["params"], (j["dep"], j["ret"], j["route"])
+
+    def save(flights, partial):
+        flights = [f for f in flights if not f.get("in_from") or jaw.route(f) == j["route"]]
+        if not flights:
+            raise skyscanner.VerifyError("empty")
+        best = dict(min(flights, key=lambda f: f["price"]), **_bags(p))
+        db.save_jaw_sky(row["id"], *where, {"price": best["price"], "at": db.now(), "partial": bool(partial), "flight": {k: best.get(k) for k in ("price",) + db.FLIGHT_COLS}})
+    verifier.add(("jaw", row["id"]) + where, j["dep"], j["ret"], skyscanner.build_jaw_url(p, j["dep"], j["ret"], j["flight"]), save)
+    same_day = [f for f in db.get_flights(row["id"]) if f["dep"] == j["dep"]]
+    normal = next((f for f in same_day if f["source"] == "kiwi" and kiwi.counts(p, f)), None)
+    if normal:
+        checked = [f for f in same_day if f["source"] == "skyscanner" and all(f[k] == normal[k] for k in ("ret", "origin"))]
+        if not checked or p["kinds"] == "both" and all(kiwi.is_direct(f) for f in checked):  # overený iba priamy let nemusí byť najlacnejší
+            _verify_flight(normal, p)
     return jsonify(ok=True)
 
 
@@ -741,6 +835,11 @@ def _sky_url(params, flight):
     return skyscanner.build_url(dict(params, origin=origin), flight["dep"], flight["ret"], flight.get("out_from"), flight.get("out_to"))
 
 
+def _any_url(params, flight):
+    """Ako _sky_url, rozbitý let dostane hľadanie s viacerými mestami."""
+    return _sky_url(params, flight) if kiwi.usual(flight) else skyscanner.build_jaw_url(params, flight["dep"], flight["ret"], flight)
+
+
 def _bags(params):
     """Koľko batožiny je v cene zo Skyscannera, keď sa overuje s jeho filtrom batožiny."""
     people = params["adults"] + params["children"]
@@ -756,7 +855,7 @@ def history(flight_id):
 @app.get("/api/flights/<int(max=2147483647):flight_id>/skyscanner")
 def open_skyscanner(flight_id):
     flight, row = _flight_or_404(flight_id)
-    return redirect(_sky_url(row["params"], flight) or "https://www.skyscanner.sk/")
+    return redirect(_any_url(row["params"], flight) or "https://www.skyscanner.sk/")
 
 
 @app.post("/api/flights/<int(max=2147483647):flight_id>/verify")
@@ -770,16 +869,23 @@ def verify(flight_id):
         fail("no_airport")
     if verifier is None:
         return jsonify(mode="manual", url=url)
-    where = [flight[k] for k in ("search_id", "dep", "ret", "origin")]
+    _verify_flight(flight, row["params"], direct)
+    return jsonify(mode="window")
+
+
+def _verify_flight(flight, params, direct=False):
+    """Zaradí na overenie termín, do ktorého let patrí. direct: iba priame lety."""
+    where, url = [flight[k] for k in ("search_id", "dep", "ret", "origin")], _sky_url(dict(params, kinds="direct") if direct else params, flight)
+    if not url:
+        return
 
     def save(flights, partial):
         # Ak v prehľade priamy let nie je, skôr overený priamy ostane.
         only = "direct" if direct else None if any(kiwi.is_direct(f) for f in flights) else "via"
-        flights = [dict(f, **_bags(row["params"])) for f in flights]
+        flights = [dict(f, **_bags(params)) for f in flights]
         db.save_flights(*where, "skyscanner", flights, partial=partial, only=only,
                         lowest=None if direct else min((f["price"] for f in flights if kiwi.usual(f)), default=None))
-    verifier.add(("search",) + tuple(where), flight["dep"], _back(row["params"], flight["ret"]), url, save)
-    return jsonify(mode="window")
+    verifier.add(("search",) + tuple(where), flight["dep"], _back(params, flight["ret"]), url, save)
 
 
 def _price(key="price"):
@@ -812,7 +918,7 @@ def favorite_view(f, states):
         then = ([p for p in points[:points.index(sky_points[-1])] if p in kiwi_points] or kiwi_points[:1])[-1]["value"]
         change = round(kiwi_points[-1]["value"] - then)
     hit = bool(change and abs(change) >= VERIFY_CHANGE * then and f["dep"] > db.today() and tried.get(f["id"]) != round(main[-1]["value"]))
-    return dict(f, prices=points, sky_previous=sky_points[-2] if len(sky_points) > 1 else None, kiwi_change=change, hit=hit, current=main[-1] if main else None, previous=main[-2] if len(main) > 1 else None, first=main[0] if main else None,
+    return dict(f, open_jaw=not kiwi.usual(f["flight"]), prices=points, sky_previous=sky_points[-2] if len(sky_points) > 1 else None, kiwi_change=change, hit=hit, current=main[-1] if main else None, previous=main[-2] if len(main) > 1 else None, first=main[0] if main else None,
                 sky=sky_points[-1] if sky_points else None, gone=bool(last_kiwi and last_kiwi["price"] is None),
                 past=f["dep"] < date.today().isoformat(), verify=states.get(str(f["id"])))
 
@@ -825,20 +931,23 @@ def favorites():
 
 @app.post("/api/favorites")
 def add_favorite():
-    wanted = body().get("flight")
+    data = body()
+    wanted = data.get("jaw", data.get("flight"))
     if type(wanted) is not int or not 0 < wanted <= MAX_ID:
         fail("bad_request")
+    if "jaw" in data:
+        return _add_jaw(wanted)
     flight, row = _flight_or_404(wanted)
     if not flight["out_dep"]:
         fail("bad_request")
     if kiwi.places_search(row["params"]):  # sleduje sa let na konkrétne miesto
         row["params"]["dest"] = places.of_airport(flight["out_to"]) or fail("bad_request")
-    people = ("adults", "children", "infants", "cabin", "bags")
-    for f in db.list_favorites():
-        if kiwi.same_flight(f["flight"], flight) and all(_with_places(f)["params"][k] == row["params"][k] for k in people):
-            return jsonify(id=f["id"])
-    same_days = [f for f in db.get_flights(flight["search_id"]) if f["source"] == "kiwi" and kiwi.counts(row["params"], f)
-                 and all(f[k] == flight[k] for k in ("dep", "ret", "origin")) and places.same_city(f["out_to"], flight["out_to"])]
+    saved = _saved(flight, row["params"])
+    if saved:
+        return jsonify(id=saved)
+    # Rozbitý let sa porovnáva iba s letmi medzi tými istými mestami.
+    alike = (lambda f: kiwi.counts(row["params"], f) and places.same_city(f["out_to"], flight["out_to"])) if kiwi.usual(flight) else (lambda f: not kiwi.usual(f) and jaw.route(f) == jaw.route(flight))
+    same_days = [f for f in db.get_flights(flight["search_id"]) if f["source"] == "kiwi" and all(f[k] == flight[k] for k in ("dep", "ret", "origin")) and alike(f)]
     lowest = min(same_days, key=lambda f: f["price"], default=None)
     twin = flight if flight["source"] == "kiwi" else next((f for f in same_days if kiwi.same_flight(f, flight)), None)
     prices = []
@@ -847,6 +956,26 @@ def add_favorite():
     if flight["source"] == "skyscanner":
         prices.append((flight["fetched_at"], "skyscanner", flight["price"], flight["price"], flight))
     return jsonify(id=db.add_favorite(row["params"], flight["dep"], flight["ret"], flight, prices)), 201
+
+
+def _saved(flight, params):
+    """Číslo obľúbeného letu, ak už ten istý let pre tých istých ľudí uložený je."""
+    people = ("adults", "children", "infants", "cabin", "bags")
+    return next((f["id"] for f in db.list_favorites() if kiwi.same_flight(f["flight"], flight) and all(_with_places(f)["params"][k] == params[k] for k in people)), None)
+
+
+def _add_jaw(jaw_id):
+    """Uloží rozbitý let, ktorý je práve na karte."""
+    j, row = _jaw_or_404(jaw_id)
+    flight = dict(_shown(j), dep=j["dep"], ret=j["ret"], origin=j["origin"])
+    saved = _saved(flight, row["params"])
+    if saved:
+        return jsonify(id=saved)
+    ours, sky = j["flight"], j["sky"]
+    prices = [(j["at"], "kiwi", ours["price"] if kiwi.same_flight(ours, flight) else None, ours["price"], ours)]
+    if sky:
+        prices.append((sky["at"], "skyscanner", sky["price"], sky["price"], sky.get("flight")))
+    return jsonify(id=db.add_favorite(row["params"], j["dep"], j["ret"], flight, prices)), 201
 
 
 def _favorite_or_404(favorite_id):
@@ -898,16 +1027,18 @@ def check_favorite(favorite_id):
 @app.get("/api/favorites/<int(max=2147483647):favorite_id>/skyscanner")
 def open_favorite(favorite_id):
     f = _favorite_or_404(favorite_id)
-    return redirect(_sky_url(f["params"], dict(f["flight"], search_id=None)) or "https://www.skyscanner.sk/")
+    return redirect(_favorite_url(f) or "https://www.skyscanner.sk/")
 
 
 def _favorite_url(f):
-    return _sky_url(f["params"], dict(f["flight"], dep=f["dep"], ret=f["ret"], search_id=None))
+    return _any_url(f["params"], dict(f["flight"], dep=f["dep"], ret=f["ret"], search_id=None))
 
 
 def _verify_favorite(f, url):
+    apart = not kiwi.usual(f["flight"])
+
     def save(flights, partial):
-        lowest = min((x for x in flights if kiwi.usual(x)), key=lambda x: x["price"], default=None)
+        lowest = min((x for x in flights if apart or kiwi.usual(x)), key=lambda x: x["price"], default=None)
         same = next((x for x in flights if kiwi.same_flight(x, f["flight"])), None)
         db.add_favorite_price(f["id"], "skyscanner", same and same["price"], lowest and lowest["price"], lowest)
     verifier.add(("favorite", 0, str(f["id"])), f["dep"], _back(f["params"], f["ret"]), url, save)

@@ -277,7 +277,7 @@
   "f_airlines": "Flyselskaber",
   "f_verified": "Kun tjekkede priser",
   "f_jaw": "Tag hjemrejse fra en anden by med",
-  "f_jaw_hint": "Disse fly kan ikke tjekkes på Skyscanner.",
+  "f_jaw_hint": "Sæt kryds ved Del flyrejsen i søgningen for at tjekke deres pris på Skyscanner.",
 
   "scope_dates": "Alle datoer ({0})",
   "scope_all": "Alle fly ({0})",
@@ -577,5 +577,22 @@
   "by_hours_hint": "Kiwi viser nogle gange en gruppe en højere pris, end det faktisk sælger til. Den lavere får man først, når Aviora spørger om de præcise afgangstimer. Søgningen tager længere tid.",
   "hours_usual": "Kiwi viser normalt fra {0}",
   "hours_found": "Spørgsmål om præcise timer sænkede prisen på {0:dag|dage}, med op til {1}.",
-  "hours_none": "Spørgsmål om præcise timer fandt ikke noget billigere denne gang."
+  "hours_none": "Spørgsmål om præcise timer fandt ikke noget billigere denne gang.",
+  "jaw": "Del flyrejsen",
+  "jaw_hint": "Ud til én by og hjem fra en anden, eller hjem til en anden lufthavn. Det er stadig ét køb. Rejsen mellem byerne er ikke med i prisen.",
+  "jaw_back": "Også hjem fra",
+  "jaw_save": "kun når det sparer penge",
+  "jaw_any": "jeg vil hjem fra et andet sted",
+  "jaw_title": "Delte flyrejser",
+  "jaw_none": "Det ville ikke spare noget at dele flyrejsen denne gang.",
+  "jaw_empty": "Der blev ikke fundet et fly hjem fra en anden by.",
+  "jaw_between": "Turen {0} → {1} er ikke med i prisen, sørg selv for den.",
+  "jaw_home": "Lad ikke bilen stå i afrejselufthavnen, du kommer hjem et andet sted: {0}.",
+  "jaw_check": "Et almindeligt fly koster {0} på Skyscanner. Tjek også dette.",
+  "jaw_saves": "{0} mindre end et almindeligt fly ({1})",
+  "jaw_more": "{0} mere end et almindeligt fly ({1})",
+  "jaw_same": "samme pris som et almindeligt fly",
+  "jaw_only": "Der blev ikke fundet et almindeligt fly den dag.",
+  "progress_jaw": "Priserne er klar, prøver at dele flyrejsen: {0} af {1} dage, tilbage {2}.",
+  "e_jaw_need": "Tilføj et andet afrejsested eller en by at rejse hjem fra for at dele flyrejsen."
 }

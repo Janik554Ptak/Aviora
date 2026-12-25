@@ -2,7 +2,7 @@
 const origins = () => [[null, t('all_origins')], ...[state.data.params.origin, ...state.data.params.nearby].map(p => [p.kiwi, p.label])];
 function renderSimple() {
   const flights = filtered(), n = persons(state.data.params);
-  renderHoursFound(); renderSplits();
+  renderHoursFound(); renderJaws(); renderSplits();
   const picks = Object.fromEntries(['cheapest', 'best', 'fastest'].map(o => [o, pick(flights, o)]));
   $('sorts').replaceChildren(...Object.entries(picks).map(([order, rows]) => el('button', { type: 'button', 'aria-pressed': String(order === state.order), title: order === 'best' ? t('best_tip') : null, onclick: () => { state.order = order; state.open = null; renderSimple(); } },
     el('span', {}, t(order)), el('b', {}, rows.length ? money(rows[0].price) : '–'), el('small', {}, rows.length && total(rows[0]) != null ? isOneway() ? hours(total(rows[0])) : t('per_leg', hours(Math.round(total(rows[0]) / 2))) : ' '))));

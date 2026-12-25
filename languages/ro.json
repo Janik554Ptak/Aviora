@@ -277,7 +277,7 @@
   "f_airlines": "Companii",
   "f_verified": "Doar prețuri verificate",
   "f_jaw": "Include întoarcerea din alt oraș",
-  "f_jaw_hint": "Aceste zboruri nu pot fi verificate pe Skyscanner.",
+  "f_jaw_hint": "Pentru a le verifica prețul pe Skyscanner, bifează Împarte zborul la căutare.",
 
   "scope_dates": "Toate datele ({0})",
   "scope_all": "Toate zborurile ({0})",
@@ -577,5 +577,22 @@
   "by_hours_hint": "Uneori Kiwi arată unui grup un preț mai mare decât cel cu care vinde de fapt. Îl spune pe cel mai mic abia când Aviora întreabă despre orele exacte de plecare. Căutarea durează mai mult.",
   "hours_usual": "Kiwi arată de obicei de la {0}",
   "hours_found": "Întrebările despre orele exacte au scăzut prețul în {0:zi|zile|de zile}, cu până la {1}.",
-  "hours_none": "Întrebările despre orele exacte nu au găsit nimic mai ieftin de data aceasta."
+  "hours_none": "Întrebările despre orele exacte nu au găsit nimic mai ieftin de data aceasta.",
+  "jaw": "Împarte zborul",
+  "jaw_hint": "Dus într-un oraș și întors din altul, sau acasă pe alt aeroport. Rămâne o singură cumpărătură. Drumul dintre orașe nu este inclus în preț.",
+  "jaw_back": "Întoarcere și din",
+  "jaw_save": "doar când economisește",
+  "jaw_any": "vreau să mă întorc din altă parte",
+  "jaw_title": "Zboruri împărțite",
+  "jaw_none": "De data aceasta, împărțirea zborului nu ar economisi nimic.",
+  "jaw_empty": "Nu s-a găsit niciun zbor cu întoarcere din alt oraș.",
+  "jaw_between": "Drumul {0} → {1} nu este inclus în preț, aranjează-l separat.",
+  "jaw_home": "Nu lăsa mașina la aeroportul de plecare, te întorci în altă parte: {0}.",
+  "jaw_check": "Un zbor obișnuit costă {0} pe Skyscanner. Verifică-l și pe acesta.",
+  "jaw_saves": "cu {0} mai puțin decât un zbor obișnuit ({1})",
+  "jaw_more": "cu {0} mai mult decât un zbor obișnuit ({1})",
+  "jaw_same": "același preț ca un zbor obișnuit",
+  "jaw_only": "În acea zi nu s-a găsit niciun zbor obișnuit.",
+  "progress_jaw": "Prețurile sunt gata, încerc să împart zborul: {0} din {1} zile, mai sunt {2}.",
+  "e_jaw_need": "Pentru a împărți zborul, adaugă un al doilea loc de plecare sau un oraș din care te întorci."
 }

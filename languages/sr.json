@@ -277,7 +277,7 @@
   "f_airlines": "Avio-kompanije",
   "f_verified": "Samo proverene cene",
   "f_jaw": "I povratak iz drugog grada",
-  "f_jaw_hint": "Ti letovi ne mogu da se provere na Skyscanneru.",
+  "f_jaw_hint": "Njihovu cenu na Skyscanneru proveriš ako u pretrazi označiš Podeli let.",
 
   "scope_dates": "Svi termini ({0})",
   "scope_all": "Svi letovi ({0})",
@@ -577,5 +577,22 @@
   "by_hours_hint": "Kiwi grupi ponekad pokaže višu cenu od one po kojoj stvarno prodaje. Nižu kaže tek kada Aviora pita za tačne sate polaska. Pretraga će trajati duže.",
   "hours_usual": "Kiwi obično prikazuje od {0}",
   "hours_found": "Upiti za tačne sate snizili su cenu: {0:dan|dana|dana}, najviše za {1}.",
-  "hours_none": "Upiti za tačne sate ovog puta nisu našli ništa jeftinije."
+  "hours_none": "Upiti za tačne sate ovog puta nisu našli ništa jeftinije.",
+  "jaw": "Podeli let",
+  "jaw_hint": "Odlazak u jedan grad i povratak iz drugog, ili kući na drugi aerodrom. I dalje je to jedna kupovina. Put između gradova nije u ceni.",
+  "jaw_back": "Povratak i iz",
+  "jaw_save": "samo kad štedi",
+  "jaw_any": "želim da se vratim sa drugog mesta",
+  "jaw_title": "Podeljeni letovi",
+  "jaw_none": "Podela leta ovog puta ne bi ništa uštedela.",
+  "jaw_empty": "Nije pronađen let sa povratkom iz drugog grada.",
+  "jaw_between": "Put {0} → {1} nije u ceni, organizuj ga posebno.",
+  "jaw_home": "Ne ostavljaj auto na aerodromu polaska, vraćaš se na drugo mesto: {0}.",
+  "jaw_check": "Običan let na Skyscanneru košta {0}. Proveri i ovaj.",
+  "jaw_saves": "{0} manje od običnog leta ({1})",
+  "jaw_more": "{0} više od običnog leta ({1})",
+  "jaw_same": "ista cena kao običan let",
+  "jaw_only": "Tog dana nije pronađen običan let.",
+  "progress_jaw": "Cene su spremne, pokušavam da podelim let: {0} od {1} dana, još {2}.",
+  "e_jaw_need": "Da podeliš let, dodaj drugo mesto polaska ili grad iz kog se vraćaš."
 }

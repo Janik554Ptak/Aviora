@@ -277,7 +277,7 @@
   "f_airlines": "Mga airline",
   "f_verified": "Mga beripikadong presyo lang",
   "f_jaw": "Isama ang pabalik mula sa ibang lungsod",
-  "f_jaw_hint": "Hindi mabeberipika sa Skyscanner ang mga flight na ito.",
+  "f_jaw_hint": "Para maberipika ang presyo nila sa Skyscanner, lagyan ng tsek ang Hatiin ang flight sa paghahanap.",
 
   "scope_dates": "Lahat ng petsa ({0})",
   "scope_all": "Lahat ng flight ({0})",
@@ -577,5 +577,22 @@
   "by_hours_hint": "Minsan mas mataas ang presyong ipinapakita ng Kiwi sa grupo kaysa sa totoong benta nito. Ibinibigay lang nito ang mas mababa kapag eksaktong oras ng alis ang itinanong ng Aviora. Mas matagal ang paghahanap.",
   "hours_usual": "Karaniwang ipinapakita ng Kiwi mula {0}",
   "hours_found": "Bumaba ang presyo sa {0:araw|araw} dahil sa pagtatanong ng eksaktong oras, hanggang {1}.",
-  "hours_none": "Walang nahanap na mas mura ngayon sa pagtatanong ng eksaktong oras."
+  "hours_none": "Walang nahanap na mas mura ngayon sa pagtatanong ng eksaktong oras.",
+  "jaw": "Hatiin ang flight",
+  "jaw_hint": "Papunta sa isang lungsod at pabalik mula sa iba, o pauwi sa ibang paliparan. Isang bilihan pa rin ito. Hindi kasama sa presyo ang biyahe sa pagitan ng mga lungsod.",
+  "jaw_back": "Pabalik din mula sa",
+  "jaw_save": "kapag nakakatipid lang",
+  "jaw_any": "gusto kong bumalik mula sa ibang lugar",
+  "jaw_title": "Hinating mga flight",
+  "jaw_none": "Walang matitipid sa paghahati ng flight ngayon.",
+  "jaw_empty": "Walang nakitang flight na pabalik mula sa ibang lungsod.",
+  "jaw_between": "Hindi kasama sa presyo ang biyaheng {0} → {1}, ayusin ito nang hiwalay.",
+  "jaw_home": "Huwag iwan ang kotse sa paliparang aalisan, sa iba ka babalik: {0}.",
+  "jaw_check": "Ang karaniwang flight ay {0} sa Skyscanner. Beripikahin din ito.",
+  "jaw_saves": "mas mura ng {0} kaysa karaniwang flight ({1})",
+  "jaw_more": "mas mahal ng {0} kaysa karaniwang flight ({1})",
+  "jaw_same": "kapareho ng presyo ng karaniwang flight",
+  "jaw_only": "Walang nakitang karaniwang flight sa araw na iyon.",
+  "progress_jaw": "Handa na ang mga presyo, sinusubukang hatiin ang flight: {0} sa {1} araw, natitira {2}.",
+  "e_jaw_need": "Para mahati ang flight, magdagdag ng ikalawang lugar ng alis o lungsod na babalikan."
 }

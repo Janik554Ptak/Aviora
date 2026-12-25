@@ -277,7 +277,7 @@
   "f_airlines": "Compagnies",
   "f_verified": "Prix vérifiés uniquement",
   "f_jaw": "Inclure le retour depuis une autre ville",
-  "f_jaw_hint": "Ces vols ne peuvent pas être vérifiés sur Skyscanner.",
+  "f_jaw_hint": "Pour vérifier leur prix sur Skyscanner, coche « Séparer l’aller et le retour » dans la recherche.",
 
   "scope_dates": "Toutes les dates ({0})",
   "scope_all": "Tous les vols ({0})",
@@ -577,5 +577,22 @@
   "by_hours_hint": "Kiwi affiche parfois à un groupe un prix plus élevé que celui auquel il vend vraiment. Il ne donne le plus bas que si Aviora demande les heures exactes de départ. La recherche dure plus longtemps.",
   "hours_usual": "Kiwi affiche d'habitude dès {0}",
   "hours_found": "Demander les heures exactes a fait baisser le prix sur {0:jour|jours}, jusqu'à {1} de moins.",
-  "hours_none": "Demander les heures exactes n'a rien donné de moins cher cette fois."
+  "hours_none": "Demander les heures exactes n'a rien donné de moins cher cette fois.",
+  "jaw": "Séparer l’aller et le retour",
+  "jaw_hint": "Aller vers une ville et retour depuis une autre, ou retour vers un autre aéroport. Cela reste un seul achat. Le trajet entre les villes n’est pas compris dans le prix.",
+  "jaw_back": "Retour aussi depuis",
+  "jaw_save": "seulement si c’est moins cher",
+  "jaw_any": "je veux revenir d’ailleurs",
+  "jaw_title": "Vols séparés",
+  "jaw_none": "Cette fois, séparer l’aller et le retour ne ferait rien économiser.",
+  "jaw_empty": "Aucun vol avec retour depuis une autre ville n’a été trouvé.",
+  "jaw_between": "Le trajet {0} → {1} n’est pas compris dans le prix, organise-le à part.",
+  "jaw_home": "Ne laisse pas ta voiture à l’aéroport de départ, tu reviens ailleurs : {0}.",
+  "jaw_check": "Un vol normal coûte {0} sur Skyscanner. Vérifie aussi celui-ci.",
+  "jaw_saves": "{0} de moins qu’un vol normal ({1})",
+  "jaw_more": "{0} de plus qu’un vol normal ({1})",
+  "jaw_same": "même prix qu’un vol normal",
+  "jaw_only": "Aucun vol normal n’a été trouvé ce jour-là.",
+  "progress_jaw": "Les prix sont prêts, j’essaie de séparer l’aller et le retour : {0} jours sur {1}, encore {2}.",
+  "e_jaw_need": "Pour séparer l’aller et le retour, ajoute un deuxième lieu de départ ou une ville de retour."
 }

@@ -1,6 +1,6 @@
 /* Výsledky hľadania: načítanie, výber letov a prepínanie medzi kartami (cards.js), tabuľkou (table.js) a grafmi (chart-view.js). */
 const TOP = 10, ROWS = 100;
-const state = { id: null, data: null, view: 'simple', order: 'cheapest', all: false, scope: 'dates', rows: ROWS, sort: 'price', dir: 1, open: null, manual: null, compare: [], splits: false, signature: '' };
+const state = { id: null, data: null, view: 'simple', order: 'cheapest', all: false, scope: 'dates', rows: ROWS, sort: 'price', dir: 1, open: null, manual: null, compare: [], splits: false, jaws: false, signature: '' };
 const noFilters = () => ({ origin: null, stops: null, price: null, hours: null, times: new Set(), back: new Set(), airlines: new Set(), verified: false, jaw: false, bags: null });
 let filter = noFilters();
 
@@ -73,15 +73,15 @@ async function refresh() {
   try {
     const data = await api('/searches/' + id);
     if (id !== state.id || mine !== refresh.seq) return;  // medzitým sa otvorilo iné alebo sa pýtalo znova
-    for (const f of [...data.flights, ...data.splits.flatMap(s => s.parts.map(p => p.flight))]) for (const k of ['airlines', 'out_airlines', 'in_airlines']) f[k] = oneName(f[k]);
+    for (const f of [...data.flights, ...data.splits.flatMap(s => s.parts.map(p => p.flight)), ...data.jaws.flatMap(j => [j.flight, ...(j.sky ? [j.sky.flight] : [])])]) for (const k of ['airlines', 'out_airlines', 'in_airlines']) f[k] = oneName(f[k]);
     data.gap.airlines = data.gap.airlines.map(([name, gap]) => [oneName(name), gap]);
     addRides(data);
     const isNew = !state.data;
     state.data = data;
     if (isNew) fillForm(data.params);
-    const signature = JSON.stringify([data.status, data.status === 'queued' && (runningNow() || {}).id, data.done, data.verify, data.more, data.watch, data.params.home, data.rides, data.splits, data.flights.map(f => f.id).join()]);
+    const signature = JSON.stringify([data.status, data.status === 'queued' && (runningNow() || {}).id, data.done, data.verify, data.more, data.watch, data.params.home, data.rides, data.splits, data.jaws, data.jaw_left, data.flights.map(f => f.id).join()]);
     if (signature !== state.signature) { state.signature = signature; render(); } else if (data.status === 'running') renderProgress(data);
-    const busy = ['queued', 'running'].includes(data.status) || data.rides && data.rides.left > 0 || Object.values(data.verify).some(v => v.state === 'queued' || v.state === 'running') || splitBusy(data);
+    const busy = ['queued', 'running'].includes(data.status) || data.rides && data.rides.left > 0 || Object.values(data.verify).some(v => v.state === 'queued' || v.state === 'running') || splitBusy(data) || data.jaws.some(jawBusy);
     again = busy ? 1200 : 0;
   } catch (err) {
     if (id !== state.id || mine !== refresh.seq) return;
@@ -101,7 +101,8 @@ function progressText(d) {
   if (!d.flights.length) return t('none_yet');
   if (isPlaces()) return t('progress_places', good, total, duration(d.left));
   if (settled(d) && d.splits.length) return t('progress_split', d.splits.filter(s => s.status !== 'pending').length, d.splits.length);
-  if (settled(d)) return t('progress_lower', d.check_total - d.check_left, d.check_total, duration(d.check_left_s));
+  if (settled(d) && d.jaw_left && d.check_left === d.jaw_left) return t('progress_jaw', d.jaw_total - d.jaw_left, d.jaw_total, duration(d.check_left_s));
+  if (settled(d)) return t('progress_lower', d.check_total - d.jaw_total - (d.check_left - d.jaw_left), d.check_total - d.jaw_total, duration(d.check_left_s));
   const now = d.rough_left ? t('progress_rough', duration(d.rough_left_s), duration(d.left)) : t(p.jobs > d.days.length && !p.exact ? 'progress_exact' : 'progress', good, total, duration(d.left));
   return now + (d.check_left ? ' ' + t('then_lower', duration(d.left + d.check_left_s)) : '');
 }
@@ -110,7 +111,7 @@ const peopleText = p => [t('n_adults', p.adults), p.children ? t('n_children', p
 function render() {
   const d = state.data, p = d.params, busy = isBusy(d), missing = d.total - d.done + d.failed;
   $('r-title').textContent = searchName(p);
-  $('r-sub').textContent = [tripText(p), periodText(p), p.days.length ? t('only_days', daysList(p.days)) : null, peopleText(p), t(p.cabin), t('kinds_' + p.kinds), p.max_stops ? t('max_stops', p.max_stops) : null, p.bags.length ? `${t('bags')}: ${lower(BAGS().filter(([k]) => p.bags.includes(k)).map(b => b[1]).join(', '))}` : null].filter(Boolean).join(' · ');
+  $('r-sub').textContent = [tripText(p), periodText(p), p.days.length ? t('only_days', daysList(p.days)) : null, peopleText(p), t(p.cabin), t('kinds_' + p.kinds), p.max_stops ? t('max_stops', p.max_stops) : null, p.bags.length ? `${t('bags')}: ${lower(BAGS().filter(([k]) => p.bags.includes(k)).map(b => b[1]).join(', '))}` : null, p.jaw ? t('jaw') + (p.back_from.length ? ` (${lower(t('jaw_back'))}: ${p.back_from.map(x => x.label).join(', ')})` : '') : null].filter(Boolean).join(' · ');
 
   const act = (path, text) => el('button', { type: 'button', onclick: () => searchAction(d.id, path) }, text);
   $('r-actions').replaceChildren(...[

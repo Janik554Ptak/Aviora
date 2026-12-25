@@ -277,7 +277,7 @@
   "f_airlines": "Letalske družbe",
   "f_verified": "Samo preverjene cene",
   "f_jaw": "Tudi vrnitev iz drugega mesta",
-  "f_jaw_hint": "Teh letov na Skyscannerju ni mogoče preveriti.",
+  "f_jaw_hint": "Njihovo ceno na Skyscannerju preveriš, če pri iskanju označiš Razdeli let.",
 
   "scope_dates": "Vsi termini ({0})",
   "scope_all": "Vsi leti ({0})",
@@ -577,5 +577,22 @@
   "by_hours_hint": "Kiwi skupini včasih pokaže višjo ceno od tiste, po kateri res prodaja. Nižjo pove šele, ko Aviora vpraša za točne ure odhoda. Iskanje bo trajalo dlje.",
   "hours_usual": "Kiwi običajno prikazuje od {0}",
   "hours_found": "Vprašanja za točne ure so znižala ceno: {0:dan|dneva|dnevi|dni}, največ za {1}.",
-  "hours_none": "Vprašanja za točne ure tokrat niso našla nič cenejšega."
+  "hours_none": "Vprašanja za točne ure tokrat niso našla nič cenejšega.",
+  "jaw": "Razdeli let",
+  "jaw_hint": "Tja v eno mesto in nazaj iz drugega ali domov na drugo letališče. Še vedno je to en nakup. Pot med mesti ni v ceni.",
+  "jaw_back": "Nazaj tudi iz",
+  "jaw_save": "samo če prihrani",
+  "jaw_any": "želim se vrniti od drugod",
+  "jaw_title": "Razdeljeni leti",
+  "jaw_none": "Razdelitev leta tokrat ne bi prihranila ničesar.",
+  "jaw_empty": "Leta z vrnitvijo iz drugega mesta ni bilo mogoče najti.",
+  "jaw_between": "Pot {0} → {1} ni v ceni, uredi jo posebej.",
+  "jaw_home": "Avta ne puščaj na letališču odhoda, vrneš se drugam: {0}.",
+  "jaw_check": "Običajen let na Skyscannerju stane {0}. Preveri tudi tega.",
+  "jaw_saves": "{0} manj kot običajen let ({1})",
+  "jaw_more": "{0} več kot običajen let ({1})",
+  "jaw_same": "enaka cena kot običajen let",
+  "jaw_only": "Ta dan ni bilo najdenega običajnega leta.",
+  "progress_jaw": "Cene so pripravljene, poskušam razdeliti let: {0} od {1} dni, še {2}.",
+  "e_jaw_need": "Za razdelitev leta dodaj drugi kraj odhoda ali mesto, iz katerega se vrneš."
 }

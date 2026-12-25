@@ -277,7 +277,7 @@
   "f_airlines": "Aerolíneas",
   "f_verified": "Solo precios comprobados",
   "f_jaw": "Incluir vuelta desde otra ciudad",
-  "f_jaw_hint": "Estos vuelos no se pueden comprobar en Skyscanner.",
+  "f_jaw_hint": "Para comprobar su precio en Skyscanner, marca Dividir el vuelo en la búsqueda.",
 
   "scope_dates": "Todas las fechas ({0})",
   "scope_all": "Todos los vuelos ({0})",
@@ -577,5 +577,22 @@
   "by_hours_hint": "A veces Kiwi muestra a un grupo un precio más alto que el de venta real. Solo da el más bajo cuando Aviora pregunta por las horas exactas de salida. La búsqueda tarda más.",
   "hours_usual": "Kiwi suele mostrar desde {0}",
   "hours_found": "Preguntar por horas exactas bajó el precio en {0:día|días}, hasta {1} menos.",
-  "hours_none": "Preguntar por horas exactas no encontró nada más barato esta vez."
+  "hours_none": "Preguntar por horas exactas no encontró nada más barato esta vez.",
+  "jaw": "Dividir el vuelo",
+  "jaw_hint": "Ida a una ciudad y vuelta desde otra, o vuelta a otro aeropuerto. Sigue siendo una sola compra. El viaje entre las ciudades no está en el precio.",
+  "jaw_back": "Volver también desde",
+  "jaw_save": "solo si ahorra",
+  "jaw_any": "quiero volver desde otro lugar",
+  "jaw_title": "Vuelos divididos",
+  "jaw_none": "Esta vez dividir el vuelo no ahorraría nada.",
+  "jaw_empty": "No se encontró ningún vuelo con vuelta desde otra ciudad.",
+  "jaw_between": "El trayecto {0} → {1} no está en el precio, organízalo aparte.",
+  "jaw_home": "No dejes el coche en el aeropuerto de salida, vuelves a otro lugar: {0}.",
+  "jaw_check": "Un vuelo normal cuesta {0} en Skyscanner. Comprueba también este.",
+  "jaw_saves": "{0} menos que un vuelo normal ({1})",
+  "jaw_more": "{0} más que un vuelo normal ({1})",
+  "jaw_same": "mismo precio que un vuelo normal",
+  "jaw_only": "Ese día no se encontró ningún vuelo normal.",
+  "progress_jaw": "Los precios están listos, probando a dividir el vuelo: {0} de {1} días, faltan {2}.",
+  "e_jaw_need": "Para dividir el vuelo, añade un segundo lugar de salida o una ciudad desde la que volver."
 }

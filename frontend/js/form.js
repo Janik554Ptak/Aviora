@@ -1,5 +1,5 @@
 /* Vyhľadávací pás: dĺžka pobytu, cestujúci a odoslanie. Miesta sú v places.js, kalendár v calendar.js. */
-const form = { origin: null, dest: null, nearby: [], around: [], from: null, to: null, exact: false, other: [null, null], oneway: false, days: [], nights: 0, nights_to: null, flex: 0, bags: [], adults: 1, children: 0, infants: 0, child_ages: [], cabin: 'economy', direct: true, via: true, max_stops: null, self_transfer: false, homeOn: false, home: null, hours: false, split: 0, month: iso(new Date()).slice(0, 7) };
+const form = { origin: null, dest: null, nearby: [], around: [], from: null, to: null, exact: false, other: [null, null], oneway: false, days: [], nights: 0, nights_to: null, flex: 0, bags: [], adults: 1, children: 0, infants: 0, child_ages: [], cabin: 'economy', direct: true, via: true, max_stops: null, self_transfer: false, homeOn: false, home: null, hours: false, split: 0, jaw: '', back_from: [], month: iso(new Date()).slice(0, 7) };
 const CABINS = ['economy', 'premiumeconomy', 'business', 'first'];
 const STOP_OPTIONS = () => [[null, t('stops_any')], [0, t('stops_0')], ['via', t('kind_via_only')], [1, t('stops_1')], [2, t('stops_2')]];
 const kindsOf = f => f.direct && f.via ? 'both' : f.direct ? 'direct' : 'via';
@@ -73,7 +73,7 @@ function ageSelects() {
     el('select', { onchange: e => { form.child_ages[i] = +e.target.value; } }, [...Array(10)].map((_, n) => el('option', { value: n + 2, selected: n + 2 === age }, t('years', n + 2)))))));
 }
 
-/* Rovnaký výpočet ako plan_jobs na serveri: koľko požiadaviek hľadanie potrebuje. quick: prvé ceny, all: presné ceny, lower: druhá kontrola, hours: presné hodiny. */
+/* Rovnaký výpočet ako plan_jobs na serveri: koľko požiadaviek hľadanie potrebuje. quick: prvé ceny, all: presné ceny, lower: druhá kontrola, hours: presné hodiny, jaw: rozbité lety. */
 function plannedJobs() {
   if (byDates()) return form.from && form.to && anywhere(form.dest) ? { departures: 1, places: true, all: SETTINGS.countries[form.dest.kiwi] } : null;  // pár sekúnd
   const low = form.oneway ? 0 : form.flex ? Math.max(1, form.nights - form.flex) : form.nights, top = form.oneway ? 0 : form.flex ? form.nights + form.flex : Math.max(low, form.nights_to ?? low);
@@ -85,7 +85,8 @@ function plannedJobs() {
   const several = !form.flex && (top > low || airports > 1);
   return { departures, quick: several ? departures : Math.ceil(departures / 7), all: exact * airports + (several ? departures : 0), lower: Math.ceil(departures * airports * SETTINGS.speed.check),
     hours: form.hours && canAskHours() ? Math.ceil(departures * airports * SETTINGS.hours_each[+(seats(form) > 2)]) : 0,
-    split: form.split && form.adults > 1 ? SETTINGS.split_each * Math.min(SETTINGS.split_days, departures) + 2 * Math.ceil(departures / 7) : 0 };
+    split: form.split && form.adults > 1 ? SETTINGS.split_each * Math.min(SETTINGS.split_days, departures) + 2 * Math.ceil(departures / 7) : 0,
+    jaw: form.jaw && canJaw() && jawPossible() ? Math.ceil(departures * SETTINGS.jaw_each[form.jaw]) : 0 };
 }
 
 function renderForm() {
@@ -132,8 +133,8 @@ function renderForm() {
   if (calendarOpen()) askPrices();
 }
 function renderEstimate() {
-  renderHours(); renderSplit();
-  const n = plannedJobs(), all = n && !n.places ? n.all + n.lower + n.hours + n.split : 0, box = $('estimate'), { burst, fast } = SETTINGS.speed;
+  renderHours(); renderSplit(); renderJaw();
+  const n = plannedJobs(), all = n && !n.places ? n.all + n.lower + n.hours + n.split + n.jaw : 0, box = $('estimate'), { burst, fast } = SETTINGS.speed;
   const seconds = jobs => Math.min(jobs, burst) * fast + Math.max(0, jobs - burst) * SETTINGS.speed[form.cabin], time = jobs => duration(seconds(jobs));
   const tooMany = n && n.all > SETTINGS.max_jobs;
   box.classList.toggle('warn', !!tooMany);
@@ -154,7 +155,8 @@ function exactMode(on) {
 function fillForm(p) {
   Object.assign(form, { origin: p.origin, dest: p.dest, nearby: p.nearby.slice(0, SETTINGS.max_origins - 1), from: p.date_from, to: p.date_to, exact: p.exact, other: p.exact === form.exact ? form.other : [null, null], oneway: p.oneway, days: [...p.days],
     nights: p.exact ? form.nights : (p.flex ? p.stay : p.nights) || form.nights, nights_to: !p.flex && p.nights_to > p.nights ? p.nights_to : null, flex: p.flex, bags: [...p.bags],
-    adults: p.adults, children: p.children, infants: p.infants, child_ages: [...p.child_ages], cabin: p.cabin, direct: p.kinds !== 'via', via: p.kinds !== 'direct', max_stops: p.max_stops || null, self_transfer: p.self_transfer, homeOn: p.home === undefined ? form.homeOn : !!p.home, home: p.home || null, hours: p.hours, split: p.split });
+    adults: p.adults, children: p.children, infants: p.infants, child_ages: [...p.child_ages], cabin: p.cabin, direct: p.kinds !== 'via', via: p.kinds !== 'direct', max_stops: p.max_stops || null, self_transfer: p.self_transfer, homeOn: p.home === undefined ? form.homeOn : !!p.home, home: p.home || null, hours: p.hours, split: p.split, jaw: p.jaw, back_from: [...p.back_from] });
+  backOf = p.dest.kiwi;
   const m = p.date_from.slice(0, 7);
   form.month = m < thisMonth() ? thisMonth() : m;
   $('nights').value = form.nights || '';
@@ -185,7 +187,7 @@ async function submitForm(e) {
   try {
     await Promise.all([commits.origin(), commits.dest()]);
     stopPrices();  // zásoba otázok ostane hľadaniu
-    const body = { ...tripBody(), date_from: form.from, date_to: form.to, home: form.homeOn ? form.home || homeTown || {} : null, hours: form.hours && canAskHours(), split: form.adults > 1 ? form.split : 0 };
+    const body = { ...tripBody(), date_from: form.from, date_to: form.to, home: form.homeOn ? form.home || homeTown || {} : null, hours: form.hours && canAskHours(), split: form.adults > 1 ? form.split : 0, ...await jawBody() };
     const { id } = await api('/searches', { method: 'POST', body });
     localStorage.setItem('origin', JSON.stringify(form.origin));
     await watchSearches();
@@ -198,7 +200,7 @@ async function submitForm(e) {
 }
 
 function setupForm() {
-  setupPlace('origin'); setupPlace('dest'); setupPlace('extra'); setupPops();
+  setupPlace('origin'); setupPlace('dest'); setupPlace('extra'); setupPlace('back'); setupPops();
   try { form.origin = JSON.parse(localStorage.getItem('origin')); } catch (e) { /* poškodený záznam sa ignoruje */ }
   if (form.origin) api(`/place?type=${form.origin.type}&kiwi=${encodeURIComponent(form.origin.kiwi)}`).then(p => {  // názov z minula môže byť v inom jazyku
     if (p && form.origin && p.kiwi === form.origin.kiwi) { form.origin = p; $('origin').value = p.label; }
@@ -218,6 +220,7 @@ function setupForm() {
   $('self-transfer').addEventListener('change', e => { form.self_transfer = e.target.checked; });
   $('hours-on').addEventListener('change', e => { form.hours = e.target.checked; renderEstimate(); });
   $('split-on').addEventListener('change', e => { form.split = e.target.checked ? 3 : 0; renderEstimate(); });
+  $('jaw-on').addEventListener('change', e => { form.jaw = e.target.checked ? 'save' : ''; renderEstimate(); });
   $('cal-prev').addEventListener('click', () => { form.month = shiftMonth(form.month, -1); renderForm(); });
   $('cal-next').addEventListener('click', () => { form.month = shiftMonth(form.month, 1); renderForm(); });
   $('swap').addEventListener('click', () => {

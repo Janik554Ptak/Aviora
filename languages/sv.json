@@ -277,7 +277,7 @@
   "f_airlines": "Flygbolag",
   "f_verified": "Bara kontrollerade priser",
   "f_jaw": "Ta med hemresa från en annan stad",
-  "f_jaw_hint": "Dessa flyg kan inte kontrolleras på Skyscanner.",
+  "f_jaw_hint": "Kryssa i Dela flygresan i sökningen för att kontrollera deras pris på Skyscanner.",
 
   "scope_dates": "Alla datum ({0})",
   "scope_all": "Alla flyg ({0})",
@@ -577,5 +577,22 @@
   "by_hours_hint": "Ibland visar Kiwi en grupp ett högre pris än det verkligen säljer för. Det lägre får man först när Aviora frågar efter exakta avgångstimmar. Sökningen tar längre tid.",
   "hours_usual": "Kiwi visar vanligtvis från {0}",
   "hours_found": "Frågor om exakta tider sänkte priset på {0:dag|dagar}, med upp till {1}.",
-  "hours_none": "Frågor om exakta tider hittade inget billigare den här gången."
+  "hours_none": "Frågor om exakta tider hittade inget billigare den här gången.",
+  "jaw": "Dela flygresan",
+  "jaw_hint": "Ut till en stad och hem från en annan, eller hem till en annan flygplats. Det är fortfarande ett köp. Resan mellan städerna ingår inte i priset.",
+  "jaw_back": "Även hem från",
+  "jaw_save": "bara när det sparar pengar",
+  "jaw_any": "jag vill resa hem från en annan plats",
+  "jaw_title": "Delade flygresor",
+  "jaw_none": "Att dela flygresan skulle inte spara något den här gången.",
+  "jaw_empty": "Hittade ingen flygresa hem från en annan stad.",
+  "jaw_between": "Resan {0} → {1} ingår inte i priset, ordna den separat.",
+  "jaw_home": "Lämna inte bilen på avreseflygplatsen, du kommer hem på en annan plats: {0}.",
+  "jaw_check": "En vanlig flygresa kostar {0} på Skyscanner. Kontrollera den här också.",
+  "jaw_saves": "{0} mindre än en vanlig flygresa ({1})",
+  "jaw_more": "{0} mer än en vanlig flygresa ({1})",
+  "jaw_same": "samma pris som en vanlig flygresa",
+  "jaw_only": "Ingen vanlig flygresa hittades den dagen.",
+  "progress_jaw": "Priserna är klara, försöker dela flygresan: {0} av {1} dagar, kvar {2}.",
+  "e_jaw_need": "Lägg till en andra avreseort eller en stad att resa hem från för att dela flygresan."
 }

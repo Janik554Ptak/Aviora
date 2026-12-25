@@ -277,7 +277,7 @@
   "f_airlines": "Maatschappijen",
   "f_verified": "Alleen gecontroleerde prijzen",
   "f_jaw": "Ook terugreis vanuit een andere stad",
-  "f_jaw_hint": "Deze vluchten zijn niet te controleren op Skyscanner.",
+  "f_jaw_hint": "Vink bij het zoeken Vlucht opsplitsen aan om hun prijs op Skyscanner te controleren.",
 
   "scope_dates": "Alle data ({0})",
   "scope_all": "Alle vluchten ({0})",
@@ -577,5 +577,22 @@
   "by_hours_hint": "Kiwi toont een groep soms een hogere prijs dan waarvoor het echt verkoopt. De lagere geeft het pas als Aviora naar de exacte vertrekuren vraagt. Het zoeken duurt langer.",
   "hours_usual": "Kiwi toont normaal vanaf {0}",
   "hours_found": "Vragen naar exacte uren verlaagde de prijs op {0:dag|dagen}, tot {1} lager.",
-  "hours_none": "Vragen naar exacte uren leverde deze keer niets goedkopers op."
+  "hours_none": "Vragen naar exacte uren leverde deze keer niets goedkopers op.",
+  "jaw": "Vlucht opsplitsen",
+  "jaw_hint": "Heen naar de ene stad en terug vanuit een andere, of naar huis via een andere luchthaven. Het blijft één aankoop. De reis tussen de steden zit niet in de prijs.",
+  "jaw_back": "Ook terug vanaf",
+  "jaw_save": "alleen als het geld bespaart",
+  "jaw_any": "ik wil ergens anders vandaan terug",
+  "jaw_title": "Opgesplitste vluchten",
+  "jaw_none": "De vlucht opsplitsen levert deze keer niets op.",
+  "jaw_empty": "Geen vlucht gevonden met terugreis vanuit een andere stad.",
+  "jaw_between": "De reis {0} → {1} zit niet in de prijs, regel die apart.",
+  "jaw_home": "Laat je auto niet op de vertrekluchthaven staan, je komt ergens anders terug: {0}.",
+  "jaw_check": "Een gewone vlucht kost {0} op Skyscanner. Controleer deze ook.",
+  "jaw_saves": "{0} minder dan een gewone vlucht ({1})",
+  "jaw_more": "{0} meer dan een gewone vlucht ({1})",
+  "jaw_same": "zelfde prijs als een gewone vlucht",
+  "jaw_only": "Op die dag is geen gewone vlucht gevonden.",
+  "progress_jaw": "De prijzen zijn klaar, ik probeer de vlucht op te splitsen: {0} van {1} dagen, nog {2}.",
+  "e_jaw_need": "Voeg een tweede vertrekplaats toe of een stad om vanuit terug te vliegen om de vlucht op te splitsen."
 }

@@ -277,7 +277,7 @@
   "f_airlines": "Aviokompānijas",
   "f_verified": "Tikai pārbaudītas cenas",
   "f_jaw": "Arī atgriešanās no citas pilsētas",
-  "f_jaw_hint": "Šos lidojumus nevar pārbaudīt Skyscanner.",
+  "f_jaw_hint": "Lai pārbaudītu to cenu Skyscanner, meklēšanā atzīmē “Sadalīt lidojumu”.",
 
   "scope_dates": "Visi datumi ({0})",
   "scope_all": "Visi lidojumi ({0})",
@@ -577,5 +577,22 @@
   "by_hours_hint": "Grupai Kiwi dažreiz rāda augstāku cenu nekā to, par kuru tiešām pārdod. Zemāko tas pasaka tikai tad, kad Aviora jautā par precīzām izlidošanas stundām. Meklēšana ilgs vairāk.",
   "hours_usual": "Kiwi parasti rāda no {0}",
   "hours_found": "Jautājumi par precīzām stundām samazināja cenu: {0:dienu|diena|dienas}, visvairāk par {1}.",
-  "hours_none": "Jautājumi par precīzām stundām šoreiz neko lētāku neatrada."
+  "hours_none": "Jautājumi par precīzām stundām šoreiz neko lētāku neatrada.",
+  "jaw": "Sadalīt lidojumu",
+  "jaw_hint": "Turp uz vienu pilsētu un atpakaļ no citas vai mājup uz citu lidostu. Tas joprojām ir viens pirkums. Ceļš starp pilsētām cenā nav iekļauts.",
+  "jaw_back": "Atpakaļ arī no",
+  "jaw_save": "tikai ja ietaupa",
+  "jaw_any": "gribu atgriezties no citurienes",
+  "jaw_title": "Sadalīti lidojumi",
+  "jaw_none": "Šoreiz lidojuma sadalīšana neko neietaupītu.",
+  "jaw_empty": "Lidojums ar atgriešanos no citas pilsētas netika atrasts.",
+  "jaw_between": "Ceļš {0} → {1} cenā nav iekļauts, nokārto to atsevišķi.",
+  "jaw_home": "Neatstāj auto izlidošanas lidostā, atgriezīsies citur: {0}.",
+  "jaw_check": "Parasts lidojums Skyscanner maksā {0}. Pārbaudi arī šo.",
+  "jaw_saves": "par {0} mazāk nekā parasts lidojums ({1})",
+  "jaw_more": "par {0} vairāk nekā parasts lidojums ({1})",
+  "jaw_same": "tāda pati cena kā parastam lidojumam",
+  "jaw_only": "Tajā dienā parasts lidojums netika atrasts.",
+  "progress_jaw": "Cenas ir gatavas, mēģinu sadalīt lidojumu: {0} no {1} dienām, atlicis {2}.",
+  "e_jaw_need": "Lai sadalītu lidojumu, pievieno otru izlidošanas vietu vai pilsētu, no kuras atgriezies."
 }

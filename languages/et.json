@@ -277,7 +277,7 @@
   "f_airlines": "Lennufirmad",
   "f_verified": "Ainult kontrollitud hinnad",
   "f_jaw": "Ka tagasilend teisest linnast",
-  "f_jaw_hint": "Neid lende ei saa Skyscanneris kontrollida.",
+  "f_jaw_hint": "Nende hinna kontrollimiseks Skyscanneris märgi otsingus „Jaga lend kaheks“.",
 
   "scope_dates": "Kõik kuupäevad ({0})",
   "scope_all": "Kõik lennud ({0})",
@@ -577,5 +577,22 @@
   "by_hours_hint": "Kiwi näitab rühmale mõnikord kõrgemat hinda, kui millega tegelikult müüb. Madalama ütleb alles siis, kui Aviora küsib täpseid väljumistunde. Otsing kestab kauem.",
   "hours_usual": "Tavaliselt näitab Kiwi alates {0}",
   "hours_found": "Täpsete kellaaegade küsimine langetas hinda {0:päeval|päeval}, kõige rohkem {1}.",
-  "hours_none": "Täpsete kellaaegade küsimine seekord midagi odavamat ei leidnud."
+  "hours_none": "Täpsete kellaaegade küsimine seekord midagi odavamat ei leidnud.",
+  "jaw": "Jaga lend kaheks",
+  "jaw_hint": "Sinna ühte linna ja tagasi teisest või koju teise lennujaama. See on ikka üks ost. Linnadevaheline sõit hinna sees ei ole.",
+  "jaw_back": "Tagasi ka kohast",
+  "jaw_save": "ainult kui see säästab",
+  "jaw_any": "tahan naasta mujalt",
+  "jaw_title": "Kaheks jagatud lennud",
+  "jaw_none": "Seekord lennu jagamine midagi ei säästaks.",
+  "jaw_empty": "Teisest linnast naasvat lendu ei leitud.",
+  "jaw_between": "Sõit {0} → {1} hinna sees ei ole, korralda see eraldi.",
+  "jaw_home": "Ära jäta autot lähtelennujaama, naased mujale: {0}.",
+  "jaw_check": "Tavaline lend maksab Skyscanneris {0}. Kontrolli ka seda.",
+  "jaw_saves": "{0} vähem kui tavaline lend ({1})",
+  "jaw_more": "{0} rohkem kui tavaline lend ({1})",
+  "jaw_same": "sama hind kui tavalisel lennul",
+  "jaw_only": "Sel päeval tavalist lendu ei leitud.",
+  "progress_jaw": "Hinnad on valmis, proovin lendu jagada: {0}/{1} päeva, jäänud {2}.",
+  "e_jaw_need": "Lennu jagamiseks lisa teine lähtekoht või linn, kust naased."
 }

@@ -277,7 +277,7 @@
   "f_airlines": "Compagnie",
   "f_verified": "Solo prezzi verificati",
   "f_jaw": "Includi ritorno da un’altra città",
-  "f_jaw_hint": "Questi voli non si possono verificare su Skyscanner.",
+  "f_jaw_hint": "Per verificarne il prezzo su Skyscanner, spunta Dividi il volo nella ricerca.",
 
   "scope_dates": "Tutte le date ({0})",
   "scope_all": "Tutti i voli ({0})",
@@ -577,5 +577,22 @@
   "by_hours_hint": "A volte Kiwi mostra a un gruppo un prezzo più alto di quello a cui vende davvero. Dà quello più basso solo quando Aviora chiede gli orari esatti di partenza. La ricerca dura di più.",
   "hours_usual": "Di solito Kiwi mostra da {0}",
   "hours_found": "Chiedere gli orari esatti ha abbassato il prezzo in {0:giorno|giorni}, fino a {1} in meno.",
-  "hours_none": "Chiedere gli orari esatti stavolta non ha trovato nulla di più economico."
+  "hours_none": "Chiedere gli orari esatti stavolta non ha trovato nulla di più economico.",
+  "jaw": "Dividi il volo",
+  "jaw_hint": "Andata in una città e ritorno da un’altra, oppure ritorno in un altro aeroporto. Resta un unico acquisto. Il viaggio tra le città non è nel prezzo.",
+  "jaw_back": "Ritorno anche da",
+  "jaw_save": "solo se fa risparmiare",
+  "jaw_any": "voglio tornare da un altro posto",
+  "jaw_title": "Voli divisi",
+  "jaw_none": "Questa volta dividere il volo non farebbe risparmiare.",
+  "jaw_empty": "Nessun volo con ritorno da un’altra città trovato.",
+  "jaw_between": "Il tragitto {0} → {1} non è nel prezzo, organizzalo a parte.",
+  "jaw_home": "Non lasciare l’auto all’aeroporto di partenza, torni altrove: {0}.",
+  "jaw_check": "Un volo normale costa {0} su Skyscanner. Verifica anche questo.",
+  "jaw_saves": "{0} in meno di un volo normale ({1})",
+  "jaw_more": "{0} in più di un volo normale ({1})",
+  "jaw_same": "stesso prezzo di un volo normale",
+  "jaw_only": "Quel giorno non è stato trovato nessun volo normale.",
+  "progress_jaw": "I prezzi sono pronti, provo a dividere il volo: {0} giorni su {1}, mancano {2}.",
+  "e_jaw_need": "Per dividere il volo aggiungi un secondo luogo di partenza o una città da cui tornare."
 }

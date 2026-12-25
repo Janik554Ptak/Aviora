@@ -280,7 +280,7 @@
   "f_airlines": "Aerolinky",
   "f_verified": "Iba overené ceny",
   "f_jaw": "Aj návrat z iného mesta",
-  "f_jaw_hint": "Také lety sa na Skyscanneri overiť nedajú.",
+  "f_jaw_hint": "Ich cenu na Skyscanneri overíš, keď pri zadaní zaškrtneš Rozbiť let.",
 
   "scope_dates": "Všetky termíny ({0})",
   "scope_all": "Všetky lety ({0})",
@@ -580,5 +580,22 @@
   "by_hours_hint": "Skupine Kiwi niekedy ukáže vyššiu cenu, než za akú letenky naozaj predáva. Nižšiu povie, až keď sa Aviora spýta na presné hodiny odletu. Hľadanie potrvá dlhšie.",
   "hours_usual": "Kiwi bežne ukazuje od {0}",
   "hours_found": "Otázky na presné hodiny znížili cenu v {0:dni|dňoch|dňoch}, najviac o {1}.",
-  "hours_none": "Otázky na presné hodiny tentoraz nič lacnejšie nenašli."
+  "hours_none": "Otázky na presné hodiny tentoraz nič lacnejšie nenašli.",
+  "jaw": "Rozbiť let",
+  "jaw_hint": "Tam do jedného mesta a späť z iného, alebo domov na iné letisko. Stále je to jeden nákup. Cesta medzi mestami v cene nie je.",
+  "jaw_back": "Späť aj z",
+  "jaw_save": "iba keď ušetrí",
+  "jaw_any": "chcem sa vrátiť odinakiaľ",
+  "jaw_title": "Rozbité lety",
+  "jaw_none": "Rozbitím letu by sa tentoraz neušetrilo.",
+  "jaw_empty": "Let s návratom z iného mesta sa nenašiel.",
+  "jaw_between": "Presun {0} → {1} v cene nie je, vybav si ho zvlášť.",
+  "jaw_home": "Auto nenechaj na letisku odletu, vrátiš sa inam: {0}.",
+  "jaw_check": "Bežný let je na Skyscanneri za {0}. Over aj tento.",
+  "jaw_saves": "o {0} menej než bežný let ({1})",
+  "jaw_more": "o {0} viac než bežný let ({1})",
+  "jaw_same": "rovnaká cena ako bežný let",
+  "jaw_only": "V ten deň sa bežný let nenašiel.",
+  "progress_jaw": "Ceny sú hotové, skúšam rozbiť let: {0} z {1} dní, zostáva {2}.",
+  "e_jaw_need": "Rozbiť let ide, keď pridáš druhé miesto odletu alebo mesto, z ktorého sa vrátiš."
 }

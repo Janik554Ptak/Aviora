@@ -277,7 +277,7 @@
   "f_airlines": "Airlines",
   "f_verified": "Nur geprüfte Preise",
   "f_jaw": "Auch Rückflug aus einer anderen Stadt",
-  "f_jaw_hint": "Diese Flüge lassen sich bei Skyscanner nicht prüfen.",
+  "f_jaw_hint": "Ihren Preis bei Skyscanner prüfst du, wenn du bei der Suche Flug aufteilen ankreuzt.",
 
   "scope_dates": "Alle Termine ({0})",
   "scope_all": "Alle Flüge ({0})",
@@ -577,5 +577,22 @@
   "by_hours_hint": "Kiwi zeigt einer Gruppe manchmal einen höheren Preis, als es wirklich verlangt. Den niedrigeren nennt es erst, wenn Aviora nach den genauen Abflugstunden fragt. Die Suche dauert länger.",
   "hours_usual": "Kiwi zeigt sonst ab {0}",
   "hours_found": "Fragen nach genauen Uhrzeiten haben den Preis an {0:Tag|Tagen} gesenkt, um bis zu {1}.",
-  "hours_none": "Fragen nach genauen Uhrzeiten haben diesmal nichts Günstigeres gefunden."
+  "hours_none": "Fragen nach genauen Uhrzeiten haben diesmal nichts Günstigeres gefunden.",
+  "jaw": "Flug aufteilen",
+  "jaw_hint": "Hin in eine Stadt und zurück aus einer anderen, oder heim zu einem anderen Flughafen. Es bleibt ein einziger Kauf. Die Reise zwischen den Städten ist nicht im Preis.",
+  "jaw_back": "Zurück auch ab",
+  "jaw_save": "nur wenn es spart",
+  "jaw_any": "ich will von woanders zurück",
+  "jaw_title": "Aufgeteilte Flüge",
+  "jaw_none": "Den Flug aufzuteilen würde diesmal nichts sparen.",
+  "jaw_empty": "Kein Flug mit Rückkehr aus einer anderen Stadt gefunden.",
+  "jaw_between": "Die Strecke {0} → {1} ist nicht im Preis, kümmere dich extra darum.",
+  "jaw_home": "Lass das Auto nicht am Abflughafen stehen, du kommst woanders an: {0}.",
+  "jaw_check": "Ein normaler Flug kostet bei Skyscanner {0}. Prüfe auch diesen.",
+  "jaw_saves": "{0} weniger als ein normaler Flug ({1})",
+  "jaw_more": "{0} mehr als ein normaler Flug ({1})",
+  "jaw_same": "gleicher Preis wie ein normaler Flug",
+  "jaw_only": "An diesem Tag wurde kein normaler Flug gefunden.",
+  "progress_jaw": "Die Preise sind da, ich versuche den Flug aufzuteilen: {0} von {1} Tagen, noch {2}.",
+  "e_jaw_need": "Um den Flug aufzuteilen, füge einen zweiten Abflugort oder eine Stadt für den Rückflug hinzu."
 }

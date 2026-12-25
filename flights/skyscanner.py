@@ -57,9 +57,21 @@ def build_url(params, dep, ret, origin_airport=None, dest_airport=None):
     if not origin or not dest:
         return None
     days = "/".join(d[2:].replace("-", "") for d in ([dep] if params.get("oneway") else [dep, ret]))
+    return "https://www.skyscanner.sk/transport/flights/%s/%s/%s/?" % (origin, dest, days) + _filters(params)
+
+
+def build_jaw_url(params, dep, ret, flight):
+    """Hľadanie s viacerými mestami pre rozbitý let: tam z prvého do druhého, späť z tretieho do štvrtého."""
+    homes, goals = [params["origin"]] + params.get("nearby", []), [params["dest"]] + params.get("back_from", [])
+    code = lambda chosen, airport: places.sky_code(next((p for p in chosen if airport in places.codes_of(p["kiwi"])), {}), airport)
+    out_from, out_to, in_from, in_to = code(homes, flight["out_from"]), code(goals, flight["out_to"]), code(goals, flight["in_from"]), code(homes, flight["in_to"])
+    return "https://www.skyscanner.sk/transport/d/%s/%s/%s/%s/%s/%s?" % (out_from, dep, out_to, in_from, ret, in_to) + _filters(params)
+
+
+def _filters(params):
+    """Cestujúci, trieda a filtre v adrese."""
     ages = [str(a) for a in params.get("child_ages") or [8] * params["children"]] + ["1"] * params["infants"]
-    url = "https://www.skyscanner.sk/transport/flights/%s/%s/%s/?adultsv2=%d&cabinclass=%s&currency=EUR&sortby=cheapest" % (
-        origin, dest, days, params["adults"], params["cabin"])
+    url = "adultsv2=%d&cabinclass=%s&currency=EUR&sortby=cheapest" % (params["adults"], params["cabin"])
     if params.get("oneway"):
         url += "&rtn=0"
     if ages:

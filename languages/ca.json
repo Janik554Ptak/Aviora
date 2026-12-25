@@ -277,7 +277,7 @@
   "f_airlines": "Aerolínies",
   "f_verified": "Només preus verificats",
   "f_jaw": "Inclou tornada des d’una altra ciutat",
-  "f_jaw_hint": "Aquests vols no es poden verificar a Skyscanner.",
+  "f_jaw_hint": "Per verificar-ne el preu a Skyscanner, marca Divideix el vol en fer la cerca.",
 
   "scope_dates": "Totes les dates ({0})",
   "scope_all": "Tots els vols ({0})",
@@ -577,5 +577,22 @@
   "by_hours_hint": "De vegades Kiwi mostra a un grup un preu més alt que el de venda real. Només dona el més baix quan Aviora pregunta per les hores exactes de sortida. La cerca triga més.",
   "hours_usual": "Kiwi sol mostrar des de {0}",
   "hours_found": "Preguntar per hores exactes ha abaixat el preu en {0:dia|dies}, fins a {1} menys.",
-  "hours_none": "Preguntar per hores exactes no ha trobat res més barat aquesta vegada."
+  "hours_none": "Preguntar per hores exactes no ha trobat res més barat aquesta vegada.",
+  "jaw": "Divideix el vol",
+  "jaw_hint": "Anada a una ciutat i tornada des d’una altra, o tornada a un altre aeroport. Continua sent una sola compra. El trajecte entre les ciutats no és al preu.",
+  "jaw_back": "Tornar també des de",
+  "jaw_save": "només si estalvia",
+  "jaw_any": "vull tornar des d’un altre lloc",
+  "jaw_title": "Vols dividits",
+  "jaw_none": "Aquesta vegada dividir el vol no estalviaria res.",
+  "jaw_empty": "No s’ha trobat cap vol amb tornada des d’una altra ciutat.",
+  "jaw_between": "El trajecte {0} → {1} no és al preu, organitza’l a part.",
+  "jaw_home": "No deixis el cotxe a l’aeroport de sortida, tornes a un altre lloc: {0}.",
+  "jaw_check": "Un vol normal costa {0} a Skyscanner. Verifica també aquest.",
+  "jaw_saves": "{0} menys que un vol normal ({1})",
+  "jaw_more": "{0} més que un vol normal ({1})",
+  "jaw_same": "mateix preu que un vol normal",
+  "jaw_only": "Aquell dia no s’ha trobat cap vol normal.",
+  "progress_jaw": "Els preus són a punt, provo de dividir el vol: {0} de {1} dies, falten {2}.",
+  "e_jaw_need": "Per dividir el vol, afegeix un segon lloc de sortida o una ciutat des d’on tornar."
 }

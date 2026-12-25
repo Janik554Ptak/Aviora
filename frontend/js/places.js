@@ -5,11 +5,11 @@ const loadNear = () => api('/near').then(found => { nearYou = found; }, () => {}
 const commits = {};  // potvrdenie rozpísaného miesta pred odoslaním
 
 function setupPlace(key) {
-  const input = $(key), list = $(key + '-options');
+  const input = $(key), list = $(key + '-options'), add = { extra: p => addOrigin(p), back: p => addBack(p) }[key];  // do týchto polí sa dá pridať viac miest
   let items = [], active = -1, seq = 0, typed = '', pending = Promise.resolve();
   const close = () => { list.hidden = true; input.setAttribute('aria-expanded', 'false'); active = -1; };
   const pick = place => {
-    if (key === 'extra') { items = []; typed = input.value = ''; close(); addOrigin(place); return; }
+    if (add) { items = []; typed = input.value = ''; close(); add(place); return; }
     form[key] = place; items = []; input.value = place.label; close(); if (key === 'origin') originChanged(); else renderEstimate(); loadAhead(); };
   const mark = () => [...list.children].forEach((li, i) => {
     li.setAttribute('aria-selected', i === active);
@@ -21,7 +21,7 @@ function setupPlace(key) {
     const empty = !typed.trim();
     const found = empty && key !== 'dest' ? (key === 'origin' ? nearYou : []) : await api(`/places?for=${key === 'dest' ? 'dest' : 'origin'}&q=${encodeURIComponent(typed)}`).catch(() => []);
     if (mine !== seq) return;
-    items = key === 'extra' ? found.filter(p => p.type === 'airport' || p.type === 'city') : found;
+    items = add ? found.filter(p => p.type === 'airport' || p.type === 'city') : found;
     if (document.activeElement !== input) return;
     // Zvyšok názvu sa doplní rovno do poľa a ostane označený, takže ďalšie písmeno ho prepíše.
     const best = !empty && items[0] && items[0].label;
@@ -45,10 +45,10 @@ function setupPlace(key) {
   input.addEventListener('input', e => { form[key] = null; items = []; active = -1;  // starý zoznam už neplatí
      if (key === 'origin') originChanged(); pending = load(!/^delete/.test(e.inputType || '')); });
   input.addEventListener('focus', () => { closePops(); input.select(); if (!input.value.trim()) pending = load(false); });
-  input.addEventListener('blur', () => { if (key !== 'extra') commits[key](); close(); });
+  input.addEventListener('blur', () => { if (!add) commits[key](); close(); });
   keepFocus(list);
   input.addEventListener('keydown', e => {
-    if (e.key === 'Enter' && (!form[key] || key === 'extra')) { e.preventDefault(); commits[key](true); return; }
+    if (e.key === 'Enter' && (!form[key] || add)) { e.preventDefault(); commits[key](true); return; }
     if (list.hidden || !items.length) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       active = (active + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;

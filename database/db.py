@@ -3,6 +3,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import sqlite3
 import sys
 import threading
@@ -23,6 +24,8 @@ _write_lock = threading.RLock()
 # splits: najlacnejšie rozdelenie skupiny v jednom termíne (flights/split.py). whole je cena pre všetkých spolu, total po rozdelení, parts sú časti aj s letmi. status: pending, ok (ušetrí sa), none (neušetrí sa) alebo error.
 # rough 4 je druhá kontrola: či v ten deň odletu nie je niečo ešte lacnejšie. Ide nakoniec a jedna platí pre všetky dĺžky pobytu, ret a ret_to je najskorší a najneskorší návrat.
 # rough 5 sú otázky na presné hodiny (flights/hours.py), keď si ich človek zapne. Idú až po druhej kontrole a tiež po dňoch odletu.
+# rough 6 hľadá rozbité lety (flights/jaw.py), jedna požiadavka na deň odletu zo všetkých miest naraz. Ide úplne nakoniec.
+# jaws: rozbité lety, z každého dňa odletu a dvojice miest (route) najlacnejší. flight je let z Kiwi, sky to, čo o tej istej trase povedal Skyscanner.
 # flights.usual: let, ktorý Kiwi na bežnú otázku zamlčalo, a najnižšia cena, ktorú v tie dni ukázalo namiesto neho.
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS searches (
@@ -85,6 +88,11 @@ CREATE TABLE IF NOT EXISTS splits (
   id INTEGER PRIMARY KEY, search_id INTEGER NOT NULL REFERENCES searches(id) ON DELETE CASCADE,
   dep TEXT NOT NULL, ret TEXT NOT NULL, origin TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'pending', at TEXT, whole REAL, total REAL, parts TEXT, UNIQUE (search_id, dep, ret, origin)
+);
+CREATE TABLE IF NOT EXISTS jaws (
+  id INTEGER PRIMARY KEY, search_id INTEGER NOT NULL REFERENCES searches(id) ON DELETE CASCADE,
+  dep TEXT NOT NULL, ret TEXT NOT NULL, origin TEXT NOT NULL, route TEXT NOT NULL,
+  at TEXT NOT NULL, flight TEXT NOT NULL, sky TEXT, UNIQUE (search_id, dep, route)
 );
 """
 
@@ -248,6 +256,13 @@ def add_checks(search_id, kind=4):
                        SELECT search_id, dep, MIN(ret), NULLIF(MAX(ret), MIN(ret)), origin, ? FROM jobs WHERE search_id = ? AND NOT rough GROUP BY dep, origin""", (kind, search_id))
 
 
+def add_jaw_jobs(search_id, origins):
+    """Naplánuje hľadanie rozbitých letov: jedna požiadavka na deň odletu, platí pre všetky miesta odletu a dĺžky pobytu."""
+    with connect(write=True) as con:
+        con.execute("""INSERT OR IGNORE INTO jobs (search_id, dep, ret, ret_to, origin, rough)
+                       SELECT search_id, dep, MIN(ret), NULLIF(MAX(ret), MIN(ret)), ?, 6 FROM jobs WHERE search_id = ? AND NOT rough GROUP BY dep""", (origins, search_id))
+
+
 def _search_row(row):
     out = dict(row)
     out["params"] = json.loads(out["params"])
@@ -258,10 +273,12 @@ COUNTS = """(SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id) AS total,
             (SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id AND j.status NOT IN ('pending', 'again')) AS done,
             (SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id AND j.status = 'error') AS failed,
             (SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id AND j.rough IN (1, 2) AND j.status = 'pending') AS rough_left,
-            (SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id AND j.rough IN (4, 5)) AS check_total,
-            (SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id AND j.rough IN (4, 5) AND j.status = 'pending') AS check_left,
-            (SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id AND j.rough IN (4, 5) AND j.status = 'error') AS check_failed,
+            (SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id AND j.rough IN (4, 5, 6)) AS check_total,
+            (SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id AND j.rough IN (4, 5, 6) AND j.status IN ('pending', 'again')) AS check_left,
+            (SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id AND j.rough IN (4, 5, 6) AND j.status = 'error') AS check_failed,
             (SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id AND j.rough = 5 AND j.status = 'pending') AS hours_left,
+            (SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id AND j.rough = 6) AS jaw_total,
+            (SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id AND j.rough = 6 AND j.status IN ('pending', 'again')) AS jaw_left,
             (SELECT MAX(fetched_at) FROM jobs j WHERE j.search_id = s.id) AS loaded_at"""
 
 
@@ -287,7 +304,7 @@ def get_search(search_id):
         out["days"] = [dict(r) for r in con.execute("""
             SELECT dep, MIN(ret) AS ret, MAX(fetched_at) AS fetched_at,
                    CASE WHEN SUM(status = 'ok') THEN 'ok' WHEN SUM(status IN ('pending', 'again')) THEN 'pending' WHEN SUM(status = 'empty') THEN 'empty' WHEN SUM(status = 'past') THEN 'past' ELSE 'error' END AS status
-            FROM jobs WHERE search_id = ? AND rough NOT IN (3, 4, 5) GROUP BY dep ORDER BY dep""", (search_id,))]
+            FROM jobs WHERE search_id = ? AND rough NOT IN (3, 4, 5, 6) GROUP BY dep ORDER BY dep""", (search_id,))]
     return out
 
 
@@ -338,8 +355,8 @@ def statuses():
 
 
 def next_jobs(search_id, count, stay=None):
-    """Najprv rýchly prechod, potom presné ceny od najsľubnejších termínov, okolité dni, overenie prázdnych (again), druhá kontrola a nakoniec presné hodiny. Časti sa nemiešajú.
-    Druhá kontrola čaká na presné ceny toho istého dňa. Keď sa nepodarili, ostane na dokončenie s nimi.
+    """Najprv rýchly prechod, potom presné ceny od najsľubnejších termínov, okolité dni, overenie prázdnych (again), druhá kontrola, presné hodiny a nakoniec rozbité lety. Časti sa nemiešajú.
+    Druhá kontrola čaká na presné ceny toho istého dňa, rozbité lety na ceny zo všetkých miest odletu. Keď sa nepodarili, ostane na dokončenie s nimi.
 
     stay: táto dĺžka pobytu má prednosť pred ostatnými."""
     with connect() as con:
@@ -347,8 +364,8 @@ def next_jobs(search_id, count, stay=None):
             SELECT j.* FROM jobs j
             LEFT JOIN (SELECT dep, MIN(price) AS low FROM flights WHERE search_id = :id AND source = 'kiwi' GROUP BY dep) f ON f.dep = j.dep
             WHERE j.search_id = :id AND j.status IN ('pending', 'again')
-              AND NOT (j.rough IN (4, 5) AND EXISTS (SELECT 1 FROM jobs e WHERE e.search_id = :id AND e.dep = j.dep AND e.origin = j.origin AND NOT e.rough AND e.status IN ('pending', 'again', 'error')))
-            ORDER BY CASE WHEN j.rough IN (4, 5) THEN j.rough ELSE 0 END, j.status = 'again', CASE j.rough WHEN 3 THEN -1 ELSE j.rough END DESC, j.rough = 0 AND :stay IS NOT NULL AND julianday(j.ret) - julianday(j.dep) != :stay, CASE WHEN j.rough IN (0, 4, 5) THEN COALESCE(f.low, 1e9) END, j.dep, j.ret, j.rowid
+              AND NOT (j.rough IN (4, 5, 6) AND EXISTS (SELECT 1 FROM jobs e WHERE e.search_id = :id AND e.dep = j.dep AND (j.rough = 6 OR e.origin = j.origin) AND NOT e.rough AND e.status IN ('pending', 'again', 'error')))
+            ORDER BY CASE WHEN j.rough IN (4, 5, 6) THEN j.rough ELSE 0 END, j.status = 'again', CASE j.rough WHEN 3 THEN -1 ELSE j.rough END DESC, j.rough = 0 AND :stay IS NOT NULL AND julianday(j.ret) - julianday(j.dep) != :stay, CASE WHEN j.rough IN (0, 4, 5, 6) THEN COALESCE(f.low, 1e9) END, j.dep, j.ret, j.rowid
             LIMIT :count""", {"id": search_id, "count": count, "stay": stay}).fetchall()
     part = lambda r: (r["rough"], r["status"] == "again")
     return [dict(r) for r in rows if part(r) == part(rows[0])]
@@ -422,9 +439,9 @@ def unfinished_days(search_id):
 
 
 def has_all_prices(search_id):
-    """Či chýba najviac druhá kontrola a presné hodiny. Ceny všetkých termínov už sú."""
+    """Či chýba najviac druhá kontrola, presné hodiny a rozbité lety. Ceny všetkých termínov už sú."""
     with connect() as con:
-        return con.execute("SELECT 1 FROM jobs WHERE search_id = ? AND rough NOT IN (1, 4, 5) AND status NOT IN ('ok', 'empty', 'past') LIMIT 1", (search_id,)).fetchone() is None
+        return con.execute("SELECT 1 FROM jobs WHERE search_id = ? AND rough NOT IN (1, 4, 5, 6) AND status NOT IN ('ok', 'empty', 'past') LIMIT 1", (search_id,)).fetchone() is None
 
 
 def checked_days(search_id):
@@ -600,6 +617,38 @@ def save_split_sky(search_id, key, number, sky):
 def drop_splits(search_id, status=None):
     with connect(write=True) as con:
         con.execute("DELETE FROM splits WHERE search_id = ? AND status = COALESCE(?, status)", (search_id, status))
+
+
+# ---------- rozbité lety ----------
+def save_jaws(search_id, dep, flights):
+    """Nahradí rozbité lety jedného dňa odletu. Cena zo Skyscannera ostane, kým má tá istá trasa aj ten istý návrat."""
+    with connect(write=True) as con:
+        if con.execute("SELECT 1 FROM searches WHERE id = ?", (search_id,)).fetchone():
+            sky = {(r["ret"], r["route"]): r["sky"] for r in con.execute("SELECT ret, route, sky FROM jaws WHERE search_id = ? AND dep = ?", (search_id, dep))}
+            con.execute("DELETE FROM jaws WHERE search_id = ? AND dep = ?", (search_id, dep))
+            con.executemany("INSERT OR IGNORE INTO jaws (search_id, dep, ret, origin, route, at, flight, sky) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                            [(search_id, dep, f["ret"], f["origin"], f["route"], now(), json.dumps({k: f.get(k) for k in ("price",) + FLIGHT_COLS}, ensure_ascii=False), sky.get((f["ret"], f["route"]))) for f in flights])
+
+
+def _jaw(row):
+    return dict(row, flight=json.loads(row["flight"]), sky=json.loads(row["sky"]) if row["sky"] else None)
+
+
+def get_jaws(search_id):
+    with connect() as con:
+        return [_jaw(r) for r in con.execute("SELECT * FROM jaws WHERE search_id = ? ORDER BY dep, id", (search_id,))]
+
+
+def get_jaw(jaw_id):
+    with connect() as con:
+        row = con.execute("SELECT * FROM jaws WHERE id = ?", (jaw_id,)).fetchone()
+    return _jaw(row) if row else None
+
+
+def save_jaw_sky(search_id, dep, ret, route, sky):
+    """Čo o trase povedal Skyscanner. Číslo riadku sa pri obnove mení, preto sa hľadá podľa dní a trasy."""
+    with connect(write=True) as con:
+        con.execute("UPDATE jaws SET sky = ? WHERE search_id = ? AND dep = ? AND ret = ? AND route = ?", (json.dumps(sky, ensure_ascii=False), search_id, dep, ret, route))
 
 
 def save_places(search_id, airports, flights):
@@ -814,7 +863,7 @@ def set_home(search_id, home):
 
 # ---------- synchronizácia s účtom ----------
 CLOUD = {  # druh -> tabuľka, stĺpec s jej číslom v ďalších tabuľkách a tieto tabuľky
-    "search": ("searches", "search_id", ("jobs", "flights", "price_history", "around", "splits")),
+    "search": ("searches", "search_id", ("jobs", "flights", "price_history", "around", "splits", "jaws")),
     "favorite": ("favorites", "favorite_id", ("favorite_prices",)),
     "route": ("routes", "route_id", ("route_prices",)),
 }
@@ -845,7 +894,8 @@ def cloud_marks(kind):
             return [dict(r) for r in con.execute("""
                 SELECT s.id, s.created_at AS born, s.status NOT IN ('queued', 'running') AS ready, f.fresh,
                        s.status || '|' || COALESCE(s.updated_at, '') || '|' || COALESCE(f.n, 0) || '|' || COALESCE(f.fresh, '') || '|' || length(s.params) || '|' || COALESCE(json_extract(s.params, '$.home.label'), '')
-                         || COALESCE((SELECT '|' || COUNT(*) || MAX(at) FROM splits WHERE search_id = s.id), '') AS mark
+                         || COALESCE((SELECT '|' || COUNT(*) || MAX(at) FROM splits WHERE search_id = s.id), '')
+                         || COALESCE((SELECT '|' || COUNT(*) || MAX(at) || COALESCE(MAX(json_extract(sky, '$.at')), '') FROM jaws WHERE search_id = s.id), '') AS mark
                 FROM searches s LEFT JOIN (SELECT search_id, COUNT(*) AS n, MAX(fetched_at) AS fresh FROM flights GROUP BY search_id) f ON f.search_id = s.id WHERE """ + MINE + " ORDER BY s.id DESC")]
     with connect() as con:
         ids = [r["id"] for r in con.execute("SELECT id FROM %s WHERE %s ORDER BY id DESC" % (CLOUD[kind][0], MINE))]
@@ -878,6 +928,20 @@ def _parts(text):
                                            and isinstance(p.get("child_ages"), list) and isinstance(p.get("price"), (int, float)) for p in parts)
 
 
+def _whole(flight, missing=False):
+    """Či má rozbitý let všetko, čo z neho stránka a ďalšie otázky potrebujú. missing: letiská a dĺžka smú chýbať, Skyscanner ich niekedy neukáže."""
+    if not isinstance(flight, dict) or not all(v is None or isinstance(v, (str, int, float)) for v in flight.values()):
+        return False
+    text = lambda k, form, free=False: free and flight.get(k) is None or isinstance(flight.get(k), str) and bool(re.fullmatch(form, flight[k]))
+    number = lambda k, free=False: free and flight.get(k) is None or type(flight.get(k)) in (int, float)
+    return all(text(k, "[A-Z]{3}", missing) for k in ("out_from", "out_to", "in_from", "in_to")) and all(text(k, r"\d{4}-\d\d-\d\dT\d\d:\d\d") for k in ("out_dep", "out_arr", "in_dep", "in_arr")) \
+        and all(number(k) for k in ("price", "out_stops", "in_stops")) and all(number(k, missing) for k in ("out_min", "in_min"))
+
+
+def _sky(sky):
+    return type(sky.get("price")) in (int, float) and isinstance(sky.get("at"), str) and _whole(sky.get("flight"), missing=True)
+
+
 def cloud_import(kind, data, local_id=None):
     """Uloží prijatý riadok, local_id ho nahradí. Berie len známe stĺpce s jednoduchými hodnotami, inak ValueError. Vráti číslo riadku."""
     table, key, parts = CLOUD[kind]
@@ -890,7 +954,7 @@ def cloud_import(kind, data, local_id=None):
             if c in row and c not in ("id", "turn", "owner", key):
                 v = row[c]
                 if c in CLOUD_JSON and v is not None:
-                    if not isinstance(v, dict):
+                    if not isinstance(v, dict) or name == "jaws" and not (_whole(v) if c == "flight" else _sky(v)):
                         raise ValueError(c)
                     v = json.dumps(v, ensure_ascii=False)
                 if c == "parts" and v is not None and not _parts(v):

@@ -277,7 +277,7 @@
   "f_airlines": "Havayolları",
   "f_verified": "Yalnızca doğrulanmış fiyatlar",
   "f_jaw": "Başka şehirden dönüşü de göster",
-  "f_jaw_hint": "Bu uçuşlar Skyscanner’da doğrulanamaz.",
+  "f_jaw_hint": "Fiyatlarını Skyscanner’da doğrulamak için aramada Uçuşu böl’ü işaretle.",
 
   "scope_dates": "Tüm tarihler ({0})",
   "scope_all": "Tüm uçuşlar ({0})",
@@ -577,5 +577,22 @@
   "by_hours_hint": "Kiwi bazen bir gruba, gerçekte sattığından daha yüksek bir fiyat gösterir. Düşük olanı ancak Aviora kesin kalkış saatlerini sorduğunda söyler. Arama daha uzun sürer.",
   "hours_usual": "Kiwi normalde şundan başlayan fiyat gösteriyor: {0}",
   "hours_found": "Kesin saatleri sormak {0:günde|günde} fiyatı düşürdü, en fazla {1}.",
-  "hours_none": "Kesin saatleri sormak bu kez daha ucuz bir şey bulmadı."
+  "hours_none": "Kesin saatleri sormak bu kez daha ucuz bir şey bulmadı.",
+  "jaw": "Uçuşu böl",
+  "jaw_hint": "Bir şehre gidiş, başka bir şehirden dönüş ya da eve başka bir havalimanına dönüş. Yine tek satın alma. Şehirler arası yolculuk fiyata dahil değil.",
+  "jaw_back": "Şuradan da dönüş",
+  "jaw_save": "yalnızca tasarruf sağlarsa",
+  "jaw_any": "başka yerden dönmek istiyorum",
+  "jaw_title": "Bölünmüş uçuşlar",
+  "jaw_none": "Bu kez uçuşu bölmek tasarruf sağlamaz.",
+  "jaw_empty": "Başka şehirden dönüşlü uçuş bulunamadı.",
+  "jaw_between": "{0} → {1} yolculuğu fiyata dahil değil, ayrıca ayarla.",
+  "jaw_home": "Arabanı kalkış havalimanında bırakma, başka yere döneceksin: {0}.",
+  "jaw_check": "Normal uçuş Skyscanner’da {0}. Bunu da doğrula.",
+  "jaw_saves": "normal uçuştan {0} daha ucuz ({1})",
+  "jaw_more": "normal uçuştan {0} daha pahalı ({1})",
+  "jaw_same": "normal uçuşla aynı fiyat",
+  "jaw_only": "O gün normal uçuş bulunamadı.",
+  "progress_jaw": "Fiyatlar hazır, uçuşu bölmeyi deniyorum: {1} günden {0} gün, kalan {2}.",
+  "e_jaw_need": "Uçuşu bölmek için ikinci bir kalkış yeri ya da dönüş yapacağın bir şehir ekle."
 }

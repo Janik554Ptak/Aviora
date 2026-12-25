@@ -277,7 +277,7 @@
   "f_airlines": "Flyselskaper",
   "f_verified": "Bare sjekkede priser",
   "f_jaw": "Ta med hjemreise fra en annen by",
-  "f_jaw_hint": "Disse flyene kan ikke sjekkes på Skyscanner.",
+  "f_jaw_hint": "Kryss av for Del flyreisen i søket for å sjekke prisen deres på Skyscanner.",
 
   "scope_dates": "Alle datoer ({0})",
   "scope_all": "Alle fly ({0})",
@@ -577,5 +577,22 @@
   "by_hours_hint": "Noen ganger viser Kiwi en gruppe en høyere pris enn den faktisk selger for. Den laveste får man først når Aviora spør om de nøyaktige avgangstimene. Søket tar lengre tid.",
   "hours_usual": "Kiwi viser vanligvis fra {0}",
   "hours_found": "Spørsmål om nøyaktige timer senket prisen på {0:dag|dager}, med opptil {1}.",
-  "hours_none": "Spørsmål om nøyaktige timer fant ikke noe billigere denne gangen."
+  "hours_none": "Spørsmål om nøyaktige timer fant ikke noe billigere denne gangen.",
+  "jaw": "Del flyreisen",
+  "jaw_hint": "Ut til én by og hjem fra en annen, eller hjem til en annen flyplass. Det er fortsatt ett kjøp. Reisen mellom byene er ikke med i prisen.",
+  "jaw_back": "Også hjem fra",
+  "jaw_save": "bare når det sparer penger",
+  "jaw_any": "jeg vil hjem fra et annet sted",
+  "jaw_title": "Delte flyreiser",
+  "jaw_none": "Å dele flyreisen ville ikke spart noe denne gangen.",
+  "jaw_empty": "Fant ingen flyreise hjem fra en annen by.",
+  "jaw_between": "Turen {0} → {1} er ikke med i prisen, ordne den separat.",
+  "jaw_home": "Ikke la bilen stå på avreiseflyplassen, du kommer hjem et annet sted: {0}.",
+  "jaw_check": "En vanlig flyreise koster {0} på Skyscanner. Sjekk denne også.",
+  "jaw_saves": "{0} mindre enn en vanlig flyreise ({1})",
+  "jaw_more": "{0} mer enn en vanlig flyreise ({1})",
+  "jaw_same": "samme pris som en vanlig flyreise",
+  "jaw_only": "Fant ingen vanlig flyreise den dagen.",
+  "progress_jaw": "Prisene er klare, prøver å dele flyreisen: {0} av {1} dager, gjenstår {2}.",
+  "e_jaw_need": "Legg til et avreisested til eller en by å reise hjem fra for å dele flyreisen."
 }

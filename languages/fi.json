@@ -277,7 +277,7 @@
   "f_airlines": "Lentoyhtiöt",
   "f_verified": "Vain tarkistetut hinnat",
   "f_jaw": "Myös paluu toisesta kaupungista",
-  "f_jaw_hint": "Näitä lentoja ei voi tarkistaa Skyscannerissa.",
+  "f_jaw_hint": "Voit tarkistaa niiden hinnan Skyscannerissa, kun valitset haussa Jaa lento.",
 
   "scope_dates": "Kaikki ajankohdat ({0})",
   "scope_all": "Kaikki lennot ({0})",
@@ -577,5 +577,22 @@
   "by_hours_hint": "Kiwi näyttää ryhmälle joskus korkeamman hinnan kuin millä se oikeasti myy. Alemman se kertoo vasta, kun Aviora kysyy tarkkoja lähtötunteja. Haku kestää pidempään.",
   "hours_usual": "Kiwi näyttää yleensä alkaen {0}",
   "hours_found": "Tarkkojen tuntien kysyminen laski hintaa {0:päivänä|päivänä}, enintään {1}.",
-  "hours_none": "Tarkkojen tuntien kysyminen ei tällä kertaa löytänyt mitään halvempaa."
+  "hours_none": "Tarkkojen tuntien kysyminen ei tällä kertaa löytänyt mitään halvempaa.",
+  "jaw": "Jaa lento",
+  "jaw_hint": "Meno yhteen kaupunkiin ja paluu toisesta, tai paluu toiselle lentokentälle. Se on silti yksi ostos. Matka kaupunkien välillä ei sisälly hintaan.",
+  "jaw_back": "Paluu myös paikasta",
+  "jaw_save": "vain jos se säästää",
+  "jaw_any": "haluan palata muualta",
+  "jaw_title": "Jaetut lennot",
+  "jaw_none": "Lennon jakaminen ei tällä kertaa säästäisi mitään.",
+  "jaw_empty": "Lentoa, jonka paluu on toisesta kaupungista, ei löytynyt.",
+  "jaw_between": "Matka {0} → {1} ei sisälly hintaan, järjestä se erikseen.",
+  "jaw_home": "Älä jätä autoa lähtökentälle, palaat muualle: {0}.",
+  "jaw_check": "Tavallinen lento maksaa Skyscannerissa {0}. Tarkista tämäkin.",
+  "jaw_saves": "{0} vähemmän kuin tavallinen lento ({1})",
+  "jaw_more": "{0} enemmän kuin tavallinen lento ({1})",
+  "jaw_same": "sama hinta kuin tavallisella lennolla",
+  "jaw_only": "Sinä päivänä ei löytynyt tavallista lentoa.",
+  "progress_jaw": "Hinnat ovat valmiit, kokeilen jakaa lennon: {0}/{1} päivää, jäljellä {2}.",
+  "e_jaw_need": "Lennon voi jakaa, kun lisäät toisen lähtöpaikan tai kaupungin, josta palaat."
 }

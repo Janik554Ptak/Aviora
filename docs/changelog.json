@@ -1,5 +1,38 @@
 [
   {
+    "version": "2.6.0",
+    "en": {
+      "new": [
+        "Split the flight (Beta): tick it below the search and Aviora also looks for trips that fly out to one city and back from another, or bring you home to a different airport. For example Vienna to Osaka and back from Tokyo to Budapest.",
+        "Add up to two more cities to return from. If your destination is a whole country, Aviora tries its cities by itself.",
+        "You choose whether split flights are shown only when they save money, or always, because you want to return from elsewhere.",
+        "Each split flight shows how much it differs from the cheapest regular flight of that day. It is one booking, can be verified on Skyscanner and saved to favourites."
+      ],
+      "changed": [
+        "Regular flights come first. Split ones are looked for only after all other prices are ready, so nothing gets slower when the box is not ticked.",
+        "Favourites with a return from another city are now compared with the same route, and Skyscanner opens with both cities filled in."
+      ],
+      "fixed": [
+        "Searches from a whole large country, such as Japan or the USA, get their quick first prices too."
+      ]
+    },
+    "sk": {
+      "new": [
+        "Rozbiť let (Beta): zaškrtni to pod hľadaním a Aviora skúsi aj cesty tam do jedného mesta a späť z iného, alebo návrat na iné letisko. Napríklad z Viedne do Osaky a späť z Tokia do Budapešti.",
+        "Pridať môžeš najviac dve ďalšie mestá, z ktorých sa chceš vrátiť. Keď je cieľom celá krajina, Aviora skúša jej mestá sama.",
+        "Vyberieš si, či sa majú rozbité lety ukázať iba keď ušetria, alebo vždy, lebo sa chceš vrátiť odinakiaľ.",
+        "Pri každom rozbitom lete vidíš, o koľko sa líši od najlacnejšieho bežného letu v ten deň. Je to jeden nákup, dá sa overiť na Skyscanneri a uložiť medzi obľúbené."
+      ],
+      "changed": [
+        "Bežné lety majú prednosť. Rozbité sa hľadajú až vtedy, keď sú všetky ostatné ceny hotové, bez zaškrtnutia sa teda nič nespomalí.",
+        "Obľúbené lety s návratom z iného mesta sa porovnávajú s tou istou trasou a Skyscanner sa otvorí s oboma mestami."
+      ],
+      "fixed": [
+        "Rýchle prvé ceny majú už aj hľadania z celej veľkej krajiny, napríklad z Japonska alebo USA."
+      ]
+    }
+  },
+  {
     "version": "2.5.1",
     "en": {
       "fixed": [

@@ -277,7 +277,7 @@
   "f_airlines": "Hãng bay",
   "f_verified": "Chỉ giá đã xác minh",
   "f_jaw": "Gồm cả chiều về từ thành phố khác",
-  "f_jaw_hint": "Không thể xác minh các chuyến này trên Skyscanner.",
+  "f_jaw_hint": "Để xác minh giá trên Skyscanner, hãy chọn Tách chuyến bay khi tìm kiếm.",
 
   "scope_dates": "Tất cả lịch bay ({0})",
   "scope_all": "Tất cả chuyến bay ({0})",
@@ -577,5 +577,22 @@
   "by_hours_hint": "Đôi khi Kiwi hiển thị cho nhóm mức giá cao hơn giá bán thật. Nó chỉ đưa ra giá thấp hơn khi Aviora hỏi đúng giờ khởi hành. Tìm kiếm sẽ lâu hơn.",
   "hours_usual": "Kiwi thường hiển thị từ {0}",
   "hours_found": "Hỏi giờ chính xác đã giảm giá trong {0:ngày}, nhiều nhất {1}.",
-  "hours_none": "Lần này hỏi giờ chính xác không tìm được gì rẻ hơn."
+  "hours_none": "Lần này hỏi giờ chính xác không tìm được gì rẻ hơn.",
+  "jaw": "Tách chuyến bay",
+  "jaw_hint": "Đi đến một thành phố và về từ thành phố khác, hoặc về một sân bay khác. Vẫn chỉ là một lần mua. Giá không gồm chặng đi lại giữa các thành phố.",
+  "jaw_back": "Về cả từ",
+  "jaw_save": "chỉ khi tiết kiệm",
+  "jaw_any": "tôi muốn về từ nơi khác",
+  "jaw_title": "Chuyến bay tách",
+  "jaw_none": "Lần này tách chuyến bay không tiết kiệm được gì.",
+  "jaw_empty": "Không tìm thấy chuyến bay về từ thành phố khác.",
+  "jaw_between": "Chặng {0} → {1} không nằm trong giá, hãy tự sắp xếp riêng.",
+  "jaw_home": "Đừng để xe ở sân bay khởi hành, bạn sẽ về nơi khác: {0}.",
+  "jaw_check": "Chuyến bay thường trên Skyscanner giá {0}. Hãy xác minh cả chuyến này.",
+  "jaw_saves": "rẻ hơn chuyến bay thường {0} ({1})",
+  "jaw_more": "đắt hơn chuyến bay thường {0} ({1})",
+  "jaw_same": "bằng giá chuyến bay thường",
+  "jaw_only": "Không tìm thấy chuyến bay thường trong ngày đó.",
+  "progress_jaw": "Đã có giá, đang thử tách chuyến bay: {0} trên {1} ngày, còn {2}.",
+  "e_jaw_need": "Để tách chuyến bay, hãy thêm nơi khởi hành thứ hai hoặc thành phố để bay về."
 }

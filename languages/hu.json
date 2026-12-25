@@ -277,7 +277,7 @@
   "f_airlines": "Légitársaságok",
   "f_verified": "Csak ellenőrzött árak",
   "f_jaw": "Visszaút más városból is",
-  "f_jaw_hint": "Ezek a járatok a Skyscanneren nem ellenőrizhetők.",
+  "f_jaw_hint": "Az árukat a Skyscanneren akkor ellenőrizheted, ha a keresésnél bejelölöd a Repülőút megosztása lehetőséget.",
 
   "scope_dates": "Minden időpont ({0})",
   "scope_all": "Minden járat ({0})",
@@ -577,5 +577,22 @@
   "by_hours_hint": "A Kiwi egy csoportnak néha magasabb árat mutat, mint amennyiért valóban eladja a jegyeket. Az alacsonyabbat csak akkor mondja meg, ha az Aviora a pontos indulási órákra kérdez rá. A keresés tovább tart.",
   "hours_usual": "A Kiwi általában ennyitől mutatja: {0}",
   "hours_found": "A pontos órákra kérdezve {0:napon|napon} lett alacsonyabb az ár, legfeljebb ennyivel: {1}.",
-  "hours_none": "A pontos órákra kérdezve ezúttal nem lett olcsóbb semmi."
+  "hours_none": "A pontos órákra kérdezve ezúttal nem lett olcsóbb semmi.",
+  "jaw": "Repülőút megosztása",
+  "jaw_hint": "Oda az egyik városba, vissza egy másikból, vagy haza egy másik repülőtérre. Ez is egyetlen vásárlás. A városok közötti út nincs az árban.",
+  "jaw_back": "Vissza innen is",
+  "jaw_save": "csak ha olcsóbb",
+  "jaw_any": "máshonnan szeretnék visszajönni",
+  "jaw_title": "Megosztott repülőutak",
+  "jaw_none": "A repülőút megosztása most nem hozna megtakarítást.",
+  "jaw_empty": "Nem található járat másik városból való visszaúttal.",
+  "jaw_between": "A(z) {0} → {1} út nincs az árban, intézd külön.",
+  "jaw_home": "Ne hagyd az autót az indulási repülőtéren, máshová érkezel vissza: {0}.",
+  "jaw_check": "Egy szokásos járat a Skyscanneren {0}. Ellenőrizd ezt is.",
+  "jaw_saves": "{0} megtakarítás a szokásos járathoz képest ({1})",
+  "jaw_more": "{0} többlet a szokásos járathoz képest ({1})",
+  "jaw_same": "ugyanannyi, mint egy szokásos járat",
+  "jaw_only": "Aznap nem található szokásos járat.",
+  "progress_jaw": "Az árak készen vannak, próbálom megosztani a repülőutat: {0} / {1} nap, hátravan {2}.",
+  "e_jaw_need": "A megosztáshoz adj hozzá egy második indulási helyet vagy egy várost, ahonnan visszatérsz."
 }

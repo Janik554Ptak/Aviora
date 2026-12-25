@@ -11,6 +11,7 @@ import urllib.error
 import urllib.request
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from datetime import date, datetime, timedelta
+from itertools import groupby
 
 from database import db
 from places import places
@@ -470,7 +471,7 @@ def cheapest(params, known=None):
     until = last - timedelta(params["nights"])
     if until < first:
         return None
-    origins = ",".join(",".join(sorted(places.codes_of(p["kiwi"]))) for p in [params["origin"]] + params.get("nearby", []))
+    origins = places.listed(p["kiwi"] for p in [params["origin"]] + params.get("nearby", []))
     days_of = lambda f: (f["out_dep"][:10], (f.get("in_dep") or f["out_dep"])[:10])
     fits = lambda f: counts(params, f) and days_of(f)[1] <= last.isoformat()
     found, dates, count = [], set(), (until - first).days + 1
@@ -577,7 +578,7 @@ class Worker(threading.Thread):
     def process(self, search_id, started=False):
         if not started and not db.set_status(search_id, "running", only_from=("queued",)):
             return
-        from flights import hours, split  # až tu, lebo potrebujú kiwi
+        from flights import hours, jaw, split  # až tu, lebo potrebujú kiwi
         _bad[:] = [0, None]  # chyba z minula sa tohto hľadania netýka
         found = db.get_search(search_id)
         if found is None:  # medzitým sa prihlásil niekto iný
@@ -587,6 +588,8 @@ class Worker(threading.Thread):
             db.add_checks(search_id)  # hľadanie zo staršej verzie druhú kontrolu ešte nemá
         if hours.wanted(params):
             db.add_checks(search_id, 5)
+        if jaw.wanted(params):
+            db.add_jaw_jobs(search_id, places.listed(p["kiwi"] for p in jaw.homes(params)))
         db.skip_past(search_id)
         direct = DirectDays(params)
         gone = lambda: away or failed_in_row >= (3 if isinstance(last, Unreachable) else 4)
@@ -600,7 +603,7 @@ class Worker(threading.Thread):
             while True:
                 if not gone() and db.get_status(search_id) == "running":
                     jobs = [j for j in db.next_jobs(search_id, width + len(running), params["stay"] if params.get("flex") else None) if key(j) not in running.values()]
-                    if took is None and jobs and jobs[0]["rough"] == 5:  # koľko otázok bude mať táto časť, sa dopredu nevie, rýchlosť sa z nej preto nemeria
+                    if took is None and jobs and jobs[0]["rough"] in (5, 6):  # koľko otázok bude mať táto časť, sa dopredu nevie, rýchlosť sa z nej preto nemeria
                         took, measured = time.time() - started, count + len(running)
                     for job in jobs[:max(0, width - len(running))]:
                         running[pool.submit(self.do, params, job, direct)] = key(job)
@@ -653,7 +656,7 @@ class Worker(threading.Thread):
         days = [date.fromisoformat(d) for d in db.days_without_price(search_id)]
         if len(days) <= WEEK:
             return
-        origins = ",".join(",".join(sorted(places.codes_of(p["kiwi"]))) for p in [params["origin"]] + params.get("nearby", []))
+        origins = places.listed(p["kiwi"] for p in [params["origin"]] + params.get("nearby", []))
 
         def load(first):
             how.reserve, how.later, how.stopped = RESERVE, True, lambda: db.get_status(search_id) != "running"
@@ -694,6 +697,8 @@ class Worker(threading.Thread):
             return self.look_lower(params, job)
         elif job["rough"] == 5:
             return self.look_hours(params, job)
+        elif job["rough"] == 6:
+            return self.look_jaws(params, job, again)
         elif job["rough"]:
             flights = fetch(params, job["origin"], job["dep"], job["ret"], job["ret_to"])
         elif params.get("exact"):
@@ -742,6 +747,20 @@ class Worker(threading.Thread):
             found = with_days(params, hours.lower(params, job["origin"], job["dep"], job["ret"], job["ret_to"], price))
             db.save_lower(job["search_id"], job["dep"], job["origin"], [dict(f, usual=usually(f["ret"])) for f in found if f["dep"] == job["dep"] and job["ret"] <= f["ret"] <= (job["ret_to"] or job["ret"])])
         db.set_job(job, "ok" if price else "empty")
+
+    @staticmethod
+    def look_jaws(params, job, again):
+        """Rozbité lety jedného dňa odletu zo všetkých miest naraz. Lacnejší bežný let, ktorý sa pri tom ukáže, sa pridá k bežným."""
+        from flights import jaw
+        price = lowest(params, [f for p in jaw.homes(params) for f in db.exact_flights(job["search_id"], job["dep"], p["kiwi"])])
+        found, normal, blank = jaw.find(params, job["dep"], job["ret"], job["ret_to"], price)
+        if blank and not again:
+            return db.set_job(job, "again")
+        ours = lambda flights: [f for f in with_days(params, flights) if f["dep"] == job["dep"] and job["ret"] <= f["ret"] <= (job["ret_to"] or job["ret"])]
+        for origin, flights in groupby(sorted(ours(merge([], normal)), key=lambda f: f["origin"]), key=lambda f: f["origin"]):
+            db.save_lower(job["search_id"], job["dep"], origin, list(flights))
+        db.save_jaws(job["search_id"], job["dep"], [dict(f, route=jaw.route(f)) for f in ours(found)])
+        db.set_job(job, "ok" if found or price else "empty")
 
     @staticmethod
     def save(params, job, flights, first=False):
@@ -801,16 +820,22 @@ class Worker(threading.Thread):
 
     @staticmethod
     def check_favorite(fav):
-        """Pozrie iba tie isté dni: cenu uloženého letu aj najlacnejší let, ktorý sa vtedy predáva."""
-        saved = fav["flight"]
+        """Pozrie iba tie isté dni: cenu uloženého letu aj najlacnejší let, ktorý sa vtedy predáva. Rozbitý let sa porovnáva iba s letmi medzi tými istými mestami."""
+        from flights import jaw
+        saved, apart = fav["flight"], not usual(fav["flight"])
         origin = saved.get("origin") or fav["params"]["origin"]["kiwi"]
-        flights = [f for f in fetch_kinds(fav["params"], origin, fav["dep"], fav["ret"], both=False) if counts(fav["params"], f)]
-        flights = with_lower(fav["params"], origin, fav["dep"], fav["ret"], flights)
+        if apart:
+            flights = jaw.again(fav["params"], saved, fav["dep"], fav["ret"])
+        else:
+            flights = [f for f in fetch_kinds(fav["params"], origin, fav["dep"], fav["ret"], both=False) if counts(fav["params"], f)]
+            flights = with_lower(fav["params"], origin, fav["dep"], fav["ret"], flights)
         same = next((f for f in flights if same_flight(f, saved)), None)
         if saved.get("out_dep") and (same is None or seats(fav["params"]) > 1 and same["price"] > saved["price"]):
             # Kiwi vracia len 15 letov, drahší sa medzi ne nemusel zmestiť. Skupine zas môže nižšiu cenu zamlčať. Hľadá sa teda ešte podľa hodiny odletu.
             time.sleep(PAUSE)
-            narrow = fetch(fav["params"], saved.get("out_from") or origin, fav["dep"], fav["ret"], **at_hours(saved))
+            both = lambda *keys: ",".join(sorted({saved[k] for k in keys}))
+            narrow = _patiently(lambda: search(fav["params"], both("out_from", "in_to"), fav["dep"], fav["ret"], dest=both("out_to", "in_from"), **at_hours(saved))) if apart \
+                else fetch(fav["params"], saved.get("out_from") or origin, fav["dep"], fav["ret"], **at_hours(saved))
             same = min([f for f in narrow if same_flight(f, saved)] + ([same] if same else []), key=lambda f: f["price"], default=None)
         lowest = min(flights + ([same] if same else []), key=lambda f: f["price"], default=None)
         db.add_favorite_price(fav["id"], "kiwi", same and same["price"], lowest and lowest["price"], lowest)

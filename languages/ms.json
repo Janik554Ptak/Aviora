@@ -277,7 +277,7 @@
   "f_airlines": "Syarikat penerbangan",
   "f_verified": "Harga disahkan sahaja",
   "f_jaw": "Sertakan perjalanan pulang dari bandar lain",
-  "f_jaw_hint": "Penerbangan ini tidak boleh disahkan di Skyscanner.",
+  "f_jaw_hint": "Untuk mengesahkan harganya di Skyscanner, tandakan Pisahkan penerbangan semasa mencari.",
 
   "scope_dates": "Semua tarikh ({0})",
   "scope_all": "Semua penerbangan ({0})",
@@ -577,5 +577,22 @@
   "by_hours_hint": "Kiwi kadangkala memaparkan harga yang lebih tinggi kepada kumpulan berbanding harga jualan sebenar. Harga yang lebih rendah hanya diberi apabila Aviora bertanya waktu berlepas yang tepat. Carian mengambil masa lebih lama.",
   "hours_usual": "Kiwi biasanya memaparkan dari {0}",
   "hours_found": "Bertanya waktu yang tepat menurunkan harga pada {0:hari}, sehingga {1}.",
-  "hours_none": "Kali ini bertanya waktu yang tepat tidak menemui yang lebih murah."
+  "hours_none": "Kali ini bertanya waktu yang tepat tidak menemui yang lebih murah.",
+  "jaw": "Pisahkan penerbangan",
+  "jaw_hint": "Pergi ke satu bandar dan pulang dari bandar lain, atau pulang ke lapangan terbang lain. Ia masih satu pembelian. Perjalanan antara bandar tidak termasuk dalam harga.",
+  "jaw_back": "Pulang juga dari",
+  "jaw_save": "hanya jika lebih jimat",
+  "jaw_any": "saya mahu pulang dari tempat lain",
+  "jaw_title": "Penerbangan berasingan",
+  "jaw_none": "Kali ini memisahkan penerbangan tidak menjimatkan apa-apa.",
+  "jaw_empty": "Tiada penerbangan pulang dari bandar lain ditemui.",
+  "jaw_between": "Perjalanan {0} → {1} tidak termasuk dalam harga, uruskan secara berasingan.",
+  "jaw_home": "Jangan tinggalkan kereta di lapangan terbang berlepas, anda pulang ke tempat lain: {0}.",
+  "jaw_check": "Penerbangan biasa di Skyscanner berharga {0}. Sahkan yang ini juga.",
+  "jaw_saves": "{0} lebih murah daripada penerbangan biasa ({1})",
+  "jaw_more": "{0} lebih mahal daripada penerbangan biasa ({1})",
+  "jaw_same": "harga sama dengan penerbangan biasa",
+  "jaw_only": "Tiada penerbangan biasa ditemui pada hari itu.",
+  "progress_jaw": "Harga sudah siap, cuba memisahkan penerbangan: {0} daripada {1} hari, baki {2}.",
+  "e_jaw_need": "Untuk memisahkan penerbangan, tambah tempat berlepas kedua atau bandar untuk pulang."
 }

@@ -210,6 +210,11 @@ def codes_of(kiwi):
     return next((BY_KEY[(kind, kiwi)].codes for kind in ("airport", "city", "region", "country") if (kind, kiwi) in BY_KEY), frozenset())
 
 
+def listed(names):
+    """Viac miest do jednej otázky pre Kiwi: letiská miest a oblastí, krajina ostáva pod svojím kódom, dlhý zoznam jej letísk Kiwi odmietne."""
+    return ",".join(k if ("country", k) in BY_KEY else ",".join(sorted(codes_of(k))) for k in names)
+
+
 def overlap(a, b):
     """Či je jedno miesto celé v druhom (Tokio a Tokio Haneda). Let vnútri krajiny je v poriadku."""
     a, b = BY_KEY[(a["type"], a["kiwi"])], BY_KEY[(b["type"], b["kiwi"])]

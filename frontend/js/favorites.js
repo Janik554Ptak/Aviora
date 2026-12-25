@@ -6,14 +6,14 @@ const favoriteKey = (f, p) => [...FLIGHT_KEY.map(k => f[k]), p.adults, p.childre
 const checking = v => v.status === 'queued' || v.status === 'running' || !!v.verify && (v.verify.state === 'queued' || v.verify.state === 'running');
 
 /* ---------- srdiečko ---------- */
-function heart(f) {
+function heart(f, body = { flight: f.id }) {
   if (!f.out_dep) return null;  // ručne zapísaná cena nemá konkrétny let
   const saved = favorites.find(v => favoriteKey(v.flight, v.params) === favoriteKey(f, state.data.params));
   return el('button', { type: 'button', class: 'heart', 'aria-pressed': String(!!saved), 'aria-label': t(saved ? 'fav_remove' : 'fav_add'), title: t(saved ? 'fav_remove' : 'fav_add'), onclick: async e => {
     e.stopPropagation();
     try {
       if (saved) await api('/favorites/' + saved.id, { method: 'DELETE' });
-      else { await api('/favorites', { method: 'POST', body: { flight: f.id } }); toast(t('fav_added')); }
+      else { await api('/favorites', { method: 'POST', body }); toast(t('fav_added')); }
       await loadFavorites();
       if (state.data) renderView();
     } catch (err) { toast(err.message); }
@@ -86,7 +86,7 @@ const smallLeg = (f, prefix) => !f[prefix + 'dep'] ? null : el('p', {}, el('b', 
 function favoriteCard(v) {
   const f = v.flight, busy = v.status === 'queued' || v.status === 'running';
   return el('article', { class: 'card fav-card' + (v.past ? ' past' : '') },
-    el('header', {}, airlineLogo(oneName(f.airlines)), el('div', {}, el('h3', {}, `${f.out_from} – ${v.params.dest.label}`), el('small', {}, datesOf(v.dep, v.ret, v.params.oneway))),
+    el('header', {}, airlineLogo(oneName(f.airlines)), el('div', {}, el('h3', {}, favoriteName(v)), el('small', {}, datesOf(v.dep, v.ret, v.params.oneway))),
       el('button', { type: 'button', class: 'heart', 'aria-pressed': 'true', 'aria-label': t('fav_remove'), title: t('fav_remove'), onclick: () => removeFavorite(v) }, icon('heart'))),
     el('div', { class: 'fav-legs' }, smallLeg(f, 'out_'), smallLeg(f, 'in_')),
     v.note ? el('p', { class: 'fav-note' }, v.note) : null,
@@ -142,7 +142,7 @@ function renderFavorite() {
   const v = favorites.find(x => x.id === openFavorite);
   if (!v) return;
   const f = v.flight, p = v.params, busy = checking(v), at = d => new Date(d).toLocaleString(LOCALE(), { day: 'numeric', month: monthStyle(), year: 'numeric', hour: 'numeric', minute: '2-digit' });
-  $('fav-title').textContent = `${f.out_from} – ${p.dest.label}`;
+  $('fav-title').textContent = favoriteName(v);
   const typing = $('fav-body').contains(document.activeElement) && ['INPUT'].includes(document.activeElement.tagName);
   if (typing) return;  // rozpísaná poznámka sa neprepíše
 

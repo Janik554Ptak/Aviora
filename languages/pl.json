@@ -277,7 +277,7 @@
   "f_airlines": "Linie lotnicze",
   "f_verified": "Tylko sprawdzone ceny",
   "f_jaw": "Także powrót z innego miasta",
-  "f_jaw_hint": "Takich lotów nie da się sprawdzić na Skyscannerze.",
+  "f_jaw_hint": "Ich cenę na Skyscannerze sprawdzisz, gdy przy wyszukiwaniu zaznaczysz Rozdziel lot.",
 
   "scope_dates": "Wszystkie terminy ({0})",
   "scope_all": "Wszystkie loty ({0})",
@@ -577,5 +577,22 @@
   "by_hours_hint": "Kiwi czasem pokazuje grupie wyższą cenę niż ta, za którą naprawdę sprzedaje bilety. Niższą podaje dopiero wtedy, gdy Aviora zapyta o dokładne godziny wylotu. Wyszukiwanie potrwa dłużej.",
   "hours_usual": "Kiwi zwykle pokazuje od {0}",
   "hours_found": "Pytania o dokładne godziny obniżyły cenę w {0:dniu|dniach|dniach}, najwięcej o {1}.",
-  "hours_none": "Pytania o dokładne godziny tym razem nie znalazły nic tańszego."
+  "hours_none": "Pytania o dokładne godziny tym razem nie znalazły nic tańszego.",
+  "jaw": "Rozdziel lot",
+  "jaw_hint": "Tam do jednego miasta, a z powrotem z innego, albo do domu na inne lotnisko. To nadal jeden zakup. Podróż między miastami nie jest wliczona w cenę.",
+  "jaw_back": "Powrót także z",
+  "jaw_save": "tylko gdy jest taniej",
+  "jaw_any": "chcę wrócić z innego miejsca",
+  "jaw_title": "Rozdzielone loty",
+  "jaw_none": "Tym razem rozdzielenie lotu nic by nie dało.",
+  "jaw_empty": "Nie znaleziono lotu z powrotem z innego miasta.",
+  "jaw_between": "Przejazd {0} → {1} nie jest wliczony w cenę, załatw go osobno.",
+  "jaw_home": "Nie zostawiaj auta na lotnisku wylotu, wrócisz gdzie indziej: {0}.",
+  "jaw_check": "Zwykły lot kosztuje na Skyscannerze {0}. Sprawdź też ten.",
+  "jaw_saves": "o {0} mniej niż zwykły lot ({1})",
+  "jaw_more": "o {0} więcej niż zwykły lot ({1})",
+  "jaw_same": "ta sama cena co zwykły lot",
+  "jaw_only": "Tego dnia nie znaleziono zwykłego lotu.",
+  "progress_jaw": "Ceny są gotowe, próbuję rozdzielić lot: {0} z {1} dni, pozostało {2}.",
+  "e_jaw_need": "Aby rozdzielić lot, dodaj drugie miejsce wylotu albo miasto, z którego wrócisz."
 }

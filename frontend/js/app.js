@@ -84,7 +84,7 @@ function route() {
   if (page !== 'home') allSearches = false;
   if (page === 'favorites') behind = { hash: shown, scroll: scrollY };
   shown = location.hash;
-  Object.assign(state, { id, data: null, view: 'simple', order: 'cheapest', all: false, scope: 'dates', rows: ROWS, sort: 'price', dir: 1, open: null, compare: [], splits: false, homeOpen: false, signature: '' });
+  Object.assign(state, { id, data: null, view: 'simple', order: 'cheapest', all: false, scope: 'dates', rows: ROWS, sort: 'price', dir: 1, open: null, compare: [], splits: false, jaws: false, homeOpen: false, signature: '' });
   filter = noFilters();
   if (back) { Object.assign(state, back.state, { signature: '' }); filter = back.filter; fillForm(state.data.params); }  // výsledky ostanú tak, ako boli
   document.body.dataset.page = page;

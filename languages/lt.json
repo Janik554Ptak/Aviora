@@ -277,7 +277,7 @@
   "f_airlines": "Oro linijos",
   "f_verified": "Tik patikrintos kainos",
   "f_jaw": "Ir grįžimas iš kito miesto",
-  "f_jaw_hint": "Šių skrydžių „Skyscanner“ patikrinti negalima.",
+  "f_jaw_hint": "Jų kainą „Skyscanner“ patikrinsi, kai paieškoje pažymėsi „Išskaidyti skrydį“.",
 
   "scope_dates": "Visos datos ({0})",
   "scope_all": "Visi skrydžiai ({0})",
@@ -577,5 +577,22 @@
   "by_hours_hint": "Grupei „Kiwi“ kartais rodo didesnę kainą, nei iš tikrųjų parduoda. Mažesnę pasako tik tada, kai „Aviora“ klausia tikslių išvykimo valandų. Paieška truks ilgiau.",
   "hours_usual": "„Kiwi“ paprastai rodo nuo {0}",
   "hours_found": "Klausiant tikslių valandų kaina sumažėjo: {0:diena|dienos|dienų}, daugiausia {1}.",
-  "hours_none": "Klausiant tikslių valandų šį kartą nieko pigesnio nerasta."
+  "hours_none": "Klausiant tikslių valandų šį kartą nieko pigesnio nerasta.",
+  "jaw": "Išskaidyti skrydį",
+  "jaw_hint": "Ten į vieną miestą, atgal iš kito, arba namo į kitą oro uostą. Tai vis tiek vienas pirkinys. Kelionė tarp miestų į kainą neįeina.",
+  "jaw_back": "Atgal ir iš",
+  "jaw_save": "tik jei sutaupo",
+  "jaw_any": "noriu grįžti iš kitur",
+  "jaw_title": "Išskaidyti skrydžiai",
+  "jaw_none": "Šį kartą skrydžio išskaidymas nieko nesutaupytų.",
+  "jaw_empty": "Skrydžio su grįžimu iš kito miesto nerasta.",
+  "jaw_between": "Kelionė {0} → {1} į kainą neįeina, pasirūpink ja atskirai.",
+  "jaw_home": "Nepalik automobilio išvykimo oro uoste, grįši kitur: {0}.",
+  "jaw_check": "Įprastas skrydis „Skyscanner“ kainuoja {0}. Patikrink ir šį.",
+  "jaw_saves": "{0} mažiau nei įprastas skrydis ({1})",
+  "jaw_more": "{0} daugiau nei įprastas skrydis ({1})",
+  "jaw_same": "tokia pati kaina kaip įprasto skrydžio",
+  "jaw_only": "Tą dieną įprasto skrydžio nerasta.",
+  "progress_jaw": "Kainos paruoštos, bandau išskaidyti skrydį: {0} iš {1} dienų, liko {2}.",
+  "e_jaw_need": "Kad išskaidytum skrydį, pridėk antrą išvykimo vietą arba miestą, iš kurio grįši."
 }

@@ -43,15 +43,18 @@ def unpack(text):
 
 
 def slim(data, count):
-    """Hľadanie bez drahších letov: z každého termínu ostane count najlacnejších a všetko zo Skyscannera, z vývoja ceny posledné dve."""
+    """Hľadanie bez drahších letov: z každého termínu ostane count najlacnejších a všetko zo Skyscannera, z každého dňa count rozbitých, z vývoja ceny posledné dve."""
     key, left, flights, history = lambda r: (r["dep"], r["ret"], r["origin"], r["source"]), {}, [], {}
+    jaws = {}
     for f in sorted(data["flights"], key=lambda f: f["price"]):
         left[key(f)] = left.get(key(f), count) - 1
         if f["source"] != "kiwi" or left[key(f)] >= 0:
             flights.append(f)
     for p in data["price_history"]:
         history[key(p)] = history.get(key(p), [])[-1:] + [p]
-    return dict(data, flights=flights, price_history=[p for rows in history.values() for p in rows])
+    for j in data.get("jaws", []):
+        jaws.setdefault(j["dep"], []).append(j)
+    return dict(data, flights=flights, price_history=[p for rows in history.values() for p in rows], jaws=[j for rows in jaws.values() for j in rows[:count]])
 
 
 def fit(kind, data):
