@@ -34,7 +34,8 @@ class Calendar(AppTest):
             db.save_day_prices(key, prices, exact={"quick": 0, "lower": 2}.get(kind, 1))
             missing = [d for d in days if d.isoformat() not in prices]
             return [("quick", missing)] if full and missing else []
-        with mock.patch.object(cal, "load", load):
+        # na vyťaženom počítači by kalendár medzitým zabudol, že je otvorený
+        with mock.patch.object(cal, "load", load), mock.patch.object(dayprices, "FORGET", 50 * dayprices.FORGET):
             while True:
                 job = cal._next()
                 if job is None:

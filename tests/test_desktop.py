@@ -230,6 +230,19 @@ class Tidy(AppTest):
         self.assertTrue(server.quiet())
 
 
+class ShowFile(unittest.TestCase):
+    def test_file_is_marked_in_its_folder(self):
+        folder = tempfile.mkdtemp(prefix="moje údaje ")
+        path = os.path.join(folder, "Aviora-2027-01-01.json")
+        with mock.patch.object(system.subprocess, "Popen") as run:
+            system.show_file(path)  # súbor medzitým niekto presunul
+            open(path, "w").close()
+            system.show_file(path)
+        (gone,), (here,) = (c.args for c in run.call_args_list)
+        self.assertTrue(gone.endswith('explorer.exe" "%s"' % folder), gone)
+        self.assertTrue(here.endswith('explorer.exe" /select,"%s"' % path), here)
+
+
 class Sounds(unittest.TestCase):
     def test_every_sound(self):
         self.assertEqual(tuple(sounds.NOTES) + ("none",), server.SETTINGS["sound"])

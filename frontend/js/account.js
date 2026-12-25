@@ -203,17 +203,18 @@ function reloadData() {
   watchSearches(); loadFavorites();
   loadNear().then(() => { if (form.origin) originChanged(form.nearby); });
 }
+async function checkAccount() {
+  const before = account;
+  account = await api('/account');
+  if (otherPerson()) return freshPage(account.user ? '' : t('e_ac_out'));
+  if (account.sync.prefs !== before.sync.prefs && !document.querySelector('dialog[open]')) return location.reload();  // iný jazyk alebo vzhľad z ďalšieho počítača
+  if (account.sync.prefs !== before.sync.prefs) account.sync.prefs = before.sync.prefs;  // počká, kým sa okienko zavrie
+  if (account.sync.changes !== before.sync.changes) reloadData();
+  if (account.sync.state !== before.sync.state || account.sync.at !== before.sync.at) renderSync();
+}
 async function watchAccount() {
   clearTimeout(watchAccount.timer);
-  if (account.user && !gateView) {
-    const before = account;
-    try { account = await api('/account'); } catch (e) { /* skúsi to znova */ }
-    if (otherPerson()) return freshPage(account.user ? '' : t('e_ac_out'));
-    if (account.sync.prefs !== before.sync.prefs && !document.querySelector('dialog[open]')) return location.reload();  // iný jazyk alebo vzhľad z ďalšieho počítača
-    if (account.sync.prefs !== before.sync.prefs) account.sync.prefs = before.sync.prefs;  // počká, kým sa okienko zavrie
-    if (account.sync.changes !== before.sync.changes) reloadData();
-    if (account.sync.state !== before.sync.state || account.sync.at !== before.sync.at) renderSync();
-  }
+  if (account.user && !gateView) await checkAccount().catch(() => { /* skúsi to znova */ });
   watchAccount.timer = setTimeout(watchAccount, ACCOUNT_POLL);
 }
 
@@ -221,6 +222,32 @@ async function watchAccount() {
 function renderSync() {
   const { state, at } = account.sync, line = $('ac-sync');
   if (line) line.textContent = state === 'error' ? t('ac_sync_fail') : state === 'ok' && at ? `${t('ac_sync_ok')} ${ago(at)}` : t('ac_sync_busy');
+}
+/* Tlačidlo, na ktorom vidno, čo sa práve deje. work vráti text, ktorý na ňom po skončení chvíľu ostane. */
+function workButton(label, during, work) {
+  return el('button', { type: 'button', onclick: async e => {
+    const button = e.currentTarget, busy = () => button.getAttribute('aria-busy') === 'true';
+    if (busy()) return;
+    let after = '';
+    button.style.minWidth = button.offsetWidth + 'px';  // kratší text ním nepohne
+    button.setAttribute('aria-busy', 'true');
+    button.textContent = t(during);
+    try { after = await work(); } catch (error) { toast(error.message); }
+    button.removeAttribute('aria-busy');
+    button.textContent = t(after || label);
+    if (after) setTimeout(() => { if (!busy()) button.textContent = t(label); }, 3000);
+  } }, t(label));
+}
+async function syncNow() {
+  await accountCall('sync');
+  do { await new Promise(ready => setTimeout(ready, 300)); await checkAccount(); } while (account.user && account.sync.waiting);
+  renderSync();
+  return account.sync.state === 'ok' ? 'done' : '';  // prečo to nejde, hovorí riadok nad tlačidlom
+}
+async function saveData() {
+  const { path } = await accountCall('export');
+  toast(t('ac_exported', path), 20e3, t('open_folder'), () => accountCall('folder').catch(e => toast(e.message)));
+  return 'done';
 }
 function renderAccount() {
   const p = account.profile || {}, box = $('part-account');
@@ -244,8 +271,7 @@ function renderAccount() {
   } }, el('h4', {}, t('ac_change')), passwordField('current', 'ac_current'), passwordField('password', 'ac_new', true), el('div', { class: 'update-line' }, el('button', { type: 'submit' }, t('ac_change')), state));
   box.replaceChildren(...[
     el('div', { class: 'setting' }, el('p', {}, t('ac_signed', masked(account.user.email))), el('p', { class: 'hint', id: 'ac-sync', role: 'status' }), el('div', { class: 'update-line' },
-      el('button', { type: 'button', onclick: async () => { try { account = await accountCall('sync'); } catch (e) { toast(e.message); } renderSync(); } }, t('ac_sync_now')),
-      el('button', { type: 'button', onclick: async () => { try { toast(t('ac_exported', (await accountCall('export')).path), 12e3); } catch (e) { toast(e.message); } } }, t('ac_export')))),
+      workButton('ac_sync_now', 'ac_syncing', syncNow), workButton('ac_export', 'loading', saveData))),
     profile, change,
     el('div', { class: 'setting' }, el('h4', {}, t('forget')), el('p', { class: 'hint' }, t('ac_privacy')), el('div', { class: 'update-line' },
       el('button', { type: 'button', onclick: logout }, t('ac_logout')),

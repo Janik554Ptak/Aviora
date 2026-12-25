@@ -1,5 +1,30 @@
 [
   {
+    "version": "2.7.3",
+    "en": {
+      "new": [
+        "After you download your data, a button opens the folder with the file."
+      ],
+      "changed": [
+        "Sync now shows that it is syncing and when it is done."
+      ],
+      "fixed": [
+        "Messages are now visible above every open window. Until now settings and other windows covered them, so some buttons seemed to do nothing."
+      ]
+    },
+    "sk": {
+      "new": [
+        "Po stiahnutí tvojich údajov sa dá tlačidlom otvoriť priečinok so súborom."
+      ],
+      "changed": [
+        "Pri Synchronizovať teraz vidno, že sa synchronizuje, aj kedy je hotovo."
+      ],
+      "fixed": [
+        "Hlásenia už vidno nad každým otvoreným oknom. Doteraz ich nastavenia a ďalšie okná zakryli, preto sa zdalo, že niektoré tlačidlá nič nerobia."
+      ]
+    }
+  },
+  {
     "version": "2.7.2",
     "en": {
       "changed": [

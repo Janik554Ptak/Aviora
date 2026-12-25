@@ -82,14 +82,15 @@ class Sync(threading.Thread):
         self.wake, self.busy = threading.Event(), threading.Lock()
         self.state, self.at, self.changes, self.prefs = "", None, 0, 0  # changes a prefs rastú, keď prišlo niečo z iného počítača
         self.cursor, self.next_remote, self.next_check, self.owner = {}, 0, 0, None
+        self.asked = self.answered = 0  # koľkokrát si niekto synchronizáciu vyžiadal a koľkú z tých žiadostí už vybavila
         self.big = {}  # riadok, ktorý sa do účtu nezmestí -> jeho mark, kým sa nezmení, znova sa nebalí
 
     def view(self):
-        return {"state": self.state, "at": self.at, "changes": self.changes, "prefs": self.prefs}
+        return {"state": self.state, "at": self.at, "changes": self.changes, "prefs": self.prefs, "waiting": self.answered < self.asked}
 
     def run(self):
         while True:
-            wait = LOCAL
+            wait, asked = LOCAL, self.asked
             if account.user() and not account.view()["recovery"]:
                 try:
                     self.once()
@@ -100,10 +101,12 @@ class Sync(threading.Thread):
                     self.state, wait = "error", AFTER_ERROR
             else:
                 self.state = ""
+            self.answered = asked
             self.wake.wait(wait)
             self.wake.clear()
 
     def now(self):
+        self.asked += 1
         self.next_remote = 0
         self.wake.set()
 
@@ -123,14 +126,16 @@ class Sync(threading.Thread):
             remote, ours = time.monotonic() >= self.next_remote, self._ours(me)
             if not remote and not ours and not self._prefs_changed():
                 return
-            self.state = "busy"
+            self.state, asked = "busy", self.asked
             if remote:
                 if not self.cursor:
                     account.load_profile()
                 self._sync_prefs(pull=True)
                 for table in ("saved", "searches"):
                     self._receive(me, table)
-                self.next_remote, ours = time.monotonic() + REMOTE, self._ours(me)
+                if asked == self.asked:  # koho žiadosť prišla až počas prijímania, pre toho sa prijme ešte raz
+                    self.next_remote = time.monotonic() + REMOTE
+                ours = self._ours(me)
             else:
                 self._sync_prefs()
             for item in ours:

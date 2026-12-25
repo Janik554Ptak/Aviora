@@ -202,6 +202,12 @@ def tray(words, wanted):
     thread.Join()
 
 
+def show_file(path):
+    """Otvorí priečinok a súbor v ňom označí. Ak ho človek medzitým presunul, otvorí iba priečinok."""
+    what = '/select,"%s"' % path if os.path.exists(path) else '"%s"' % os.path.dirname(path)
+    subprocess.Popen('"%s" %s' % (os.path.join(os.environ["SystemRoot"], "explorer.exe"), what))
+
+
 def downloads():
     """Priečinok Stiahnuté súbory, aj keď ho človek presunul."""
     guid, path = (ctypes.c_byte * 16)(*uuid.UUID("{374DE290-123F-4565-9164-39C4925E467B}").bytes_le), ctypes.c_wchar_p()

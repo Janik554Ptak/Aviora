@@ -17,6 +17,7 @@ from languages import texts
 def add(app, body, fail, settings, worker, window):
     """Pridá adresy k serveru appky. worker: synchronizácia, window: funkcia, ktorá vráti okno appky alebo None."""
     port = lambda: int(request.environ["SERVER_PORT"])
+    exported = []  # naposledy stiahnuté údaje
 
     def view(**more):
         return jsonify(**dict(account.view(), sync=worker.view(), skipped=bool(db.get_settings().get("account_skip")), **more))
@@ -84,7 +85,15 @@ def add(app, body, fail, settings, worker, window):
         path = os.path.join(system.downloads(), "Aviora-%s.json" % date.today().isoformat())
         with open(path, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=1)
+        exported[:] = [path]
         return jsonify(path=path)
+
+    @app.post("/api/account/folder")
+    def account_folder():
+        if not exported:
+            fail("not_found", status=404)
+        system.show_file(exported[0])
+        return jsonify(ok=True)
 
     @app.get("/account/<path>")
     def account_back(path):

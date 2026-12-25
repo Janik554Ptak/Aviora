@@ -412,12 +412,50 @@ class Account(AppTest):
             mine = json.load(f)
         self.assertEqual((mine["profiles"][0]["first_name"], mine["searches"][0]["data"]["flights"][0]["price"]), ("Jana", 100.0))
         self.assertEqual(os.path.dirname(path), db.DATA_DIR)
+        with mock.patch("desktop.system.show_file") as show:
+            self.post("folder")
+        show.assert_called_once_with(path)
         self.post("delete")
         self.assertEqual((self.cloud.users, self.cloud.tables["searches"], len(db.list_searches()), account.user()), ({}, {}, 0, None))
         self.cloud.add(MAIL, PASSWORD)  # nový účet s tým istým e-mailom začína prázdny
         self.signed()
         self.once()
         self.assertEqual((len(db.list_searches()), len(self.cloud.tables["searches"])), (0, 0))
+
+    def test_page_knows_when_syncing_is_over(self):
+        class Enough(Exception):
+            """Koniec jednej obhliadky."""
+
+        def around():
+            with mock.patch.object(self.sync, "wake", mock.Mock(wait=mock.Mock(side_effect=Enough))), self.assertRaises(Enough):
+                self.sync.run()
+        waiting = lambda: self.http.get("/api/account").get_json()["sync"]["waiting"]
+        self.signed()
+        around()
+        self.assertFalse(waiting())
+        self.assertTrue(self.post("sync")["sync"]["waiting"])
+        around()
+        self.assertEqual((waiting(), self.sync.state), (False, "ok"))
+        self.post("sync")
+        with mock.patch.object(self.sync, "once", side_effect=CloudError("ac_offline")):
+            around()
+        self.assertEqual((waiting(), self.sync.state), (False, "error"))  # nedostupný účet stránku nenechá čakať
+        self.post("sync")
+        with mock.patch.object(self.sync, "once", side_effect=lambda: self.sync.now()):
+            around()
+        self.assertTrue(waiting())  # druhá žiadosť prišla až počas prvej
+        around()
+        self.assertFalse(waiting())
+
+    def test_sync_asked_during_syncing_receives_again(self):
+        self.signed()
+        self.once()
+        self.assertGreater(self.sync.next_remote, 0)
+        with mock.patch.object(self.sync, "_receive", side_effect=lambda *_: self.sync.now()):
+            self.once()
+        self.assertEqual(self.sync.next_remote, 0)
+        self.sync.once()
+        self.assertGreater(self.sync.next_remote, 0)
 
     def test_broken_rows_are_refused(self):
         self.signed()

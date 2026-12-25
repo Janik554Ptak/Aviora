@@ -45,13 +45,21 @@ async function api(path, options = {}) {
   return data;
 }
 
-function toast(text, wait = 6000) {
-  $('toast').textContent = text;
+/* Krátke hlásenie. Keď dostane aj názov a action, je v ňom tlačidlo. */
+function toast(text, wait = 6000, label, action) {
+  $('toast').replaceChildren(text, ...(action ? [el('button', { type: 'button', onclick: action }, label)] : []));
   $('toast').hidden = false;
+  raiseToast();
   clearTimeout(toast.timer);
   toast.timer = setTimeout(() => { $('toast').hidden = true; }, wait);
 }
 $('toast').addEventListener('click', () => { $('toast').hidden = true; });
+/* Otvorené okno zakryje celú stránku, hlásenie sa preto kreslí v ňom. V index.html sú okná v poradí, v akom sa otvárajú nad sebou. */
+function raiseToast() {
+  const top = [...document.querySelectorAll('dialog[open]')].pop() || document.body;
+  if ($('toast').parentElement !== top) top.append($('toast'));
+}
+for (const change of ['toggle', 'close']) document.addEventListener(change, raiseToast, true);
 
 /* Lietadlo letí po trase, poloha ukazuje, koľko je hotové. */
 function flyScene(from, to, share) {
