@@ -5,6 +5,7 @@ import logging
 import math
 import msvcrt
 import os
+import queue
 import threading
 import time
 import urllib.error
@@ -537,6 +538,7 @@ class Worker(threading.Thread):
     def __init__(self):
         super().__init__(daemon=True, name="kiwi")
         self.wake, self.asked, self.liked = threading.Event(), threading.Event(), threading.Event()  # asked: niekto chce skontrolovať trasu, liked: obľúbený let
+        self.ended = queue.SimpleQueue()  # čísla hľadaní, ktoré práve dobehli, čaká na ne znelka
 
     @staticmethod
     def wait_for_turn():
@@ -574,6 +576,8 @@ class Worker(threading.Thread):
         except Exception as e:  # neočakávaná chyba nesmie zastaviť ďalšie hľadania
             logging.warning("Hľadanie %s sa prerušilo: %r", search_id, e)
             db.set_status(search_id, "error", "unexpected|%s" % e)
+        if db.get_status(search_id) in ("done", "error"):  # zastavené a zmazané sa neoznamuje
+            self.ended.put(search_id)
 
     def process(self, search_id, started=False):
         if not started and not db.set_status(search_id, "running", only_from=("queued",)):

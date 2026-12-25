@@ -88,9 +88,9 @@ def bezier(t):
 
 
 class Canvas:
-    """Priehľadný obrázok, do ktorého sa kreslí v bodoch kresby (W × H)."""
-    def __init__(self, scale):
-        self.scale, self.w, self.h = scale, round(W * scale), round(H * scale)
+    """Priehľadný obrázok, do ktorého sa kreslí v bodoch kresby (w × h)."""
+    def __init__(self, scale, w=W, h=H):
+        self.scale, self.w, self.h = scale, round(w * scale), round(h * scale)
         self.screen = user.GetDC(None)
         self.dc = gdi.CreateCompatibleDC(self.screen)
         info, self.bits = BITMAPINFO(40, self.w, -self.h, 1, 32), c_void_p()

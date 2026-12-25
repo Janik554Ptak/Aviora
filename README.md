@@ -26,7 +26,7 @@ You pick a place, a period and how many nights you want to stay. Aviora checks e
 - **Split the flight** (Beta) – fly out to one city and back from another, or home to a different airport, for example Vienna to Osaka and back from Tokyo to Budapest. It is still one booking, and Aviora shows how much it saves against a regular flight of the same day
 - **Compare flights** – put 2 or 3 flights side by side, the best value in each row is highlighted
 - **Favourites** – saves a flight, checks its price every hour, also in the background, and keeps its price history. The price you verified on Skyscanner is the main one
-- **Keeps running next to the clock** – closing the window only hides it, one click brings you back where you left off, and Windows tells you when a search is finished
+- **Keeps running next to the clock** – closing the window only hides it, one click brings you back where you left off, and a sound and a small window in the corner tell you when a search is finished, even over a full-screen game
 - **37 languages and 30 currencies**, light and dark theme, several window modes
 
 ![Charts by departure place](docs/charts.png)
@@ -144,7 +144,9 @@ updates/
 
 desktop/           everything that belongs to Windows
   window.py        window modes, hiding next to the clock
-  system.py        single instance, start with Windows, notifications
+  system.py        single instance, start with Windows, what to announce
+  notice.py        small window in the corner, visible over games too
+  sounds.py        sounds made from notes
   splash.py        start animation
 
 frontend/          the page shown in the window, without a framework

@@ -48,7 +48,7 @@ async function loadFavorites() {
     const lower = done.filter(v => v.current && old(v).current && euros(v.current) < euros(old(v).current)), hit = done.filter(v => reached(v) && Math.round(nowPrice(v)) < Math.round(nowPrice(old(v))));
     watching.clear();
     if (hit.length) toast(t('fav_hit', hit.length)); else if (lower.length) toast(t('fav_lower', lower.length));
-    if (hit.length || lower.length) playSound();
+    if (hit.length || lower.length) playSound({ news: true });
   }
   loadFavorites.timer = setTimeout(loadFavorites, busy || routes.some(checking) ? 1200 : SETTINGS.desktop && [...favorites, ...routes].some(v => v.hit) ? 4000 : 60e3);  // pomaly aj bez práce, ceny sa kontrolujú aj samy
 }

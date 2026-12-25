@@ -20,6 +20,7 @@ from account import account
 from account import sync
 from currencies import rates
 from database import db
+from desktop import sounds, system
 from flights import dayprices
 from flights import hours
 from flights import jaw
@@ -55,7 +56,7 @@ SETTINGS = {  # možnosti nastavení, prvá je predvolená (okrem jazyka a meny)
     "window": ("window", "small", "borderless", "fullscreen"),
     "lang": texts.CODES,
     "currency": rates.CODES,
-    "sound": ("cabin", "airport", "drop", "bell", "marimba", "harp", "beep", "sonar", "fanfare", "crystal", "none"),
+    "sound": tuple(sounds.NOTES) + ("none",),
     "volume": (70,) + tuple(range(101)),
     "background": ("off", "on"),
     "near": ("on", "off"),
@@ -186,7 +187,7 @@ def index():
     if repaired:  # povie sa to raz
         db.save_settings({"repaired": False})
     page = page.replace('<html lang="sk" data-theme="system">', '<html lang="%s" data-theme="%s" data-window="%s">' % (now["lang"], now["theme"], now["window"] if verifier else "browser"))
-    values = dict(now, key=KEY, account=dict(account.view(), sync=cloud.view(), skipped=bool(db.get_settings().get("account_skip"))), desktop=verifier is not None, speed=dict(kiwi.speed(), burst=kiwi.BURST, fast=kiwi.FAST, check=kiwi.CHECK), version=VERSION, fresh=fresh, repaired=repaired, updates=updates.able(), languages=texts.names(), currencies=rates.CODES, rates=rates.saved(), max_jobs=MAX_JOBS, max_origins=MAX_ORIGINS, split_most=split.MOST, split_days=split.TOP + split.MORE, split_each=split.EACH, hours_each=hours.EACH, jaw_each=jaw.EACH, jaw_most=jaw.MOST,
+    values = dict(now, key=KEY, account=dict(account.view(), sync=cloud.view(), skipped=bool(db.get_settings().get("account_skip"))), desktop=verifier is not None, sounds=SETTINGS["sound"], speed=dict(kiwi.speed(), burst=kiwi.BURST, fast=kiwi.FAST, check=kiwi.CHECK), version=VERSION, fresh=fresh, repaired=repaired, updates=updates.able(), languages=texts.names(), currencies=rates.CODES, rates=rates.saved(), max_jobs=MAX_JOBS, max_origins=MAX_ORIGINS, split_most=split.MOST, split_days=split.TOP + split.MORE, split_each=split.EACH, hours_each=hours.EACH, jaw_each=jaw.EACH, jaw_most=jaw.MOST,
                   countries={kiwi_name: len(places.countries({"kiwi": kiwi_name}, {"type": "airport", "kiwi": "VIE"})) for _, kiwi_name, _ in places.ANYWHERE})
     for mark, data in (("/*SETTINGS*/{}", values), ("/*TEXT*/{}", texts.load(now["lang"]))):
         page = page.replace(mark, app.json.dumps(data).replace("<", "\\u003c"))
@@ -275,6 +276,18 @@ def window_action(action):
         frame.drag(edge, dx, dy)
     else:
         getattr(frame, action)()
+    return jsonify(ok=True)
+
+
+@app.post("/api/sound")
+def play_sound():
+    """Ukážka zvuku v nastaveniach. news: zvuk k správe o cene, ktorú práve ukázala stránka. Keď je vpredu niečo iné, oznámi ju okienko so svojím zvukom."""
+    data, now = body(), settings()
+    name, volume = data.get("sound", now["sound"]), data.get("volume", now["volume"])
+    if name not in SETTINGS["sound"] or type(volume) is not int or volume not in SETTINGS["volume"]:
+        fail("bad_request")
+    if not (data.get("news") and frame and system.aside()):
+        sounds.play(name, volume)
     return jsonify(ok=True)
 
 

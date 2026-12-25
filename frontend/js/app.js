@@ -4,7 +4,7 @@ const HOME_SEARCHES = 8;
 let allSearches = false, last = null;  // last: naposledy otvorené hľadanie a ako vyzeralo, ponúka ho pásik dole
 const lastStatus = new Map();
 
-/* Stráži všetky hľadania. Keď niektoré dobehne, zahrá zvuk, nech je otvorené čokoľvek. */
+/* Stráži všetky hľadania a povie, keď niektoré dobehne. Znelku k tomu hrá appka (app/main.py), v prehliadači si ju pýta stránka. */
 async function watchSearches() {
   clearTimeout(watchSearches.timer);
   const mine = watchSearches.seq = (watchSearches.seq || 0) + 1;
@@ -16,7 +16,7 @@ async function watchSearches() {
     for (const s of searches) {
       const before = lastStatus.get(s.id);
       if ((before === 'running' || before === 'queued') && (s.status === 'done' || s.status === 'error')) {
-        playSound();
+        if (!SETTINGS.desktop) playSound();
         const name = searchName(s.params);
         if (document.body.dataset.page === 'results' || !lastShown(s.id)) toast(s.status === 'error' ? t('finished_error', name) : s.best == null ? t('finished_none', name) : t('finished', name, money(s.best)));
       }

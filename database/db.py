@@ -349,11 +349,6 @@ def get_status(search_id):
     return row["status"] if row else None
 
 
-def statuses():
-    with connect() as con:
-        return {r["id"]: r["status"] for r in con.execute("SELECT id, status FROM searches")}
-
-
 def next_jobs(search_id, count, stay=None):
     """Najprv rýchly prechod, potom presné ceny od najsľubnejších termínov, okolité dni, overenie prázdnych (again), druhá kontrola, presné hodiny a nakoniec rozbité lety. Časti sa nemiešajú.
     Druhá kontrola čaká na presné ceny toho istého dňa, rozbité lety na ceny zo všetkých miest odletu. Keď sa nepodarili, ostane na dokončenie s nimi.

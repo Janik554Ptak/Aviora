@@ -1,5 +1,26 @@
 [
   {
+    "version": "2.6.1",
+    "en": {
+      "changed": [
+        "The message that a search is finished appears in the corner of the screen whenever you are doing something else, whether Aviora is open, minimised or hidden by the clock. It also shows over full-screen games and films, where Windows hides its own notifications, and it does not interrupt them."
+      ],
+      "fixed": [
+        "With Aviora open behind a game or a browser, no message appeared when a search was finished or a watched flight got cheaper.",
+        "The sound also plays when Aviora only watches prices by the clock and has no window open."
+      ]
+    },
+    "sk": {
+      "changed": [
+        "Správa o dokončenom hľadaní vyskočí v rohu obrazovky vždy, keď robíš niečo iné, či je Aviora otvorená, zmenšená alebo skrytá pri hodinách. Vidno ju aj cez hru a film na celú obrazovku, kde Windows svoje upozornenia skrýva, a nepreruší ich."
+      ],
+      "fixed": [
+        "Keď bola Aviora otvorená za hrou alebo prehliadačom, o dokončenom hľadaní ani o zlacnení stráženého letu žiadna správa nevyskočila.",
+        "Znelka zaznie aj vtedy, keď Aviora iba stráži ceny pri hodinách a nemá otvorené okno."
+      ]
+    }
+  },
+  {
     "version": "2.6.0",
     "en": {
       "new": [

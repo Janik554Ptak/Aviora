@@ -20,7 +20,7 @@ class Frame:
         self._mode, self._theme = "window", "system"
         self._icon = None          # ikona pri hodinách
         self._keep = False         # krížik okno iba skryje
-        self._words, self._clicked = {}, self.front
+        self._words = {}
         self.hidden = self._leaving = False
         self.on_quit = lambda: None
         self.on_hide = lambda: False  # vráti, či má stránka začať odznova
@@ -147,7 +147,7 @@ class Frame:
             self._keep, self._words = keep, words
             if keep:
                 self._icon = system.icon(words, "tray_exit", self.front, self.quit)
-                self._icon.BalloonTipClicked += lambda *_: self._clicked()
+                self._icon.BalloonTipClicked += lambda *_: self.front()
         self._ui(action)
 
     def _drop_icon(self):
@@ -164,7 +164,7 @@ class Frame:
             threading.Thread(target=self._after_hide, daemon=True).start()  # nech okno na nič nečaká
             if not db.get_settings().get("tray_told"):  # povie sa to iba raz
                 db.save_settings({"tray_told": 1})
-                self.notify(self._words["tray_still"], self._words["tray_still_text"], self.front)
+                self._point(self._words["tray_still"], self._words["tray_still_text"])
         else:
             self._drop_icon()
 
@@ -175,11 +175,10 @@ class Frame:
     def _run(self, script):
         self._ui(lambda: self._window.native.browser.webview.CoreWebView2.ExecuteScriptAsync(script) and None)
 
-    def notify(self, title, text, clicked):
-        """Upozornenie Windows. clicked sa zavolá po kliknutí naň."""
+    def _point(self, title, text):
+        """Bublina Windows pri ikone, o ktorej hovorí. Ostatné upozornenia ukazuje desktop/notice.py."""
         def action():
             if self._icon:
-                self._clicked = clicked
                 self._icon.ShowBalloonTip(15000, title, text, getattr(self._forms().ToolTipIcon, "None"))
         self._ui(action)
 
@@ -190,9 +189,10 @@ class Frame:
         return self.hidden or small[0]
 
     def show(self, address):
-        """Otvorí okno na stránke appky: oblubene alebo číslo hľadania."""
+        """Otvorí okno na stránke appky: oblubene alebo číslo hľadania. Prázdna adresa okno iba ukáže."""
         self.front()
-        self._run("location.hash = '%s'" % address)
+        if address:
+            self._run("location.hash = '%s'" % address)
 
     def quit(self):
         """Naozaj ukončí appku."""

@@ -1,7 +1,7 @@
 """Spustenie appky.
 
 python app/main.py                okno na ploche
-python app/main.py --favorites    okno rovno s obľúbenými
+python app/main.py --open=12      okno rovno s hľadaním číslo 12, --open=oblubene s obľúbenými
 python app/main.py --background   bez okna, stráži ceny obľúbených a sedí pri hodinách
 python app/main.py --quit         zavrie všetko, čo beží
 python app/main.py --dev          iba server, appka sa otvorí v prehliadači
@@ -17,6 +17,8 @@ if sys.argv[1:2] == ["--logo"]:  # samostatný proces s logom, nič ďalšie nep
     os._exit(0)
 
 import logging
+import queue
+import re
 import threading
 import time
 from logging.handlers import RotatingFileHandler
@@ -45,8 +47,8 @@ def dark_windows():
         return False
 
 
-def window(favorites):
-    """Okno appky. Kým sa pripraví, na ploche je iba logo."""
+def window(address):
+    """Okno appky, address je stránka, na ktorej sa otvorí. Kým sa pripraví, na ploche je iba logo."""
     if not system.claim("window"):
         system.fire("window-show")
         return
@@ -72,7 +74,7 @@ def window(favorites):
         now = server.settings()
         if now["background"] == "on":
             system.start_with_windows(True)  # po presune alebo aktualizácii appky sa zmení cesta
-        url = "http://127.0.0.1:%d/?k=%s%s" % (http.server_port, server.KEY, "#oblubene" if favorites else "")
+        url = "http://127.0.0.1:%d/?k=%s%s" % (http.server_port, server.KEY, address and "#" + address)
         dark = now["theme"] == "dark" or now["theme"] == "system" and dark_windows()
         view = webview.create_window("Aviora", url, width=SIZE[0], height=SIZE[1], min_size=SMALLEST, hidden=True, text_select=True, background_color="#0B1220" if dark else "#F1F5FA")
         frame._attach(view, now["window"], now["theme"], now["tray"] == "on", texts.load(now["lang"]))
@@ -99,7 +101,7 @@ def window(favorites):
         view.events.loaded += ready.set
         view.events.closed += close_others
         threading.Thread(target=show, daemon=True).start()
-        threading.Thread(target=tell_news, args=(server, frame), daemon=True, name="news").start()
+        threading.Thread(target=tell_news, args=(server, frame.show, frame), daemon=True, name="news").start()
         system.on("window-show", frame.front)
         system.on("window-quit", frame.quit)
         # private_mode=False: súhlas s cookies na Skyscanneri stačí potvrdiť raz.
@@ -112,33 +114,57 @@ def window(favorites):
         system.spawn("--background")
 
 
-def tell_news(server, frame):
-    """Kým okno nie je vidieť, Windows oznámi dokončené hľadanie, trasu či let pod nastavenou cenou a pri zapnutom strážení aj každé zlacnenie.
-    Prihlásenému oznámi aj novú verziu."""
-    from account import account
-    from currencies import rates
+def tell_news(server, show, frame=None, alive=lambda: True):
+    """Znelka po každom dokončenom hľadaní, nech človek robí čokoľvek. Keď je vpredu iné okno, hra alebo film, aj okienko v rohu obrazovky.
+    Rovnako oznámi trasu či let pod nastavenou cenou a pri zapnutom strážení každé zlacnenie. V appke o tom hovorí stránka sama.
+
+    show(adresa) otvorí okno appky na danej stránke. Bez okna (frame) sa iba stráži pri hodinách."""
+    from desktop import notice, sounds
     from languages import texts
-    from updates import updates
-    seen, states, told = server.noticed, db.statuses(), None
-    while True:
+    told = [None]
+    while alive():
         try:
-            now, before, states = server.settings(), states, db.statuses()
-            words, money = texts.load(now["lang"]), lambda euros: rates.money(euros, now["currency"])
-            done = system.finished(before, states, server.search_list, words, money)
-            if done and frame.away():
-                frame.notify("Aviora", done[1], lambda address=done[0]: frame.show(address))
-            found = system.news(server.watched(), seen, words, money, only_targets=now["background"] != "on")
-            if found and frame.away():
-                frame.notify(*found, lambda: frame.show("oblubene"))
-            version = updates.check(often=True) if account.user() else None
-            if version and version != told and frame.away():  # otvorené okno ju ponúkne samo
-                told = version
-                frame.notify("Aviora", words["upd_title"].replace("{0}", version), frame.front)
-            if not frame.away():
-                server.verify_hits()
+            done = [server.worker.ended.get(timeout=3)]
+            while not server.worker.ended.empty():
+                done.append(server.worker.ended.get())
+        except queue.Empty:
+            done = []
+        try:
+            now, away = server.settings(), system.aside()
+            words = texts.load(now["lang"])
+            tell(server, now, words, done, away, lambda: sounds.play(now["sound"], now["volume"]), lambda title, text, address: notice.show(title, text, lambda: show(address)))
+            if frame:
+                tell_version(server, frame, words, told, notice)
         except Exception:  # nabudúce to skúsi znova
-            logging.exception("Obľúbené sa nedali skontrolovať")
-        time.sleep(3)
+            logging.exception("Upozornenia sa nedali pripraviť")
+
+
+def tell(server, now, words, done, away, ring, notify):
+    """Jedna obhliadka. done: čísla práve dokončených hľadaní, away: vpredu je niečo iné než appka."""
+    from currencies import rates
+    money = lambda euros: rates.money(euros, now["currency"])
+    if done:
+        ring()  # hneď, ešte pred čítaním z databázy
+        text = away and system.finished(done, server.search_list(), words, money)
+        if text:
+            notify("Aviora", text, str(done[-1]))
+    found = system.news(server.watched(), server.noticed, words, money, only_targets=now["background"] != "on")
+    if found and away:
+        if not done:
+            ring()
+        notify(*found, "oblubene")
+
+
+def tell_version(server, frame, words, told, notice):
+    """Novú verziu oznámi prihlásenému, keď okno nevidno a nikto nehrá ani nepozerá film. Otvorené okno ju ponúkne samo."""
+    from account import account
+    from updates import updates
+    version = updates.check(often=True) if account.user() else None
+    if version and version != told[0] and frame.away() and notice.state() == 5:
+        told[0] = version
+        notice.show("Aviora", words["upd_title"].replace("{0}", version), frame.front)
+    if not frame.away():
+        server.verify_hits()
 
 
 def background():
@@ -150,8 +176,9 @@ def background():
     server.start()
     if server.settings()["currency"] != "EUR":
         rates.current()
-    system.tray(server.watched, lambda: texts.load(server.settings()["lang"]),
-                lambda euros: rates.money(euros, server.settings()["currency"]), server.noticed)
+    wanted = []
+    threading.Thread(target=tell_news, args=(server, wanted.append), daemon=True, name="news").start()
+    system.tray(texts.load(server.settings()["lang"]), wanted)
 
 
 def dev():
@@ -163,6 +190,7 @@ def dev():
 
 def main():
     args = sys.argv[1:]
+    address = next((a[7:] for a in args if re.fullmatch(r"--open=(\d+|oblubene)", a)), "")
     if "--dev" in args:
         return dev()
     import ctypes
@@ -176,7 +204,7 @@ def main():
         logging.basicConfig(level=logging.WARNING, format="%(asctime)s %(name)s %(levelname)s %(message)s",
                             handlers=[RotatingFileHandler(log, maxBytes=300000, backupCount=1, encoding="utf-8")])
         logging.getLogger("werkzeug").setLevel(logging.ERROR)
-        background() if "--background" in args else window("--favorites" in args)
+        background() if "--background" in args else window(address)
     except Exception as e:
         logging.exception("Appka sa nespustila")
         if "--background" not in args:

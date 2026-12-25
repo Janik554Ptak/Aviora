@@ -11,7 +11,7 @@ function renderSettings() {
   dropdown($('s-currency'), SETTINGS.currencies.map(key => ({ key, label: key, note: currency(key) })), SETTINGS.currency, v => change({ currency: v }));
   $('s-rate').hidden = SETTINGS.currency === 'EUR';
   $('s-rate').textContent = SETTINGS.currency === 'EUR' ? '' : `1 € = ${rate().toLocaleString(LOCALE(), { maximumSignificantDigits: 5 })} ${SETTINGS.currency}. ${t('rate_note', dayFull(SETTINGS.rates.day))}`;
-  dropdown($('s-sound'), [...Object.keys(SOUNDS), 'none'].map(key => ({ key, label: t('snd_' + key) })), SETTINGS.sound, v => { change({ sound: v }); playSound(v); });
+  dropdown($('s-sound'), SETTINGS.sounds.map(key => ({ key, label: t('snd_' + key) })), SETTINGS.sound, v => { change({ sound: v }); playSound({ sound: v }); });
   $('play-sound').disabled = SETTINGS.sound === 'none';
   $('set-tray').hidden = $('set-background').hidden = $('set-forget').hidden = !SETTINGS.desktop;
   choices($('s-tray'), ['on', 'off'].map(k => [k, t('bg_' + k)]), SETTINGS.tray, v => change({ tray: v }));
@@ -46,7 +46,7 @@ function setupSettings() {
   document.querySelectorAll('[data-terms]').forEach(b => b.addEventListener('click', showTerms));
   $('forget').addEventListener('click', () => api('/window/forget', { method: 'POST' }).then(() => toast(t('forgotten')), e => toast(e.message)));
   $('s-volume').addEventListener('input', e => { $('s-volume-text').textContent = e.target.value + ' %'; });
-  $('s-volume').addEventListener('change', e => { change({ volume: +e.target.value }); playSound(); });
+  $('s-volume').addEventListener('change', e => { change({ volume: +e.target.value }); playSound({ volume: +e.target.value }); });
 }
 
 /* Podmienky a ochrana súkromia z docs/terms.*.md: dvojice značka a text, prvý je nadpis okna. */

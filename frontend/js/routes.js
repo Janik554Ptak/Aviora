@@ -83,7 +83,7 @@ function tellRoutes(before) {
     const was = before.get(r.id);
     if (!was || ['queued', 'running'].includes(r.status) || was.checked_at === r.checked_at || !r.current || !r.previous || !reached(r) || r.current.value >= r.previous.value) continue;
     toast(t('watch_hit', searchName(r.params), money(r.current.value)));
-    playSound();
+    playSound({ news: true });
   }
 }
 function setupRoutes() {

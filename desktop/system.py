@@ -1,7 +1,6 @@
 """Appka a Windows: jediná spustená appka, štart s Windows, chybové hlásenie a stráženie cien pri hodinách."""
 import ctypes
 import hashlib
-import logging
 import os
 import subprocess
 import sys
@@ -23,6 +22,7 @@ kernel, user = ctypes.WinDLL("kernel32", use_last_error=True), ctypes.WinDLL("us
 kernel.CreateMutexW.restype = kernel.CreateEventW.restype = kernel.OpenEventW.restype = kernel.OpenMutexW.restype = wintypes.HANDLE
 kernel.CloseHandle.argtypes = kernel.SetEvent.argtypes = [wintypes.HANDLE]
 kernel.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+user.GetForegroundWindow.restype = ctypes.c_void_p
 _held = {}
 
 
@@ -98,6 +98,13 @@ def start_with_windows(enabled):
                 pass
 
 
+def aside():
+    """Človek práve robí niečo iné: vpredu je hra, prehliadač alebo hocičo, čo nepatrí tejto appke."""
+    owner = wintypes.DWORD()
+    user.GetWindowThreadProcessId(ctypes.c_void_p(user.GetForegroundWindow()), ctypes.byref(owner))
+    return owner.value != os.getpid()
+
+
 def message(text):
     user.MessageBoxW(None, text, "Aviora", 0x10 | 0x10000)
 
@@ -128,18 +135,15 @@ def news(watched, seen, words, money, only_targets=False):
     return words["tray_many" if len(lines) > 1 else "tray_one"], "\n".join(lines[:3] + ([words["tray_more"].replace("{0}", str(len(lines) - 3))] if len(lines) > 3 else []))
 
 
-def finished(before, after, searches, words, money):
-    """Hľadania, ktoré od poslednej kontroly dobehli: číslo posledného a text upozornenia. before a after: číslo hľadania -> stav."""
-    done = [i for i, state in after.items() if state in ("done", "error") and before.get(i, "queued") in ("queued", "running")]
-    if not done:
-        return None
+def finished(done, searches, words, money):
+    """Text upozornenia o hľadaniach, ktoré práve dobehli. done sú ich čísla, searches je zoznam všetkých."""
     lines = []
-    for s in searches():
+    for s in searches:
         if s["id"] in done:
             key = "finished_error" if s["status"] == "error" else "finished_none" if s["best"] is None else "finished"
             name = "%s – %s" % (", ".join(p["label"] for p in [s["params"]["origin"]] + s["params"].get("nearby", [])), s["params"]["dest"]["label"])
             lines.append(words[key].replace("{0}", name).replace("{1}", money(s["best"]) if s["best"] is not None else ""))
-    return max(done), "\n".join(lines[:3])
+    return "\n".join(lines[:3]) or None  # hľadanie mohol človek medzitým zmazať
 
 
 def icon(words, leaving, show, leave):
@@ -155,10 +159,8 @@ def icon(words, leaving, show, leave):
     return made
 
 
-def tray(watched, words, money, seen):
-    """Ikona pri hodinách. Beží, kým ju používateľ neukončí alebo neotvorí appku.
-
-    watched a words sú funkcie, ktoré vrátia aktuálne sledované ceny a texty. seen je stav pred prvou kontrolou, od neho sa hlásia zmeny."""
+def tray(words, wanted):
+    """Ikona pri hodinách. Beží, kým ju používateľ neukončí alebo neotvorí appku. wanted: keď sa v ňom objaví adresa, otvorí sa okno na nej."""
     import clr
     clr.AddReference("System.Windows.Forms")
     clr.AddReference("System.Drawing")
@@ -169,11 +171,11 @@ def tray(watched, words, money, seen):
         return
 
     def run():
-        now = words()
         timer = forms.Timer()
 
         def leave(*args):
             shown.Visible = False
+            timer.Stop()  # druhé tiknutie by okno otvorilo dvakrát
             if args:
                 release("tray")
                 spawn(*args[0])
@@ -182,19 +184,12 @@ def tray(watched, words, money, seen):
         def tick(*_):
             if quit_now.is_set() or running("window"):  # okno stráži samo, dve ikony netreba
                 leave()
-                return
-            try:
-                found = news(watched(), seen, words(), money)
-            except Exception:  # nabudúce to skúsi znova
-                logging.exception("Sledované ceny sa nedali prečítať")
-                return
-            if found:
-                shown.ShowBalloonTip(15000, found[0], found[1], getattr(forms.ToolTipIcon, "None"))
+            elif wanted:
+                leave(["--open=%s" % wanted[0]])
 
-        shown = icon(now, "tray_quit", lambda: leave([]), leave)
-        shown.Text = now["tray_tip"][:63]
-        shown.BalloonTipClicked += lambda *_: leave(["--favorites"])
-        timer.Interval = 1500
+        shown = icon(words, "tray_quit", lambda: leave([]), leave)
+        shown.Text = words["tray_tip"][:63]
+        timer.Interval = 300
         timer.Tick += tick
         timer.Start()
         forms.Application.Run()
