@@ -80,7 +80,7 @@ async function refresh() {
     state.data = data;
     if (isNew) fillForm(data.params);
     const signature = JSON.stringify([data.status, data.status === 'queued' && (runningNow() || {}).id, data.done, data.verify, data.more, data.watch, data.params.home, data.rides, data.splits, data.flights.map(f => f.id).join()]);
-    if (signature !== state.signature) { state.signature = signature; render(); }
+    if (signature !== state.signature) { state.signature = signature; render(); } else if (data.status === 'running') renderProgress(data);
     const busy = ['queued', 'running'].includes(data.status) || data.rides && data.rides.left > 0 || Object.values(data.verify).some(v => v.state === 'queued' || v.state === 'running') || splitBusy(data);
     again = busy ? 1200 : 0;
   } catch (err) {
@@ -95,7 +95,7 @@ const isBusy = d => d.status === 'running' || d.status === 'queued';
 /* Prvé kolo zistí cenu každého dňa. V druhom sa pri každom dni ešte skúsi, či Kiwi nezamlčalo niečo lacnejšie, výsledky sa však už dajú používať. */
 const firstLeft = d => d.total - d.done - d.check_left, settled = d => !isBusy(d) || d.status === 'running' && (d.check_total > 0 || d.splits.length > 0) && firstLeft(d) <= 0;
 function progressText(d) {
-  const p = d.params, total = d.total - d.check_total, good = total - firstLeft(d) - d.failed;
+  const p = d.params, total = d.total - d.check_total, good = total - firstLeft(d) - (d.failed - d.check_failed);
   if (d.status === 'queued') return t('waiting_other');
   if (d.trouble) return `${errorText(d.trouble)} ${t('trying_again')}`;
   if (!d.flights.length) return t('none_yet');
@@ -121,22 +121,25 @@ function render() {
     watchButton(),
     el('button', { type: 'button', onclick: () => deleteSearch(d) }, t('delete'))].filter(Boolean));
 
-  $('r-progress').hidden = !busy;
-  if (busy) {
-    const share = doneShare(d);
-    if (!$('r-fly').children.length) $('r-fly').replaceChildren(...flyScene(placeCode(p.origin), placeCode(p.dest), share));
-    $('r-fly').querySelector('i').style.width = $('r-fly').querySelector('.plane').style.left = 100 * share + '%';
-    const other = d.status === 'queued' && runningNow();
-    $('go-first').hidden = d.status !== 'queued';
-    if (other) $('r-progress').querySelector('p').replaceChildren(t('s_queued') + ' · ', el('button', { type: 'button', class: 'link', onclick: () => { location.hash = other.id; } }, t('q_now', `${searchName(other.params)} (${searchDates(other.params)})`)));
-    else $('r-progress').querySelector('p').textContent = progressText(d);
-  } else $('r-fly').replaceChildren();
-  const notice = d.past ? t('past_trip') : d.status === 'error' ? `${errorText(d.error)} ${t('try_later')}` : !busy && d.failed ? t('failed_dates', d.failed) : '';
+  renderProgress(d);
+  const notice = d.past ? t('past_trip') : d.status === 'error' ? `${errorText(d.error)} ${t('try_later')}` : !busy && d.failed > d.check_failed ? t('failed_dates', d.failed - d.check_failed) : '';
   $('r-notice').hidden = !notice;
   $('r-notice').textContent = notice;
   renderHomeLine();
   renderFilters();
   renderView();
+}
+/* Lietadlo a veta pod ním. Mení sa aj medzi dvoma cenami: zostávajúci čas a či Kiwi odpovedá. */
+function renderProgress(d) {
+  const p = d.params, busy = isBusy(d), line = $('r-progress').querySelector('p');
+  $('r-progress').hidden = !busy;
+  if (!busy) return $('r-fly').replaceChildren();
+  const share = doneShare(d), other = d.status === 'queued' && runningNow(), text = progressText(d);
+  if (!$('r-fly').children.length) $('r-fly').replaceChildren(...flyScene(placeCode(p.origin), placeCode(p.dest), share));
+  $('r-fly').querySelector('i').style.width = $('r-fly').querySelector('.plane').style.left = 100 * share + '%';
+  $('go-first').hidden = d.status !== 'queued';
+  if (other) line.replaceChildren(t('s_queued') + ' · ', el('button', { type: 'button', class: 'link', onclick: () => { location.hash = other.id; } }, t('q_now', `${searchName(other.params)} (${searchDates(other.params)})`)));
+  else if (line.textContent !== text) line.textContent = text;
 }
 function toggleEdit() {
   const on = document.body.classList.toggle('editing');

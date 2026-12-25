@@ -37,15 +37,16 @@ async function loadFavorites() {
 
   // Po automatickej kontrole jedna správa o všetkom, čo zlacnelo. Ručná kontrola má svoje okienko.
   const busy = favorites.some(checking);
-  loadFavorites.watching = loadFavorites.watching || new Set();
+  const watching = loadFavorites.watching = loadFavorites.watching || new Map();  // číslo -> ako vyzeral pred kontrolou
   for (const v of favorites) {
     const was = before.get(v.id);
-    if (v.status === 'queued' || v.status === 'running' || was && was.checked_at !== v.checked_at) loadFavorites.watching.add(v.id);  // krátka kontrola prebehne aj medzi dvoma otázkami
-    if (openFavorite === v.id && was && checking(was) && !checking(v)) loadFavorites.watching.delete(v.id);
+    if (v.status === 'queued' || v.status === 'running' || was && was.checked_at !== v.checked_at) watching.set(v.id, watching.get(v.id) || was || v);  // krátka kontrola prebehne aj medzi dvoma otázkami
+    if (openFavorite === v.id && was && checking(was) && !checking(v)) watching.delete(v.id);
   }
-  if (!busy && loadFavorites.watching.size) {
-    const done = favorites.filter(v => loadFavorites.watching.has(v.id)), lower = done.filter(v => changeKiwi(v) < 0), hit = done.filter(reached);
-    loadFavorites.watching.clear();
+  if (!busy && watching.size) {
+    const done = favorites.filter(v => watching.has(v.id)), old = v => watching.get(v.id), euros = p => Math.round(p.value);
+    const lower = done.filter(v => v.current && old(v).current && euros(v.current) < euros(old(v).current)), hit = done.filter(v => reached(v) && Math.round(nowPrice(v)) < Math.round(nowPrice(old(v))));
+    watching.clear();
     if (hit.length) toast(t('fav_hit', hit.length)); else if (lower.length) toast(t('fav_lower', lower.length));
     if (hit.length || lower.length) playSound();
   }
@@ -59,6 +60,7 @@ const change1 = v => !v.sky ? changeKiwi(v) : v.sky_previous ? Math.round(v.sky.
 const changeAll = v => v.current && v.first && v.current !== v.first ? Math.round(v.current.value - v.first.value) : 0;  // od uloženia
 const nowPrice = v => Math.min(...[v.current, v.sky].filter(Boolean).map(p => p.value));
 const reached = v => v.target != null && nowPrice(v) <= v.target;
+const checkable = v => v.route ? !v.past : v.dep > iso(new Date());  // na let, ktorý letí dnes, sa Kiwi už opýtať nedá
 function trend(diff, since) {  // since: last (od minula) alebo saved (od uloženia)
   if (!diff) return el('span', { class: 'trend' }, t('same_' + since));
   return el('span', { class: 'trend ' + (diff < 0 ? 'down' : 'up') }, `${diff < 0 ? '▼' : '▲'} ${t((diff < 0 ? 'down_' : 'up_') + since, money(Math.abs(diff)))}`);
@@ -92,13 +94,13 @@ function favoriteCard(v) {
     reached(v) ? el('p', { class: 'badge ok' }, t('target_hit', money(v.target))) : null,
     el('small', { class: v.status === 'error' ? 'bad' : null }, v.past ? t('departed') : v.status === 'error' ? errorText(v.error) : t('last_check', ago(v.checked_at))),
     el('div', { class: 'links' },
-      v.past ? null : el('button', { type: 'button', class: 'primary', disabled: busy, onclick: () => checkFavorite(v.id) }, t(busy ? 'checking' : 'check_now')),
+      checkable(v) ? el('button', { type: 'button', class: 'primary', disabled: busy, onclick: () => checkFavorite(v.id) }, t(busy ? 'checking' : 'check_now')) : null,
       el('button', { type: 'button', onclick: () => showFavorite(v.id) }, t('fav_open'))));
 }
 function renderFavorites() {
   $('fav-list').replaceChildren(...(favorites.length ? [...favorites].sort((a, b) => a.past - b.past).map(favoriteCard) : routes.length ? [] : [emptyFavorites()]));
   renderRoutes();
-  $('check-all').hidden = ![...favorites, ...routes].some(v => !v.past);
+  $('check-all').hidden = ![...favorites, ...routes].some(checkable);
   $('check-all').disabled = [...favorites, ...routes].some(v => v.status === 'queued' || v.status === 'running');
   const now = list => list.filter(v => !v.past).sort((a, b) => reached(b) - reached(a) || change1(a) - change1(b));
   const top = [...now(routes), ...now(favorites)].slice(0, 5);
@@ -174,7 +176,7 @@ function renderFavorite() {
     el('div', { class: 'fav-flight' }, legRow(Object.assign({}, f, { airlines: oneName(f.airlines), out_airlines: oneName(f.out_airlines) }), 'out_'), legRow(Object.assign({}, f, { airlines: oneName(f.airlines), in_airlines: oneName(f.in_airlines) }), 'in_'),
       el('p', { class: 'hint' }, [oneName(f.airlines), bagText(f)].filter(Boolean).join(' · '))),
     el('div', { class: 'links' },
-      v.past ? null : el('button', { type: 'button', class: 'primary', disabled: busy, onclick: () => checkFavorite(v.id) }, t('check_now')),
+      checkable(v) ? el('button', { type: 'button', class: 'primary', disabled: busy, onclick: () => checkFavorite(v.id) }, t('check_now')) : null,
       v.past ? null : el('button', { type: 'button', disabled: busy, onclick: () => verifyFavorite(v.id) }, t('verify_sky')),
       el('a', { class: 'button', href: `/api/favorites/${v.id}/skyscanner`, target: '_blank', rel: 'noopener' }, t('open_sky')),
       kiwiUrl ? el('a', { class: 'button', href: kiwiUrl, target: '_blank', rel: 'noopener' }, t('open_kiwi')) : null),

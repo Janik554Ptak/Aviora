@@ -63,7 +63,7 @@
   .card-price { border-left: 0; border-top: 1px solid var(--line); padding: 14px; }
   #view-charts { grid-template-columns: minmax(0, 1fr); }
   .view-tabs button { padding: 10px 11px; }
-  .hbar { grid-template-columns: 110px minmax(0, 1fr) 58px; }
+  .hbars { grid-template-columns: 110px minmax(0, 1fr) minmax(58px, max-content); }
   .heat-month { flex-basis: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } .fly.busy .plane { left: 50%; } }

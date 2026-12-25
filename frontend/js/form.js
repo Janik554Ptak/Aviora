@@ -60,6 +60,7 @@ function renderStay() {
 function stepper(key, label, hint, min, max) {
   const change = by => {
     form[key] = Math.min(max, Math.max(min, form[key] + by));
+    form.infants = Math.min(form.infants, form.adults);  // každé dieťa do 2 rokov sedí niekomu na kolenách
     if (key === 'children') form.child_ages = [...Array(form.children)].map((_, i) => form.child_ages[i] ?? 8);
     renderForm(); $('steppers').querySelector(`[data-step="${key}${by}"]`).focus();
   };
@@ -103,7 +104,7 @@ function renderForm() {
   $('when-text').textContent = period || (single ? t('c_dep') : byDates() ? `${t('c_dep')} – ${t('c_ret')}` : t('when_empty'));
   $('when-text').classList.toggle('empty', !period);
   $('when-label').textContent = form.exact ? t('when_exact') : form.days.length && !byDates() ? t('when_days', daysList(form.days)) : t('when');
-  choices($('fly-days'), [...Array(7)].map((_, i) => [i, weekday(i)]), new Set(form.days), d => {
+  choices($('fly-days'), [...weekdays(3).entries()], new Set(form.days), d => {
     form.days = form.days.includes(d) ? form.days.filter(x => x !== d) : [...form.days, d].sort();
     if (form.days.length === 7) form.days = [];
     renderForm();
@@ -111,7 +112,7 @@ function renderForm() {
   choices($('trip'), [[false, t('trip_return')], [true, t('trip_oneway')]], form.oneway, v => { form.oneway = v; if (form.exact) form.to = v ? form.from : null; renderForm(); });
   $('cal-text').textContent = form.from && !form.to && !byDates() ? `${dayFull(form.from)}, ${t('pick_end')}` : period + (byDates() && !single && form.to ? `, ${t('days', daysBetween(form.from, form.to))}` : '');
 
-  $('steppers').replaceChildren(...[stepper('adults', t('adults'), '', 1, 9), stepper('children', t('children'), t('children_age'), 0, 8), ageSelects(), stepper('infants', t('infants'), t('infants_age'), 0, 4)].filter(Boolean));
+  $('steppers').replaceChildren(...[stepper('adults', t('adults'), '', 1, 9 - form.children), stepper('children', t('children'), t('children_age'), 0, 9 - form.adults), ageSelects(), stepper('infants', t('infants'), t('infants_age'), 0, Math.min(4, form.adults))].filter(Boolean));
   choices($('cabins'), CABINS.map(c => [c, t(c)]), form.cabin, c => { form.cabin = c; renderForm(); });
   $('who-text').textContent = `${t('n_people', persons(form))}, ${lower(t(form.cabin))}`;
   // Priame, s prestupom alebo oboje. Aspoň jedno musí byť zapnuté.

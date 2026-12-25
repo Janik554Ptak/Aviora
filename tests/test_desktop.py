@@ -6,7 +6,7 @@ from unittest import mock
 
 import tests.common  # noqa: F401  vlastný priečinok s údajmi
 from currencies import rates
-from desktop import system
+from desktop import system, window
 from desktop.window import Frame
 from languages import texts
 
@@ -30,6 +30,21 @@ class News(unittest.TestCase):
             self.assertTrue(frame.away())
             form.WindowState, frame.hidden = 0, True
             self.assertTrue(frame.away())
+
+    def test_window_comes_back_as_it_was(self):
+        """Minimalizované okno vráti Windows samo, aj zväčšené. Pevné „Normal“ by ho zmenšilo."""
+        forms = Box(FormWindowState=Box(Minimized=1))
+        for state, calls in ((1, 1), (2, 0), (0, 0)):
+            frame, shown, handle = Frame(), [], mock.Mock()
+            handle.ToInt64.return_value = 77
+            form = Box(WindowState=state, Handle=handle, Show=lambda: shown.append("show"), Activate=lambda: shown.append("front"))
+            frame._window, frame.hidden = Box(native=form), True
+            with self.subTest(state), mock.patch.object(Frame, "_forms", staticmethod(lambda: forms)), mock.patch.object(frame, "_ui", side_effect=lambda action: action()), \
+                    mock.patch.object(window.ctypes, "windll", mock.Mock(), create=True) as windll:
+                frame.front()
+                show = windll.user32.ShowWindow
+                self.assertEqual([(c.args[0].value, c.args[1]) for c in show.call_args_list], [(77, window.RESTORE)] * calls)
+                self.assertEqual((form.WindowState, shown, frame.hidden), (state, ["show", "front"], False))
 
     def test_page_starts_again_after_hiding(self):
         """Nedokončená registrácia: skryté okno sa vráti na prihlásenie. Inak stránka ostane, ako bola."""

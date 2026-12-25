@@ -20,12 +20,12 @@ function queueOrder() {
 }
 
 function queueRow(s) {
-  const missing = s.total - s.done + s.failed, over = s.params.date_to <= iso(new Date());
+  const missing = s.total - s.done + s.failed;
   const act = (path, text, main) => el('button', { type: 'button', class: main ? 'primary' : null, onclick: () => searchAction(s.id, path) }, text);
   return el('div', { class: 'queue-row' },
     el('button', { type: 'button', class: 'queue-open', 'aria-current': s.id === state.id ? 'true' : null, onclick: () => { closeQueue(); location.hash = s.id; } },
       el('strong', {}, searchName(s.params)), el('span', {}, searchDates(s.params)), el('em', {}, stateText(s)), isBusy(s) ? el('i', { class: 'queue-bar' }, el('i')) : null),
-    isBusy(s) || (missing && !over) ? el('div', { class: 'queue-tools' },
+    isBusy(s) || (missing && !s.past) ? el('div', { class: 'queue-tools' },
       s.status === 'queued' ? act('first', t('q_first'), true) : null,
       isBusy(s) ? act('stop', t('stop_btn')) : act('continue', t('resume', missing))) : null);
 }

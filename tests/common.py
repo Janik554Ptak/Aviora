@@ -55,7 +55,7 @@ class AppTest(unittest.TestCase):
 
     def run_worker(self, search_id, answer, week=(), **lower):
         """week: čo vráti prvý odhad po týždňoch, lower: odpovede na druhú kontrolu"""
-        with mock.patch.object(kiwi, "search", side_effect=apart(answer, **lower)), mock.patch.object(kiwi, "quick", return_value=list(week)), mock.patch.object(kiwi.time, "sleep"):
+        with mock.patch.object(kiwi, "search", side_effect=apart(answer, **lower)), mock.patch.object(kiwi, "quick", return_value=list(week)), mock.patch.object(kiwi, "reachable", return_value=False), mock.patch.object(kiwi.time, "sleep"):
             kiwi.Worker().process(search_id)
         return self.http.get("/api/searches/%d" % search_id).get_json()
 

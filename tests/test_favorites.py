@@ -124,16 +124,51 @@ class Favorites(AppTest):
         worker.looked, worker.asked = None, mock.Mock()
         ago(50)
         worker.watch_step()
-        self.assertEqual((self.one(fid)["status"], worker.wake.is_set()), ("idle", False))
+        self.assertEqual((self.one(fid)["status"], worker.liked.is_set()), ("idle", False))
         ago(61)
         worker.watch_step()
         self.assertEqual(self.one(fid)["status"], "idle")  # či je niečo na rade, sa pozerá raz za päť minút
         worker.looked -= kiwi.LOOK_EVERY + 1
         worker.watch_step()
-        self.assertEqual((self.one(fid)["status"], worker.wake.is_set()), ("queued", True))
+        self.assertEqual((self.one(fid)["status"], worker.liked.is_set()), ("queued", True))
         with mock.patch.object(worker, "watch_step", side_effect=[sqlite3.OperationalError("database is locked"), SystemExit]) as step, mock.patch.object(kiwi.time, "sleep"), self.assertLogs(level="WARNING"):
             thread = threading.Thread(target=worker.watch_routes)  # ako v appke: vlastné vlákno má vlastnú rezervu otázok
             thread.start(), thread.join(10)  # zamknutá databáza sledovanie nezastaví
         self.assertFalse(thread.is_alive())
         self.assertEqual(step.call_count, 2)
+        with mock.patch.object(worker, "check_favorites", side_effect=[sqlite3.OperationalError("database is locked"), SystemExit]) as check, mock.patch.object(kiwi.time, "sleep"), self.assertLogs(level="WARNING"):
+            thread = threading.Thread(target=worker.watch_favorites)
+            thread.start(), thread.join(10)
+        self.assertFalse(thread.is_alive())
+        self.assertEqual(check.call_count, 2)
+        self.http.delete("/api/favorites/%d" % fid, headers=self.head)
+
+    def test_search_does_not_wait_for_favorites(self):
+        sid = self.create().get_json()["id"]
+        k = self.run_worker(sid, lambda p, o, dep, ret, ret_to=None: [flight(500, dep, ret)])["flights"][0]
+        fid, worker, other = self.post("", flight=k["id"]).get_json()["id"], kiwi.Worker(), self.create(nights=6).get_json()["id"]
+        db.set_favorite(fid, status="queued")
+        with mock.patch.object(worker, "process") as process:
+            worker.step()
+        self.assertEqual((process.call_args.args, self.one(fid)["status"]), ((other,), "queued"))
+        self.run_worker(other, lambda p, o, dep, ret, ret_to=None: [flight(500, dep, ret)])
+        self.assertEqual(self.one(fid)["status"], "queued")  # kontroluje ich vlastné vlákno
+        for path in ("/check", "/%d/check" % fid):
+            db.set_favorite(fid, status="idle", checked_at="2020-01-01T10:00:00")
+            server.worker.liked.clear()
+            self.post(path)
+            self.assertEqual((self.one(fid)["status"], server.worker.liked.is_set()), ("queued", True), path)
+        self.http.delete("/api/favorites/%d" % fid, headers=self.head)
+
+    def test_with_a_stop_only_ignores_direct_flights(self):
+        sid = self.create(kinds="via").get_json()["id"]
+        via = dict(out_stops=1, in_stops=1, out_dep="2027-05-01T07:00")
+        data = self.run_worker(sid, lambda p, o, dep, ret, ret_to=None: [flight(200, dep, ret), flight(400, dep, ret, **via)])
+        self.assertEqual({f["price"] for f in data["flights"]}, {400})
+        k = data["flights"][0]
+        fid = self.post("", flight=k["id"]).get_json()["id"]
+        self.assertEqual((self.one(fid)["current"]["value"], self.one(fid)["current"]["lowest"]), (400, 400))
+        self.post("/%d/check" % fid)
+        self.check_favorites([[flight(150, k["dep"], k["ret"]), flight(390, k["dep"], k["ret"], **via)]])
+        self.assertEqual((self.one(fid)["current"]["price"], self.one(fid)["current"]["lowest"]), (390, 390))
         self.http.delete("/api/favorites/%d" % fid, headers=self.head)

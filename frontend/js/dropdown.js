@@ -31,6 +31,7 @@ function dropdown(box, options, value, onPick) {
   }
   button.addEventListener('click', () => list.hidden ? open() : close());
   button.addEventListener('blur', close);
+  keepFocus(list);
   button.addEventListener('keydown', e => {
     const step = { ArrowDown: 1, ArrowUp: -1, PageDown: 8, PageUp: -8, Home: -1000, End: 1000 }[e.key];
     if (step) { open(); active = Math.min(options.length - 1, Math.max(0, active + step)); mark(); }

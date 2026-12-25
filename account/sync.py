@@ -21,6 +21,8 @@ LOCAL, REMOTE, AFTER_ERROR = 15, 300, 60  # po koľkých sekundách sa pozrie na
 LIVE = 60  # ako často sa overí, že účet ešte existuje
 SEARCHES, DAYS = 60, 7  # koľko najnovších hľadaní sa posiela a aké staré ceny ešte áno
 BIGGEST = 30_000_000    # rozbalené údaje jedného hľadania
+MOST = {"search": 1_000_000, "favorite": 300_000, "route": 300_000}  # viac znakov jeden riadok v Supabase nemá
+KEEP = (8, 5, 3, 1)     # koľko najlacnejších letov z termínu ostane, keď sa celé hľadanie nezmestí
 PREFS = ("lang", "currency", "theme", "sound", "volume")  # čo má zmysel aj na inom počítači
 TABLES = {"favorite": "saved", "route": "saved", "search": "searches"}
 
@@ -40,6 +42,28 @@ def unpack(text):
     return data
 
 
+def slim(data, count):
+    """Hľadanie bez drahších letov: z každého termínu ostane count najlacnejších a všetko zo Skyscannera, z vývoja ceny posledné dve."""
+    key, left, flights, history = lambda r: (r["dep"], r["ret"], r["origin"], r["source"]), {}, [], {}
+    for f in sorted(data["flights"], key=lambda f: f["price"]):
+        left[key(f)] = left.get(key(f), count) - 1
+        if f["source"] != "kiwi" or left[key(f)] >= 0:
+            flights.append(f)
+    for p in data["price_history"]:
+        history[key(p)] = history.get(key(p), [])[-1:] + [p]
+    return dict(data, flights=flights, price_history=[p for rows in history.values() for p in rows])
+
+
+def fit(kind, data):
+    """Zabalený riadok. Priveľké hľadanie sa zmenší, None: nezmestí sa ani tak."""
+    text = pack(data)
+    for count in KEEP if kind == "search" else ():
+        if len(text) <= MOST[kind]:
+            break
+        text = pack(slim(data, count))
+    return text if len(text) <= MOST[kind] else None
+
+
 def merge(mine, theirs):
     """Ten istý let alebo trasa zmenená na dvoch počítačoch: poznámka a cena ostanú odtiaľto, ceny sa spoja."""
     part = next(k for k in mine if k.endswith("_prices"))
@@ -55,6 +79,7 @@ class Sync(threading.Thread):
         self.wake, self.busy = threading.Event(), threading.Lock()
         self.state, self.at, self.changes, self.prefs = "", None, 0, 0  # changes a prefs rastú, keď prišlo niečo z iného počítača
         self.cursor, self.next_remote, self.next_check, self.owner = {}, 0, 0, None
+        self.big = {}  # riadok, ktorý sa do účtu nezmestí -> jeho mark, kým sa nezmení, znova sa nebalí
 
     def view(self):
         return {"state": self.state, "at": self.at, "changes": self.changes, "prefs": self.prefs}
@@ -149,7 +174,7 @@ class Sync(threading.Thread):
                     link = None
                 else:
                     here[key] = True
-                if link and link["owner"] != me or link and link["mark"] == item["mark"]:
+                if link and link["owner"] != me or link and link["mark"] == item["mark"] or self.big.get(key + (item["born"],)) == item["mark"]:
                     continue
                 if kind == "search" and (not item["ready"] or not link and (n >= SEARCHES or (item["fresh"] or "") < old)):
                     continue
@@ -167,10 +192,11 @@ class Sync(threading.Thread):
             data = db.cloud_export(kind, local)
             if data is None:
                 return  # medzitým zmazané, pošle sa nabudúce
-            born, row["data"] = data["created_at"], pack(data)
-            if len(row["data"]) > (1_000_000 if kind == "search" else 300_000):
+            born, row["data"] = data["created_at"], fit(kind, data)
+            if row["data"] is None:
                 logging.warning("Riadok je na synchronizáciu priveľký: %s %s", kind, local)
-                return db.cloud_link(row["id"], kind, local, me, born, mark, "") if link else None
+                self.big[kind, local, born] = mark
+                return
             if kind == "search":
                 row["name"] = data["name"][:300]
         answer = account.ask("POST", "/rest/v1/%s?on_conflict=id&select=id,updated_at" % table, row, "resolution=merge-duplicates,return=representation")

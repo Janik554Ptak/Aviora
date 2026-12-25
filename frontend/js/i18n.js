@@ -14,11 +14,11 @@ useTexts(JSON.parse(document.getElementById('text-data').textContent));
 
 /* {0} je údaj, {0:noc|noci|nocí} číslo so správnym tvarom slova, {0;je|sú} iba tvar slova. */
 function t(key, ...args) {
-  return (TEXT[key] ?? key).replace(/\{(\d)(?:([:;])([^}]*))?\}/g, (_, i, kind, words) => {
+  return (TEXT[key] ?? key).replace(/\{(\d)(?:([:;])([^}]*))?\}(\.?)/g, (_, i, kind, words, dot) => {
     const value = args[i], shown = typeof value === 'number' ? value.toLocaleString(LOCALE()) : value ?? '';
-    if (!kind) return shown;
+    if (!kind) return shown + (String(shown).endsWith('.') ? '' : dot);  // „5 Min.“ na konci vety už bodku má
     const word = words.split('|')[wordForms.indexOf(wordRules.select(+value))];
-    return kind === ':' ? `${shown} ${word}` : word;
+    return (kind === ':' ? `${shown} ${word}` : word) + dot;
   });
 }
 /* Názov uprostred vety. V nemčine sa podstatné mená píšu s veľkým písmenom všade. */

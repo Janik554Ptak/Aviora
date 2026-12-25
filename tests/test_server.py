@@ -59,6 +59,15 @@ class Server(AppTest):
         self.assertEqual(self.http.post("/api/searches", data=b"x" * 70000, headers=dict(self.head, **{"Content-Type": "application/json"})).status_code, 413)
         self.assertEqual(self.http.get("/static/js/app.js").headers["Content-Type"].split(";")[0], "text/javascript")
 
+    def test_list_says_which_searches_are_over(self):
+        """Hľadanie, ktorého dni prešli, sa už dokončiť nedá. Appka preto tlačidlo ani neukáže."""
+        i = self.create().get_json()["id"]
+        over = lambda: next(s["past"] for s in self.http.get("/api/searches", headers=self.head).get_json() if s["id"] == i)
+        self.assertIs(over(), False)
+        with mock.patch.object(db, "today", return_value="2099-01-01"):
+            self.assertIs(over(), True)
+            self.assertEqual(self.http.post("/api/searches/%d/continue" % i, headers=self.head).status_code, 400)
+
     def test_terms(self):
         """Podmienky majú v oboch jazykoch rovnakú stavbu."""
         shape = {}

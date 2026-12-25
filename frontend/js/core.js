@@ -13,6 +13,9 @@ function el(tag, props, ...children) {
   return node;
 }
 
+/* Klik do zoznamu ani ťahanie jeho posuvníka neberie poľu kurzor, inak by sa zoznam hneď zavrel. */
+const keepFocus = list => list.addEventListener('mousedown', e => e.preventDefault());
+
 /* Skupina tlačidiel, z ktorých je zvolené jedno (alebo viac, ak je value množina). */
 function choices(box, options, value, onPick) {
   box.replaceChildren(...options.map(([key, label]) => el('button', { type: 'button', 'aria-pressed': String(value instanceof Set ? value.has(key) : value === key), onclick: () => onPick(key) }, label)));
@@ -67,8 +70,13 @@ const stopsText = n => n == null ? '–' : n === 0 ? t('direct') : t('n_stops', 
 const originText = p => [p.origin, ...(p.nearby || [])].map(o => o.label).join(', ');
 const searchName = p => `${originText(p)} – ${p.dest.label}`;
 const placeCode = p => p.type === 'airport' ? p.kiwi : p.label;
-const weekday = i => new Date(2024, 0, i + 1).toLocaleDateString(LOCALE(), { weekday: 'short' }).slice(0, 3).trim();  // 0 = pondelok
-const daysList = days => days.map(weekday).join(', ');
+/* Skratky dní od pondelka, najmenej s least písmenami. Skráti sa iba tak, aby bol každý deň iný: vietnamsky by dve písmená boli šesťkrát „Th“. */
+function weekdays(least) {
+  const names = style => [...Array(7)].map((_, i) => new Date(2024, 0, i + 1).toLocaleDateString(LOCALE(), { weekday: style })), full = names('short');
+  const letters = new Intl.Segmenter(LOCALE()), cut = n => full.map(name => [...letters.segment(name)].slice(0, n).map(s => s.segment).join('').replace(/[.\s]+$/, ''));
+  return [cut(least), cut(3), names('narrow')].find(list => new Set(list).size === 7) || full;
+}
+const daysList = days => { const names = weekdays(3); return days.map(d => names[d]).join(', '); };
 const persons = p => p.adults + p.children + p.infants;
 
 function duration(seconds) {

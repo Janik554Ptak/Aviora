@@ -36,6 +36,7 @@ function setupHome(prefix, change) {
   });
   input.addEventListener('input', () => { items = []; active = -1; wanted = false; seq++; clearTimeout(timer); timer = setTimeout(load, 250); });  // píše sa rýchlejšie, než služby odpovedajú
   input.addEventListener('focus', () => { closePops(); input.select(); });
+  keepFocus(list);
   input.addEventListener('blur', () => { wanted = false; seq++; clearTimeout(timer); close(); input.value = input.dataset.town || (homeTown ? homeTown.label : ''); });
   input.addEventListener('keydown', e => {
     if (e.key === 'Enter') {

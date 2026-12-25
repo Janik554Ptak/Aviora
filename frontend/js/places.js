@@ -46,6 +46,7 @@ function setupPlace(key) {
      if (key === 'origin') originChanged(); pending = load(!/^delete/.test(e.inputType || '')); });
   input.addEventListener('focus', () => { closePops(); input.select(); if (!input.value.trim()) pending = load(false); });
   input.addEventListener('blur', () => { if (key !== 'extra') commits[key](); close(); });
+  keepFocus(list);
   input.addEventListener('keydown', e => {
     if (e.key === 'Enter' && (!form[key] || key === 'extra')) { e.preventDefault(); commits[key](true); return; }
     if (list.hidden || !items.length) return;

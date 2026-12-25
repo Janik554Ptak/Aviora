@@ -1,5 +1,44 @@
 [
   {
+    "version": "2.5.1",
+    "en": {
+      "fixed": [
+        "A short internet outage no longer ends a search. Aviora waits up to three minutes for the connection and then goes on where it stopped.",
+        "When all prices are found and Kiwi fails only while looking for even lower ones, the search is finished, not interrupted. The rest can be completed later.",
+        "One unreadable flight from Kiwi no longer ends the whole search.",
+        "Many favourite flights no longer hold up a search. They are checked alongside it.",
+        "Searches with stops only never show a direct flight, not even as the cheapest price of a favourite.",
+        "Very big searches are saved to your account too. If one is too big, only the most expensive flights are left out there.",
+        "Favourites make a sound only when the price really fell, not at every check.",
+        "The list of languages and currencies stays open while you drag its scrollbar.",
+        "After you change your password, the fields are hidden again.",
+        "A maximised window stays maximised when you open Aviora from a notification or the icon by the clock.",
+        "Compare no longer counts flights that have disappeared, and the message that Kiwi is not responding shows up at once.",
+        "Buttons that could only end with an error are gone: checking a flight that leaves today and completing a search whose days have passed.",
+        "The buttons for travellers stop at 9 people and at one infant per adult.",
+        "Shortcuts of days are different for every day in all languages, long prices fit in the charts, and sentences no longer end with two full stops."
+      ]
+    },
+    "sk": {
+      "fixed": [
+        "Krátky výpadok internetu už hľadanie neukončí. Aviora počká na spojenie najviac tri minúty a potom pokračuje tam, kde prestala.",
+        "Keď sú všetky ceny nájdené a Kiwi zlyhá až pri hľadaní ešte nižších, hľadanie je hotové, nie prerušené. Zvyšok sa dá dokončiť neskôr.",
+        "Jeden nečitateľný let z Kiwi už neukončí celé hľadanie.",
+        "Veľa obľúbených letov už hľadanie nezdrží. Kontrolujú sa popri ňom.",
+        "Hľadanie iba s prestupom už nikdy neukáže priamy let, ani ako najnižšiu cenu pri obľúbenom lete.",
+        "Do účtu sa uložia aj veľmi veľké hľadania. Keď je niektoré priveľké, vynechajú sa tam iba najdrahšie lety.",
+        "Obľúbené lety pípnu, iba keď cena naozaj klesla, nie pri každej kontrole.",
+        "Zoznam jazykov a mien sa pri ťahaní posuvníka už nezavrie.",
+        "Po zmene hesla sú polia zase skryté.",
+        "Zväčšené okno ostane zväčšené, aj keď Avioru otvoríš z upozornenia alebo ikonou pri hodinách.",
+        "Porovnanie už neráta lety, ktoré medzitým zmizli, a správa, že Kiwi neodpovedá, sa ukáže hneď.",
+        "Zmizli tlačidlá, ktoré vedeli skončiť iba chybou: kontrola letu, ktorý letí dnes, a dokončenie hľadania, ktorého dni už prešli.",
+        "Tlačidlá pri cestujúcich sa zastavia pri 9 ľuďoch a pri jednom dieťati do 2 rokov na dospelého.",
+        "Skratky dní sú v každom jazyku pre každý deň iné, dlhé ceny sa zmestia do grafov a vety už nekončia dvoma bodkami."
+      ]
+    }
+  },
+  {
     "version": "2.5.0",
     "en": {
       "new": [

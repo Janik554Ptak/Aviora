@@ -380,7 +380,7 @@ def search_list():
     for r in db.lowest_by_airports():
         if kiwi.usual(dict(r)):
             best[r["search_id"]] = min(r["price"], best.get(r["search_id"], r["price"]))
-    found = [_with_places(dict(s, best=best.get(s["id"]))) for s in db.list_searches()]
+    found = [_with_places(dict(s, best=best.get(s["id"]), past=_all_past(s))) for s in db.list_searches()]
     for s in found:
         if s["params"]["home"] and s["best"] is not None:  # rovnaká suma, akú ukážu výsledky
             flights = [f for f in db.get_flights(s["id"]) if f["dep"] >= db.today() and kiwi.usual(f)]
@@ -837,7 +837,7 @@ def add_favorite():
     for f in db.list_favorites():
         if kiwi.same_flight(f["flight"], flight) and all(_with_places(f)["params"][k] == row["params"][k] for k in people):
             return jsonify(id=f["id"])
-    same_days = [f for f in db.get_flights(flight["search_id"]) if f["source"] == "kiwi" and kiwi.usual(f)
+    same_days = [f for f in db.get_flights(flight["search_id"]) if f["source"] == "kiwi" and kiwi.counts(row["params"], f)
                  and all(f[k] == flight[k] for k in ("dep", "ret", "origin")) and places.same_city(f["out_to"], flight["out_to"])]
     lowest = min(same_days, key=lambda f: f["price"], default=None)
     twin = flight if flight["source"] == "kiwi" else next((f for f in same_days if kiwi.same_flight(f, flight)), None)
@@ -879,7 +879,7 @@ def remove_favorite(favorite_id):
 def check_all_favorites():
     count = db.queue_favorites(0)
     db.queue_routes(0)
-    worker.wake.set()
+    worker.liked.set()
     worker.asked.set()
     return jsonify(count=count)
 
@@ -891,7 +891,7 @@ def check_favorite(favorite_id):
         fail("departed")
     if f["status"] not in ("queued", "running"):
         db.set_favorite(favorite_id, status="queued")
-        worker.wake.set()
+        worker.liked.set()
     return jsonify(ok=True)
 
 
@@ -1041,7 +1041,7 @@ def add_route():
     if len(known) >= MAX_ROUTES:
         fail("routes", MAX_ROUTES)
     route_id = db.add_route({k: p[k] for k in ROUTE_KEYS if k in p}, target)
-    flights = [f for f in db.get_flights(wanted) if f["source"] == "kiwi" and f["out_dep"] and f["dep"] > db.today() and kiwi.usual(f)]
+    flights = [f for f in db.get_flights(wanted) if f["source"] == "kiwi" and f["out_dep"] and f["dep"] > db.today() and kiwi.counts(p, f)]
     if flights:
         db.add_route_price(route_id, flights[0], flights[0]["fetched_at"])
         db.set_route(route_id, checked_at=flights[0]["fetched_at"])

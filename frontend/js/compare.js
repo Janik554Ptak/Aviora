@@ -11,6 +11,7 @@ function compareButton(f, small) {
   const key = flightKey(f), on = () => state.compare.includes(key);
   return el('button', { type: 'button', class: small ? 'heart compare' : 'link compare', 'aria-pressed': String(on()), 'aria-label': small ? t('compare') : null, title: small ? t('compare') : null, onclick: e => {
     e.stopPropagation();
+    state.compare = compared().map(flightKey);  // let, ktorý po obnovení cien zmizol, miesto nezaberá
     if (!on() && state.compare.length >= MAX_COMPARE) return toast(t('compare_pick'));
     state.compare = on() ? state.compare.filter(k => k !== key) : [...state.compare, key];
     e.currentTarget.setAttribute('aria-pressed', String(on()));

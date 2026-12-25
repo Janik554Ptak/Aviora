@@ -64,6 +64,7 @@ function townField(town) {
     mark(); list.hidden = text.length < 2; input.setAttribute('aria-expanded', String(!list.hidden));
   };
   input.addEventListener('input', () => { input.town = null; items = []; seq++; clearTimeout(timer); timer = setTimeout(load, 250); });
+  keepFocus(list);
   input.addEventListener('blur', () => { seq++; clearTimeout(timer); if (!input.town && items.length && input.value.trim()) pick(items[Math.max(active, 0)]); close(); });
   input.addEventListener('keydown', e => {
     if (list.hidden || !items.length) return;
@@ -239,7 +240,7 @@ function renderAccount() {
   const change = account.user.google ? null : el('form', { class: 'setting', novalidate: true, onsubmit: async e => {
     e.preventDefault();
     const [current, password] = ['current', 'password'].map(k => change.querySelector('#ac-' + k).value);
-    try { account = await accountCall('password', { current, password }); change.reset(); state.textContent = t('ac_changed'); } catch (error) { state.textContent = error.message; }
+    try { account = await accountCall('password', { current, password }); change.reset(); change.querySelectorAll('input[name]').forEach(i => { i.type = 'password'; }); state.textContent = t('ac_changed'); } catch (error) { state.textContent = error.message; }
   } }, el('h4', {}, t('ac_change')), passwordField('current', 'ac_current'), passwordField('password', 'ac_new', true), el('div', { class: 'update-line' }, el('button', { type: 'submit' }, t('ac_change')), state));
   box.replaceChildren(...[
     el('div', { class: 'setting' }, el('p', {}, t('ac_signed', masked(account.user.email))), el('p', { class: 'hint', id: 'ac-sync', role: 'status' }), el('div', { class: 'update-line' },

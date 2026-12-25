@@ -107,7 +107,7 @@ class Day:
             known[size] = min(each, known.get(size, each))
             if size == self.people and f["price"] < self.whole:
                 self.whole, self.better = f["price"], f
-        return len(answer) < kiwi.FULL
+        return not kiwi.full(answer)
 
     def each(self, key, size):
         """Cena na osobu, keď spolu letí toľko ľudí. None: toľkým sa nepredáva.
@@ -267,14 +267,18 @@ def try_day(search_id, params, key, lowest, reserve, stopped):
         return e
     except kiwi.Stopped:
         return None  # termín ostáva na pokračovanie
+    except Exception as e:  # hľadanie je už hotové, chyba pri delení skupiny ho nesmie pokaziť
+        logging.exception("Skupinu sa nepodarilo rozdeliť")
+        db.save_split(search_id, key, "error")
+        return e
     if day.better:  # let pre celú skupinu, ktorý Kiwi predtým zamlčalo
         db.save_lower(search_id, key[0], key[2], [dict(day.better, dep=key[0], ret=key[1], usual=lowest)])
     db.save_split(search_id, key, "ok" if best else "none", day.whole, *(best or (None, None)))
     return None
 
 
-def after_search(search_id, params, between):
-    """Po hľadaní: najprv najlacnejšie dni, potom dni, v ktorých by rozdelenie mohlo ušetriť ešte viac. between sa volá medzi otázkami."""
+def after_search(search_id, params):
+    """Po hľadaní: najprv najlacnejšie dni, potom dni, v ktorých by rozdelenie mohlo ušetriť ešte viac."""
     alive = lambda: db.get_status(search_id) == "running"
     prices, failed = lows(search_id, params), 0
     if not prices:
@@ -285,7 +289,6 @@ def after_search(search_id, params, between):
         nonlocal failed
         waiting, running = [k for k in db.waiting_splits(search_id) if k in prices], set()
         while (waiting or running) and alive() and failed < 3:
-            between()
             while waiting and len(running) < AT_ONCE:
                 key = waiting.pop(0)
                 running.add(pool.submit(try_day, search_id, params, key, prices[key], kiwi.RESERVE, lambda: not alive()))

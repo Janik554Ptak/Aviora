@@ -294,6 +294,35 @@ class Account(AppTest):
             self.computer(home)
             self.assertEqual([p["price"] for p in db.list_favorites()[0]["prices"]], [100.0, 95.0, 91.0])
 
+    def test_big_search_is_sent_smaller(self):
+        self.signed()
+        first = self.computer()
+        self.signed()
+        search_id = self.create().get_json()["id"]
+        self.run_worker(search_id, lambda p, o, dep, ret, ret_to=None: [flight(100 + i, dep, ret, out_dep="%sT%02d:00" % (dep, i), url="https://kiwi.com/u/%s%d" % (dep, i)) for i in range(14)])
+        day = db.get_flights(search_id)[0]
+        db.save_flights(search_id, day["dep"], day["ret"], day["origin"], "skyscanner", [flight(900)], lowest=900)
+        whole = sync.pack(db.cloud_export("search", search_id))
+        with mock.patch.dict(sync.MOST, search=len(whole) * 3 // 4):
+            self.once()
+            sent = list(self.cloud.tables["searches"].values())
+            self.assertEqual((len(sent), len(sent[0]["data"]) <= sync.MOST["search"]), (1, True))
+        self.assertEqual(len(db.get_flights(search_id)), 14 * 6 + 1)  # tu ostáva celé
+        self.computer()
+        self.signed()
+        self.once()
+        there = self.http.get("/api/searches/%d" % db.list_searches()[0]["id"]).get_json()
+        self.assertEqual({d["dep"]: min(f["price"] for f in there["flights"] if f["dep"] == d["dep"]) for d in there["days"]}, {d["dep"]: 100 for d in there["days"]})
+        self.assertEqual((len(there["flights"]) < 14 * 6, [f["price"] for f in there["flights"] if f["source"] == "skyscanner"]), (True, [900]))
+        self.computer(first)
+        with db.connect(write=True) as con:
+            con.execute("UPDATE searches SET updated_at = '2027-01-01T00:00:00'")
+        with mock.patch.dict(sync.MOST, search=10), mock.patch.object(sync, "pack", side_effect=sync.pack) as pack, self.assertLogs(level="WARNING"):
+            self.once()
+            tried = pack.call_count
+            self.once()
+        self.assertEqual((tried, pack.call_count), (1 + len(sync.KEEP), tried))  # čo sa nezmestí, sa nebalí stále dokola
+
     def test_expired_search_stays_here(self):
         self.signed()
         self.searched()

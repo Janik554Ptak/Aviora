@@ -284,6 +284,7 @@ class Search(AppTest):
         day = lambda i: (date.today() + timedelta(i)).isoformat()
         jobs = [(day(i), day(i + 5), None, "VIE", 0) for i in range(-3, 3)]
         sid = db.create_search("x", params(nights=5, date_from=day(-3), date_to=day(7)), jobs)
+        db.set_job({"search_id": sid, "dep": day(-1), "ret": day(4), "origin": "VIE", "rough": 0}, "again")  # aj ten, ktorý sa mal ešte overiť
         data = self.run_worker(sid, lambda p, o, dep, ret, ret_to=None: [flight(100, dep, ret)])
         self.assertEqual((data["status"], data["done"], sorted(f["dep"] for f in data["flights"])), ("done", 6 + 6, [day(1), day(2)]))
         self.http.post("/api/searches/%d/refresh" % sid, headers=self.head)
@@ -452,7 +453,69 @@ class Search(AppTest):
         data = self.run_worker(sid, lambda p, o, dep, ret, ret_to=None: [flight(500, dep, ret)])
         self.assertEqual((data["status"], {d["status"] for d in data["days"]}), ("done", {"ok"}))
 
-    def test_unreachable_kiwi_ends_soon(self):
+    def test_strange_flight_does_not_end_the_search(self):
+        leg = lambda day: {"from": "VIE", "to": "NRT", "departureTime": day + "T10:00:00", "arrivalTime": day + "T20:00:00", "durationSeconds": 36000, "stops": 0, "route": ["VIE", "NRT"], "segments": [{"carrier": "OS"}]}
+        item = lambda price: {"price": price, "outbound": leg("2027-05-01"), "inbound": dict(leg("2027-05-21"), **{"from": "NRT", "to": "VIE"})}
+        broken = [dict(item(90), outbound={k: v for k, v in leg("2027-05-01").items() if k != "durationSeconds"}), dict(item(80), inbound="x"), dict(item(70), outbound=dict(leg("2027-05-01"), departureTime=None)), "x"]
+        with mock.patch.object(kiwi, "_call", return_value=broken + [item(100 + i) for i in range(11)]), self.assertLogs(level="WARNING"):
+            found = kiwi.search(params(), "VIE", "2027-05-01", "2027-05-21")
+        self.assertEqual((len(found), found[0]["price"], kiwi.full(found)), (11, 100, True))  # odpoveď bola plná, hoci sa z nej štyri lety nedajú použiť
+        sid = self.create().get_json()["id"]
+        third = self.http.get("/api/searches/%d" % sid).get_json()["days"][2]["dep"]
+        with self.assertLogs(level="ERROR"):
+            data = self.run_worker(sid, lambda p, o, dep, ret, ret_to=None: [flight(100, dep, ret)] if dep != third else {}["durationSeconds"])
+        self.assertEqual((data["status"], data["failed"], len(data["flights"])), ("done", 1, len(data["days"]) - 1))
+        self.http.delete("/api/searches/%d" % sid, headers=self.head)
+
+    def test_failed_second_check_leaves_the_search_finished(self):
+        for error in (kiwi.KiwiError("kiwi_refused"), kiwi.Unreachable("kiwi_blocked")):
+            sid = self.create(nights=5).get_json()["id"]
+
+            def lower(*_, **__):
+                raise error
+            data = self.run_worker(sid, lambda p, o, dep, ret, ret_to=None: [flight(100, dep, ret)], lower=lower)
+            self.assertEqual((data["status"], data["error"], {d["status"] for d in data["days"]}, data["failed"] == data["check_failed"] > 0), ("done", None, {"ok"}, True))
+            self.http.post("/api/searches/%d/continue" % sid, headers=self.head)  # druhá kontrola sa dá dokončiť
+            data = self.run_worker(sid, lambda p, o, dep, ret, ret_to=None: self.fail("presné ceny už sú"), lower=lambda p, o, dep, ret, ret_to=None, price_to=0: [flight(90, dep, ret)] if price_to >= 90 else [])
+            self.assertEqual((data["status"], data["done"], data["failed"], {f["price"] for f in data["flights"]}), ("done", data["total"], 0, {90}))
+            self.http.delete("/api/searches/%d" % sid, headers=self.head)
+
+    def test_short_outage_does_not_end_the_search(self):
+        sid = self.create(nights=5).get_json()["id"]
+        state = {"asked": 0, "away": 0}
+
+        def answer(p, o, dep, ret, ret_to=None):
+            state["asked"] += 1
+            if state["asked"] > 4 and state["away"] < 20:  # po štvrtom termíne vypadne internet
+                raise kiwi.Unreachable("kiwi_blocked")
+            return [flight(100, dep, ret)]
+
+        def back():
+            state["away"] += 1
+            return state["away"] >= 20
+        with mock.patch.object(kiwi, "search", side_effect=apart(answer)), mock.patch.object(kiwi, "quick", return_value=[]), mock.patch.object(kiwi, "reachable", side_effect=back), mock.patch.object(kiwi.time, "sleep"):
+            kiwi.Worker().process(sid)
+        data = self.http.get("/api/searches/%d" % sid).get_json()
+        self.assertEqual((data["status"], data["done"], data["failed"], len(data["flights"])), ("done", data["total"], 0, len(data["days"])))
+        self.http.post("/api/searches/%d/refresh" % sid, headers=self.head)
+
+        def stop():
+            self.http.post("/api/searches/%d/stop" % sid, headers=self.head)
+            return False
+        with mock.patch.object(kiwi, "search", side_effect=kiwi.Unreachable("kiwi_blocked")), mock.patch.object(kiwi, "quick", return_value=[]), mock.patch.object(kiwi, "reachable", side_effect=stop), mock.patch.object(kiwi.time, "sleep"):
+            kiwi.Worker().process(sid)  # zastaviť sa dá aj počas výpadku
+        self.assertEqual(self.http.get("/api/searches/%d" % sid).get_json()["status"], "stopped")
+        self.http.delete("/api/searches/%d" % sid, headers=self.head)
+
+    def test_connection_probe(self):
+        problem = lambda e: mock.patch.object(kiwi.urllib.request, "urlopen", side_effect=e)
+        with problem(kiwi.urllib.error.HTTPError(kiwi.URL, 405, "", {}, None)):
+            self.assertTrue(kiwi.reachable())  # odmietla, ale odpovedala
+        for e in (kiwi.urllib.error.URLError("x"), TimeoutError(), kiwi.http.client.IncompleteRead(b"")):
+            with problem(e):
+                self.assertFalse(kiwi.reachable())
+
+    def test_unreachable_kiwi_ends_after_a_while(self):
         sid = self.create().get_json()["id"]
         data = self.run_worker(sid, kiwi.Unreachable("kiwi_blocked"))
         self.assertEqual((data["status"], data["error"], data["failed"]), ("error", "kiwi_blocked", 3))
@@ -478,7 +541,7 @@ class Search(AppTest):
             if len(seen) == 1:
                 raise sqlite3.OperationalError("database is locked")
             raise SystemExit  # koniec skúšky
-        with mock.patch.object(worker, "wait_for_turn"), mock.patch.object(kiwi.db, "resume_interrupted"), mock.patch.object(worker, "watch_routes"), mock.patch.object(worker, "step", side_effect=step), mock.patch.object(kiwi.time, "sleep"), self.assertLogs(level="WARNING"), self.assertRaises(SystemExit):
+        with mock.patch.object(worker, "wait_for_turn"), mock.patch.object(kiwi.db, "resume_interrupted"), mock.patch.object(worker, "watch_routes"), mock.patch.object(worker, "watch_favorites"), mock.patch.object(worker, "step", side_effect=step), mock.patch.object(kiwi.time, "sleep"), self.assertLogs(level="WARNING"), self.assertRaises(SystemExit):
             worker.run()
         self.assertEqual(len(seen), 2)
 

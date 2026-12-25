@@ -8,6 +8,7 @@ from unittest import mock
 
 import tests.common  # noqa: F401  vlastný priečinok s údajmi
 from database import db
+from tests.common import flight
 
 
 class DamagedDatabase(unittest.TestCase):
@@ -64,6 +65,17 @@ class DamagedDatabase(unittest.TestCase):
 
 
 class OldDatabase(unittest.TestCase):
+    def test_direct_flights_leave_searches_with_stops(self):
+        day, back = "2027-05-01", "2027-06-01"
+        with mock.patch.object(db, "DATA_DIR", tempfile.mkdtemp()):
+            db.init()
+            for kinds in ("via", "both"):
+                i = db.create_search(kinds, {"nights": 31, "kinds": kinds}, [(day, back, None, "VIE", 0)])
+                db.save_flights(i, day, back, "VIE", "kiwi", [flight(100, day, back, out_stops=0, in_stops=0), flight(150, day, back, out_stops=0, in_stops=1), flight(200, day, back, out_stops=1, in_stops=0)])
+                db.save_flights(i, day, back, "VIE", "skyscanner", [{"price": 90}], manual=True, lowest=90)
+            db.init()
+            self.assertEqual({s["name"]: sorted(f["price"] for f in db.get_flights(s["id"])) for s in db.list_searches()}, {"via": [90, 150, 200], "both": [90, 100, 150, 200]})
+
     def test_missing_column_is_added(self):
         with mock.patch.object(db, "DATA_DIR", tempfile.mkdtemp()):
             db.init()

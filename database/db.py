@@ -145,6 +145,8 @@ def _prepare():
         con.execute("PRAGMA journal_mode = WAL")
         con.executescript(SCHEMA)
         _upgrade(con)
+        # do 2.5.0 ostávali pri hľadaní „iba s prestupom“ aj priame lety z rýchleho prechodu
+        con.execute("DELETE FROM flights WHERE source = 'kiwi' AND out_stops = 0 AND COALESCE(in_stops, 0) = 0 AND search_id IN (SELECT id FROM searches WHERE params LIKE '%\"kinds\": \"via\"%')")
         if con.execute("PRAGMA quick_check(1)").fetchone()[0] != "ok":
             raise Damaged
 
@@ -258,6 +260,7 @@ COUNTS = """(SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id) AS total,
             (SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id AND j.rough IN (1, 2) AND j.status = 'pending') AS rough_left,
             (SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id AND j.rough IN (4, 5)) AS check_total,
             (SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id AND j.rough IN (4, 5) AND j.status = 'pending') AS check_left,
+            (SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id AND j.rough IN (4, 5) AND j.status = 'error') AS check_failed,
             (SELECT COUNT(*) FROM jobs j WHERE j.search_id = s.id AND j.rough = 5 AND j.status = 'pending') AS hours_left,
             (SELECT MAX(fetched_at) FROM jobs j WHERE j.search_id = s.id) AS loaded_at"""
 
@@ -403,7 +406,7 @@ def reuse(search_id, older, sure, newer_than):
 def skip_past(search_id):
     """Dni, ktoré už prešli, Kiwi odmieta. Pri hľadaní „Kamkoľvek“ je dep iba začiatok obdobia, to sa posunie pri načítaní."""
     with connect(write=True) as con:
-        con.execute("UPDATE jobs SET status = 'past' WHERE search_id = ? AND status = 'pending' AND dep <= ? AND rough != 2", (search_id, today()))
+        con.execute("UPDATE jobs SET status = 'past' WHERE search_id = ? AND status IN ('pending', 'again') AND dep <= ? AND rough != 2", (search_id, today()))
 
 
 def reset_jobs(search_id, statuses, with_rough=True):
@@ -416,6 +419,12 @@ def unfinished_days(search_id):
     """Dni odletu, pri ktorých ešte nie je presná cena každej dĺžky pobytu a letiska."""
     with connect() as con:
         return {r["dep"] for r in con.execute("SELECT DISTINCT dep FROM jobs WHERE search_id = ? AND NOT rough AND status NOT IN ('ok', 'empty')", (search_id,))}
+
+
+def has_all_prices(search_id):
+    """Či chýba najviac druhá kontrola a presné hodiny. Ceny všetkých termínov už sú."""
+    with connect() as con:
+        return con.execute("SELECT 1 FROM jobs WHERE search_id = ? AND rough NOT IN (1, 4, 5) AND status NOT IN ('ok', 'empty', 'past') LIMIT 1", (search_id,)).fetchone() is None
 
 
 def checked_days(search_id):

@@ -177,7 +177,7 @@ function drawHeat(box, points, series, focus, onPick) {
   const color = v => v <= limits[0] ? 'c1' : v <= limits[1] ? 'c2' : 'c3';  // rovnaké farby ako v kalendári, kde sa vyberá obdobie
   const text = p => many ? [p.label, ...series.map(s => { const v = priceAt(s, p.dep); return `${s.name}: ${v == null ? t('no_flight') : full(v)}`; })].join('\n') : `${p.label}: ${p.price == null ? t('no_flight') : full(p.price)}`;
   box.replaceChildren(...[...months].map(([m, list]) => el('div', { class: 'heat-month' }, el('h4', {}, `${monthName(m + '-01')} ${m.slice(0, 4)}`),
-    el('div', { class: 'heat-days' }, [...Array(7)].map((_, i) => el('i', {}, new Date(2024, 0, i + 1).toLocaleDateString(LOCALE(), { weekday: 'short' }).slice(0, 2))),
+    el('div', { class: 'heat-days' }, weekdays(2).map(name => el('i', {}, name)),
       list.map(p => el('button', { type: 'button', disabled: p.price == null, class: p.price == null ? 'empty' : color(p.price) + (p.price === lo ? ' lowest' : ''), title: text(p), 'aria-label': text(p),
         style: `grid-column: ${(parseDay(p.dep).getDay() + 6) % 7 + 1}`, onclick: () => onPick(p.dep) },
         el('small', {}, String(+p.dep.slice(8)), many && p.from ? el('i', { class: 'from', style: `background: var(${p.from.color})` }) : null), el('span', {}, p.price == null ? '–' : moneyShort(p.price))))))));

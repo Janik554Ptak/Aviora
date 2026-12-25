@@ -319,7 +319,7 @@ class DayPrices:
             flights = kiwi.fetch_kinds(params, origins, first.isoformat(), back(params["nights"]), back(params["nights_to"]), both=False)
         else:
             flights = kiwi._patiently(lambda: kiwi.quick(dict(params, days=some), origins, first, last, whole=True))
-        full, prices, asked = len(flights) >= kiwi.FULL, {}, {d.isoformat() for d in days}
+        full, prices, asked = kiwi.full(flights), {}, {d.isoformat() for d in days}
         for f in flights:
             day = f["in_dep" if going else "out_dep"][:10]
             if day in asked and kiwi.usual(f) and (going or exact or kiwi.stays(params, f)) and not (kiwi.kinds(params) == "via" and kiwi.is_direct(f)):

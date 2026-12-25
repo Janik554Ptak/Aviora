@@ -3,6 +3,7 @@
 Stránka si zmenu okna pýta cez /api/window v server/server.py, k objektom Pythonu prístup nemá. Okno je
 Windows Forms, preto sa mení priamo cez jeho vlastnosti. Všetky rozmery sú v skutočných bodoch obrazovky.
 """
+import ctypes
 import threading
 
 from database import db
@@ -10,6 +11,7 @@ from desktop import system
 
 SIZE, SMALL, SMALLEST = (1360, 900), (430, 780), (380, 520)
 EDGE = 60  # toľko bodov okna musí ostať na obrazovke, aby sa nedalo stratiť
+RESTORE = 9  # SW_RESTORE: vráti okno tak, ako bolo pred minimalizovaním, teda aj zväčšené
 
 
 class Frame:
@@ -207,7 +209,7 @@ class Frame:
             self.hidden = False
             form.Show()
             if form.WindowState == forms.FormWindowState.Minimized:
-                form.WindowState = forms.FormWindowState.Normal
+                ctypes.windll.user32.ShowWindow(ctypes.c_void_p(form.Handle.ToInt64()), RESTORE)
             form.Activate()
         self._ui(action)
 

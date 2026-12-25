@@ -28,13 +28,12 @@ function pickDay(day) {
 }
 function monthGrid(m) {
   const first = parseDay(m + '-01'), skip = (first.getDay() + 6) % 7, count = +monthEnd(m).slice(8), today = iso(new Date());
-  const weekdays = [...Array(7)].map((_, i) => el('i', {}, new Date(2024, 0, i + 1).toLocaleDateString(LOCALE(), { weekday: 'short' }).slice(0, 2)));
   const cells = [...Array(count)].map((_, i) => {
     const day = `${m}-${pad(i + 1)}`, edge = day === form.from || day === form.to, inside = form.from && form.to && day > form.from && day < form.to;
     return el('button', { type: 'button', 'data-day': day, disabled: day <= today, class: (edge ? 'edge' : inside ? 'inside' : '') + (flyDay(day) ? '' : ' skip'), 'aria-label': dateText(day, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), 'aria-pressed': String(!!edge),
       style: i === 0 ? `grid-column: ${skip + 1}` : null, onclick: () => pickDay(day) }, el('span', {}, String(i + 1)), el('small'));
   });
-  return el('div', {}, el('h3', {}, `${monthName(m + '-01')} ${m.slice(0, 4)}`), el('div', { class: 'days' }, weekdays, cells));
+  return el('div', {}, el('h3', {}, `${monthName(m + '-01')} ${m.slice(0, 4)}`), el('div', { class: 'days' }, weekdays(2).map(name => el('i', {}, name)), cells));
 }
 
 /* ---------- farby dní podľa ceny ---------- */
