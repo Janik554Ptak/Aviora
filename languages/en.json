@@ -202,6 +202,8 @@
   "show_rest": "Show the remaining {0:date|dates}",
   "show_top": "Show only the top 10",
   "show_more": "Show {0} more {0;flight|flights}",
+  "same_price": "Also at this price:",
+  "same_day": "Other dates with this departure:",
 
   "note_all": "Prices are the total for everyone.",
   "note_kiwi": "Prices are from Kiwi, Skyscanner is usually lower.",
@@ -263,6 +265,12 @@
   "bag_cabin": "{0}× cabin bag",
   "bag_checked": "{0}× checked bag",
   "bag_small": "only a small bag under the seat",
+  "bag_in": "included in the price",
+  "bag_some": "included for {0} of {1}",
+  "bag_out": "not included in the price",
+  "bag_unknown": "not known",
+  "bag_guess": "According to Kiwi. Skyscanner does not state the baggage.",
+  "bag_weight": "The airline sets the weight limit, usually 23 kg for a checked bag.",
 
   "filters": "Filters",
   "filters_on": "Filters on: {0}",
@@ -364,6 +372,9 @@
   "fav_empty": "Nothing yet. Click the heart next to a flight and Aviora will follow its price.",
   "fav_add": "Save to favourites",
   "fav_remove": "Remove from favourites",
+  "liked_here": "Your favourites in this search",
+  "liked_bags": "In favourites, saved with baggage: {0}",
+  "liked_plain": "In favourites, saved without baggage",
   "fav_added": "Saved. You will find the price in Favourites.",
   "fav_open": "History and details",
 

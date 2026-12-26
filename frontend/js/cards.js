@@ -34,10 +34,58 @@ function renderSimple() {
     drawNear($('near-grid'), $('near-sub'));
   }
 
-  const rows = picks[state.order], shown = state.all ? rows : rows.slice(0, TOP);
-  swap($('cards'), shown.length ? shown.map(card) : !state.data.flights.length && isBusy(state.data) ? [0, 1, 2].map(skeleton) : [el('p', { class: 'none' }, flights.length ? t('no_times') : emptyText())]);
+  const rows = picks[state.order], days = state.order === 'cheapest' && !isExact() && !isPlaces() ? groupBy(flights, f => f.dep) : null;
+  const shown = (state.all ? rows : rows.slice(0, TOP)).map(f => days ? withOthers(f, days.get(f.dep)) : [f, []]);
+  renderLiked(flights, shown.map(([f]) => f));
+  swap($('cards'), shown.length ? shown.map(([f, others]) => card(f, others)) : !state.data.flights.length && isBusy(state.data) ? [0, 1, 2].map(skeleton) : [el('p', { class: 'none' }, flights.length ? t('no_times') : emptyText())]);
   $('more').hidden = rows.length <= TOP;
   $('more').textContent = state.all ? t('show_top') : t(isPlaces() ? 'rest_places' : isExact() ? 'show_more' : 'show_rest', rows.length - TOP);
+}
+
+/* ---------- rovnako drahé termíny toho istého dňa odletu ---------- */
+const OTHERS = 4;  // toľko ich karta ukáže hneď
+/* Let, ktorý bude na karte, a ďalšie termíny, čo stoja rovnako. Overená cena sa porovná s overenou. Čo overené nie je, má pri overenom lete inú cenu vždy, vtedy rozhodne Kiwi.
+   Termín, ktorý si človek na karte zvolil, na nej ostane, aj keď sa po overení ukáže drahší. */
+function withOthers(first, day) {
+  if (first.open_jaw) return [first, []];
+  const stays = new Map([...groupBy(day.filter(f => !f.open_jaw), stayKey)].map(([key, all]) => { const kiwi = all.filter(f => f.source === 'kiwi'); return [key, { best: lowest(poolOf(all, 'cheapest')), kiwi: kiwi.length ? lowest(kiwi) : null }]; }));
+  const own = stays.get(stayKey(first)), chosen = state.stays[first.dep], same = (a, b) => shownPrice(a.price) === shownPrice(b.price);
+  const alike = ({ best, kiwi }) => best.source === 'skyscanner' || first.source === 'kiwi' ? same(best, first) : !!own.kiwi && shownPrice(kiwi.price) <= shownPrice(own.kiwi.price);
+  const offers = [...stays].filter(([key, stay]) => stay === own || key === chosen || alike(stay)).map(([key, { best }]) => [key, best]);
+  const now = (offers.find(([key]) => key === chosen) || [, first])[1];
+  return [now, offers.map(([, f]) => f).filter(f => stayKey(f) !== stayKey(now)).sort((a, b) => byPrice(a, b) || a.id - b.id)];
+}
+function othersLine(f, others) {
+  const all = others.length <= OTHERS || state.wide === f.dep, same = others.every(x => x.source === f.source && shownPrice(x.price) === shownPrice(f.price));
+  const place = x => x.origin === f.origin ? null : (origins().find(([key]) => key === x.origin) || [, x.out_from])[1];
+  const label = x => [place(x), isOneway() ? null : `${t('c_ret')} ${dayText(x.ret)}`, isRange() ? t('days', stayOf(x)) : null].filter(Boolean).join(' · ');
+  const cost = x => x.source === 'skyscanner' ? `✓ ${money(x.price)}` : t('kiwi_price', money(x.price));
+  const again = act => { act(); state.open = null; renderSimple(); const next = document.querySelector(`#cards [data-dep="${f.dep}"] .others button`); if (next) next.focus({ preventScroll: true }); };
+  return el('div', { class: 'others', role: 'group', 'aria-label': t(same ? 'same_price' : 'same_day') }, el('small', {}, t(same ? 'same_price' : 'same_day')),
+    (all ? others : others.slice(0, OTHERS)).map(x => el('button', { type: 'button', onclick: () => again(() => { state.stays[f.dep] = stayKey(x); }) }, label(x), same ? null : el('small', {}, cost(x)))),
+    all ? null : el('button', { type: 'button', class: 'link', onclick: () => again(() => { state.wide = f.dep; }) }, `+${others.length - OTHERS}`));
+}
+
+/* ---------- obľúbené lety, ktoré sa našli aj v tomto hľadaní ---------- */
+const LIKED = 3;
+/* Ten istý let pre tých istých ľudí. Batožina môže byť iná, srdiečko preto zapnuté byť nemusí. */
+const likedAs = f => { const p = state.data.params, key = flightKey(f); return favorites.filter(v => flightKey(v.flight) === key && ['adults', 'children', 'infants', 'cabin'].every(k => v.params[k] === p[k])); };
+function renderLiked(flights, cards) {
+  const wanted = new Set(isPlaces() ? [] : favorites.map(v => flightKey(v.flight))), seen = new Set(cards.map(flightKey)), found = new Map();
+  if (wanted.size) for (const f of flights) {
+    const key = f.out_dep && !f.open_jaw ? flightKey(f) : null;
+    if (wanted.has(key) && !seen.has(key) && (!found.has(key) || f.source === 'skyscanner') && likedAs(f).length) found.set(key, f);
+  }
+  const list = [...found.values()].sort(byPrice), shown = state.liked ? list : list.slice(0, LIKED);
+  $('liked').hidden = !list.length;
+  swap($('liked'), !list.length ? [] : [el('div', { class: 'section-head' }, el('h3', {}, t('liked_here')), list.length > shown.length ? el('button', { type: 'button', class: 'link', onclick: () => { state.liked = true; renderSimple(); } }, t('show_all')) : null), ...shown.map(f => card(f))]);
+}
+/* Prečo srdiečko nie je zapnuté, hoci tento let medzi obľúbenými je. */
+function likedLine(f) {
+  const saved = f.out_dep && !f.open_jaw && !isPlaces() ? likedAs(f) : [], bags = state.data.params.bags.join();
+  if (!saved.length || saved.some(v => v.params.bags.join() === bags)) return null;
+  const kept = BAGS().filter(([k]) => saved[0].params.bags.includes(k)).map(b => lower(b[1]));
+  return el('small', { class: 'liked-line' }, icon('heart'), kept.length ? t('liked_bags', kept.join(', ')) : t('liked_plain'));
 }
 
 const skeleton = () => el('div', { class: 'flight-card skeleton', 'aria-hidden': 'true' }, el('div', { class: 'card-main' }, el('i', { class: 'w40' }), el('i'), el('i')), el('div', { class: 'card-price' }, el('i', { class: 'w40' }), el('i')));
@@ -59,7 +107,7 @@ function legRow(f, prefix) {
     el('div', { class: 'end' }, el('b', {}, clock(g('arr')), plus ? el('sup', {}, `+${plus}`) : null), el('small', {}, g('to') || '')));
 }
 
-function card(f) {
+function card(f, others = []) {
   const n = persons(state.data.params), open = state.open === f.id, verified = f.source === 'skyscanner';
   const kiwiUrl = (verified ? cheapestKiwi(f) || {} : f).url, link = (href, name, text, main) => href ? el('a', { class: 'button' + (main ? ' primary' : ''), href, title: main ? null : text, target: '_blank', rel: 'noopener' }, main ? text : name) : null;
   const heading = isExact() ? el('h3', {}, f.airlines || '–') : isPlaces() ? el('h3', {}, placeOf(f).label, el('small', {}, ` ${country(placeOf(f))}`)) : el('h3', {}, datesText(f), isRange() ? el('small', {}, ` ${t('days', stayOf(f))}`) : null);
@@ -67,10 +115,11 @@ function card(f) {
     el('div', { class: 'card-main' },
       el('header', {}, heading, el('span', {}, isPlaces() ? datesText(f) + (isRange() ? `, ${t('days', stayOf(f))}` : '') : isExact() ? datesText(f) : f.airlines || '')),
       f.out_dep ? [legRow(f, 'out_'), legRow(f, 'in_')] : el('p', { class: 'hint' }, t('no_leg')),
-      bagText(f) ? el('p', { class: 'hint' }, `${t('bags')}: ${bagText(f)}`) : null),
+      bagText(f) ? el('p', { class: 'hint' }, `${t('bags')}: ${bagText(f)}`) : null,
+      others.length ? othersLine(f, others) : null),
     el('div', { class: 'card-price' },
       el('div', { class: 'state' }, badge(f), heart(f)),
-      el('strong', {}, money(f.price), eachPart(f.price, state.data.params)), rideText(f), n > 1 ? el('small', {}, t('total_for', n)) : null, otherPrice(f), hoursLine(f), splitLine(f),
+      el('strong', {}, money(f.price), eachPart(f.price, state.data.params)), rideText(f), n > 1 ? el('small', {}, t('total_for', n)) : null, otherPrice(f), hoursLine(f), splitLine(f), likedLine(f),
       isPlaces() ? thereButton(f, true) : verified ? link(skyUrl(f), '', t('open_sky'), true)
         : el('button', { type: 'button', class: 'primary', disabled: working(f), title: t('verify_tip'), onclick: () => verify(f) }, t('verify')),
       el('div', { class: 'buy' }, verified || f.open_jaw ? null : link(skyUrl(f), 'Skyscanner', t('open_sky')), link(kiwiUrl, 'Kiwi', t('open_kiwi'))),

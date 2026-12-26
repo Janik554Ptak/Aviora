@@ -199,6 +199,8 @@
   "show_rest": "Näytä loput: {0:ajankohta|ajankohtaa}",
   "show_top": "Näytä vain 10 parasta",
   "show_more": "Näytä vielä {0:lento|lentoa}",
+  "same_price": "Samaan hintaan myös:",
+  "same_day": "Muut päivät tällä lähdöllä:",
 
   "note_all": "Hinnat ovat yhteensä kaikille.",
   "note_kiwi": "Hinnat ovat Kiwistä, Skyscannerissa ne ovat yleensä alempia.",
@@ -260,6 +262,12 @@
   "bag_cabin": "{0}× käsimatkatavara",
   "bag_checked": "{0}× ruumaan menevä",
   "bag_small": "vain pieni laukku istuimen alle",
+  "bag_in": "sisältyy hintaan",
+  "bag_some": "sisältyy hintaan: {0}/{1} matkustajaa",
+  "bag_out": "ei sisälly hintaan",
+  "bag_unknown": "ei tiedossa",
+  "bag_guess": "Kiwin mukaan. Skyscanner ei kerro matkatavaroista.",
+  "bag_weight": "Painon määrää lentoyhtiö, ruumaan menevällä se on yleensä 23 kg.",
 
   "filters": "Suodattimet",
   "filters_on": "Käytössä suodattimia: {0}",
@@ -361,6 +369,9 @@
   "fav_empty": "Ei vielä mitään. Napsauta lennon sydäntä, niin Aviora seuraa sen hintaa.",
   "fav_add": "Tallenna suosikkeihin",
   "fav_remove": "Poista suosikeista",
+  "liked_here": "Suosikkisi tässä haussa",
+  "liked_bags": "Suosikeissa, tallennettu matkatavaroilla: {0}",
+  "liked_plain": "Suosikeissa, tallennettu ilman matkatavaroita",
   "fav_added": "Tallennettu. Löydät hinnan Suosikeista.",
   "fav_open": "Historia ja tiedot",
 

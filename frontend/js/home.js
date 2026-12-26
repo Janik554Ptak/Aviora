@@ -85,7 +85,7 @@ function addRides(data) {
     f.ride = data.rides && data.rides.prices[f.id];
     if (f.ride) f.price += f.ride[0];
   }
-  if (data.rides) data.flights.sort((a, b) => a.price - b.price || a.id - b.id);
+  if (data.rides) data.flights.sort(byPrice);
 }
 const rideText = f => f.ride && f.ride[0] ? el('small', { class: 'ride' }, t(f.ride[1] ? 'home_sum' : 'home_about', money(f.fare), money(f.ride[0]))) : null;
 

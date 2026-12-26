@@ -8,6 +8,13 @@ function fromName(v) {
   const code = v.flight.out_from, place = [v.params.origin, ...(v.params.nearby || [])].find(p => p.kiwi === v.flight.origin);
   return !place || place.label.includes(code) ? (place ? place.label : code) : `${place.label} (${code})`;
 }
+/* Batožina v cene: príručná so sebou a podaná do podpalubia. */
+const BAG_KINDS = [['cabin', 'f_cabin'], ['checked', 'f_checked']];
+const bagState = (v, kind) => { const n = v.bags[kind], all = v.bags.people; return n == null ? 'unknown' : !n ? 'out' : n < all ? 'some' : 'in'; };
+const bagWords = (v, kind) => t('bag_' + bagState(v, kind), v.bags[kind], v.bags.people);
+const bagMark = (v, kind) => ({ in: '✓', some: '✓', out: '✗', unknown: '?' })[bagState(v, kind)];
+const bagGuess = v => !!v.sky && BAG_KINDS.some(([k]) => !v.params.bags.includes(k) && v.bags[k] != null);  // cena je zo Skyscannera, batožina podľa Kiwi
+const bagLines = v => BAG_KINDS.map(([kind, name]) => el('span', { class: `bag ${bagState(v, kind)}`, title: `${t(name)}: ${bagWords(v, kind)}` }, el('i', { role: 'img', 'aria-label': bagWords(v, kind) }, bagMark(v, kind)), t(name), bagState(v, kind) === 'some' ? ` ${v.bags[kind]}/${v.bags.people}` : null));
 /* Ako sa cena vyvíjala od uloženia. Overených cien býva málo, vtedy to ukáže Kiwi. */
 function trackOf(v) {
   const own = source => v.prices.filter(p => p.source === source && p.value != null), sky = own('skyscanner');
@@ -15,7 +22,7 @@ function trackOf(v) {
 }
 const movedShare = v => { const p = trackOf(v); return p.length < 2 ? null : p[p.length - 1].value / p[0].value - 1; };
 
-const FAV_SORTS = [['price', 'c_price', eachPrice], ['time', 'c_total', v => total(v.flight)], ['dep', 'c_dep', v => v.flight.out_dep || v.dep], ['nights', 'stay_length', nightsOf], ['from', 'nearby_label', fromName], ['change', 'h_change', movedShare]];
+const FAV_SORTS = [['price', 'c_price', v => eachPrice(v) == null ? null : shownPrice(eachPrice(v))], ['time', 'c_total', v => total(v.flight)], ['dep', 'c_dep', v => v.flight.out_dep || v.dep], ['nights', 'stay_length', nightsOf], ['from', 'nearby_label', fromName], ['change', 'h_change', movedShare]];
 /* Skupina filtrov: kľúč, názov a hodnoty letu ako [hodnota, popis]. Čo majú všetky lety rovnaké, to sa neponúka, okrem miesta odletu a počtu nocí. */
 const FAV_GROUPS = [
   ['from', 'nearby_label', v => [[v.flight.out_from, fromName(v)]]],
@@ -24,6 +31,7 @@ const FAV_GROUPS = [
   ['month', 'c_dep', v => [[v.dep.slice(0, 7), `${monthName(v.dep)} ${v.dep.slice(0, 4)}`]]],
   ['stops', 'stops', v => maxStops(v.flight) == null ? [] : [[maxStops(v.flight), stopsText(maxStops(v.flight))]]],
   ['who', 'travellers', v => [[`${persons(v.params)}|${v.params.cabin}`, t('n_people', persons(v.params)) + (v.params.cabin === 'economy' ? '' : `, ${lower(t(v.params.cabin))}`)]]],
+  ['bags', 'bags', v => BAG_KINDS.every(([k]) => v.bags[k] == null) ? [] : BAG_KINDS.some(([k]) => v.bags[k] > 0) ? BAG_KINDS.filter(([k]) => v.bags[k] > 0).map(([k, name]) => [k, t(name)]) : [['none', t('bag_small')]]],
   ['airline', 'f_airlines', v => airlinesOf(v).map(n => [n, n])],
 ];
 const noFavFilter = () => ({ ...Object.fromEntries(FAV_GROUPS.map(([key]) => [key, new Set()])), price: null, hours: null, verified: false });
@@ -39,10 +47,10 @@ const favPasses = (v, f = favView.filter) => FAV_GROUPS.every(([key, , read]) =>
 const favFilterCount = (f = favView.filter) => FAV_GROUPS.filter(([key]) => f[key].size).length + (f.price != null) + (f.hours != null) + f.verified;
 /* Čo už odletelo, je vždy na konci, a čo hodnotu nemá, je za tým, čo ju má. Bez zoradenia idú lety tak, ako ich človek pridával. */
 function sortFavorites(list) {
-  const value = favView.sort ? FAV_SORTS.find(([key]) => key === favView.sort)[2] : v => `${v.created_at}|${String(v.id).padStart(10, '0')}`, price = v => eachPrice(v) ?? Infinity;
+  const value = favView.sort ? FAV_SORTS.find(([key]) => key === favView.sort)[2] : v => `${v.created_at}|${String(v.id).padStart(10, '0')}`, price = v => eachPrice(v) == null ? 1e9 : shownPrice(eachPrice(v)), time = v => total(v.flight) ?? 1e9;
   return [...list].sort((a, b) => {
     const x = value(a), y = value(b), order = x == null || y == null ? (x == null) - (y == null) : (typeof x === 'string' ? x.localeCompare(y, LOCALE()) : x - y) * favView.dir;
-    return a.past - b.past || order || (price(a) === price(b) ? 0 : price(a) - price(b)) || a.dep.localeCompare(b.dep) || a.id - b.id;
+    return a.past - b.past || order || price(a) - price(b) || time(a) - time(b) || a.dep.localeCompare(b.dep) || a.id - b.id;
   });
 }
 
@@ -130,9 +138,9 @@ function renderFavTable(list) {
   const row = v => el('tr', { class: 'flight' + (v.past ? ' past' : ''), 'data-id': v.id, tabindex: 0, title: t('fav_open'), onclick: () => showFavorite(v.id), onkeydown: e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); showFavorite(v.id); } } },
     el('td', { class: 'price' }, price(v)),
     el('td', { class: 'wrap' }, el('b', {}, favoriteName(v)), el('small', {}, peopleText(v.params) + (v.params.cabin === 'economy' ? '' : `, ${lower(t(v.params.cabin))}`)), v.note ? el('small', { class: 'fav-note' }, v.note) : null, v.past ? el('small', {}, t('departed')) : reached(v) ? el('span', { class: 'badge ok' }, t('target_hit', money(v.target))) : null),
-    leg(v, 'out_', v.dep), leg(v, 'in_', v.ret), el('td', {}, el('b', {}, nightsOf(v) == null ? '–' : t('days', nightsOf(v)))), el('td', {}, time(v)),
+    leg(v, 'out_', v.dep), leg(v, 'in_', v.ret), el('td', {}, el('b', {}, nightsOf(v) == null ? '–' : t('days', nightsOf(v)))), el('td', {}, time(v)), el('td', {}, bagLines(v)),
     el('td', { class: 'wrap' }, el('span', { class: 'with-logo' }, airlineLogo(airlinesOf(v).join(', ')), airlinesOf(v).join(', ') || '–')), el('td', {}, changeCell(v)));
-  const head = [['price', 'c_price'], ['from', 'trip'], ['dep', 'c_dep'], [null, 'c_ret'], ['nights', 'stay_length'], ['time', 'c_total'], [null, 'c_airline'], ['change', 'h_change']];
+  const head = [['price', 'c_price'], ['from', 'trip'], ['dep', 'c_dep'], [null, 'c_ret'], ['nights', 'stay_length'], ['time', 'c_total'], [null, 'bags'], [null, 'c_airline'], ['change', 'h_change']];
   const table = $('fav-table');
   if (!table.tHead) table.append(el('thead', {}, el('tr')), el('tbody'));
   swap(table.tHead.rows[0], head.map(([key, text]) => el('th', { 'aria-sort': key && key === favView.sort ? (favView.dir > 0 ? 'ascending' : 'descending') : null }, key ? el('button', { type: 'button', onclick: () => sortFavBy(key) }, t(text) + sortArrow(key)) : el('span', {}, t(text)))));

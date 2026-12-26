@@ -199,6 +199,8 @@
   "show_rest": "Toon de overige {0:datum|data}",
   "show_top": "Toon alleen de beste 10",
   "show_more": "Toon nog {0:vlucht|vluchten}",
+  "same_price": "Ook voor deze prijs:",
+  "same_day": "Andere data met dit vertrek:",
 
   "note_all": "De prijzen gelden voor iedereen samen.",
   "note_kiwi": "De prijzen komen van Kiwi, op Skyscanner zijn ze meestal lager.",
@@ -260,6 +262,12 @@
   "bag_cabin": "{0}× handbagage",
   "bag_checked": "{0}× ruimbagage",
   "bag_small": "alleen een kleine tas onder de stoel",
+  "bag_in": "in de prijs inbegrepen",
+  "bag_some": "inbegrepen voor {0} van {1}",
+  "bag_out": "niet in de prijs inbegrepen",
+  "bag_unknown": "niet bekend",
+  "bag_guess": "Volgens Kiwi. Skyscanner vermeldt de bagage niet.",
+  "bag_weight": "De maatschappij bepaalt het gewicht, voor ruimbagage is dat meestal 23 kg.",
 
   "filters": "Filters",
   "filters_on": "Actieve filters: {0}",
@@ -361,6 +369,9 @@
   "fav_empty": "Nog niets. Klik op het hartje bij een vlucht en Aviora volgt de prijs.",
   "fav_add": "Aan favorieten toevoegen",
   "fav_remove": "Uit favorieten verwijderen",
+  "liked_here": "Je favorieten in deze zoekopdracht",
+  "liked_bags": "In favorieten, opgeslagen met bagage: {0}",
+  "liked_plain": "In favorieten, opgeslagen zonder bagage",
   "fav_added": "Opgeslagen. Je vindt de prijs bij Favorieten.",
   "fav_open": "Verloop en details",
 

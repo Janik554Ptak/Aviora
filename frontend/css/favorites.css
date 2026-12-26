@@ -5,6 +5,14 @@
 .fav-card header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; }
 .fav-legs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; font-variant-numeric: tabular-nums; }
 .fav-legs b { font-weight: 600; font-size: 14px; display: block; }
+.bags { display: flex; flex-wrap: wrap; gap: 2px 16px; font-size: 14px; }
+.bag { display: block; color: var(--ink-2); }
+.bag > i { display: inline-block; width: 1.35em; font-style: normal; font-weight: 600; }
+.bag.in > i, .bag.some > i { color: var(--good); }
+.bag.in, .bag.some { color: var(--ink); }
+.bag-box { display: grid; gap: 6px; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.bag-box .bag { display: grid; grid-template-columns: 1.35em minmax(90px, max-content) minmax(0, 1fr); column-gap: 6px; }
+.bag-box .bag b { font-weight: 600; margin-right: 10px; }
 .fav-note { font-style: italic; color: var(--ink-2); }
 .fav-price, .fav-now { display: flex; align-items: center; gap: 16px; }
 .fav-price strong { font-size: 27px; font-weight: 600; white-space: nowrap; }
@@ -40,6 +48,10 @@
 #fav-groups small { margin-left: 5px; }
 #fav-table .past { opacity: .6; }
 #fav-table .price small { font-weight: 400; }
+#fav-table th, #fav-table td:nth-child(3) small:not(.times), #fav-table td:nth-child(4) small:not(.times), #fav-table .bag { white-space: normal; }  /* keď je málo miesta, popisy sa zalomia, ceny a hodiny nie */
+#fav-table th { vertical-align: bottom; }
+#fav-table .bag { display: flex; }
+#fav-table .bag > i { flex: none; }
 #fav-table th > span { display: block; padding: 11px 7px; }
 #fav-table td .badge { margin-top: 3px; }
 .fav-change { display: flex; align-items: center; gap: 8px; }

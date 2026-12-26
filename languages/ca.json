@@ -199,6 +199,8 @@
   "show_rest": "Mostra {0:data restant|dates restants}",
   "show_top": "Mostra només els 10 millors",
   "show_more": "Mostra {0:vol més|vols més}",
+  "same_price": "També per aquest preu:",
+  "same_day": "Altres dates amb aquesta sortida:",
 
   "note_all": "Els preus són el total per a tothom.",
   "note_kiwi": "Els preus són de Kiwi, a Skyscanner solen ser més baixos.",
@@ -260,6 +262,12 @@
   "bag_cabin": "{0}× de mà",
   "bag_checked": "{0}× facturat",
   "bag_small": "només una bossa petita sota el seient",
+  "bag_in": "inclòs en el preu",
+  "bag_some": "inclòs per a {0} de {1}",
+  "bag_out": "no inclòs en el preu",
+  "bag_unknown": "no se sap",
+  "bag_guess": "Segons Kiwi. Skyscanner no indica l’equipatge.",
+  "bag_weight": "El pes el fixa l’aerolínia; per a l’equipatge facturat sol ser de 23 kg.",
 
   "filters": "Filtres",
   "filters_on": "Filtres actius: {0}",
@@ -361,6 +369,9 @@
   "fav_empty": "Encara res. Fes clic al cor d’un vol i Aviora en seguirà el preu.",
   "fav_add": "Desa als preferits",
   "fav_remove": "Treu dels preferits",
+  "liked_here": "Els teus preferits en aquesta cerca",
+  "liked_bags": "A preferits, desat amb equipatge: {0}",
+  "liked_plain": "A preferits, desat sense equipatge",
   "fav_added": "Desat. Trobaràs el preu a Preferits.",
   "fav_open": "Historial i detalls",
 

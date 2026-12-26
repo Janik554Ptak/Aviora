@@ -199,6 +199,8 @@
   "show_rest": "显示其余 {0:个日期}",
   "show_top": "仅显示前 10 个",
   "show_more": "再显示 {0:个航班}",
+  "same_price": "同样价格还有：",
+  "same_day": "同一出发日的其他日期：",
 
   "note_all": "价格为所有人的总价。",
   "note_kiwi": "价格来自 Kiwi，Skyscanner 通常更低。",
@@ -260,6 +262,12 @@
   "bag_cabin": "{0}× 手提行李",
   "bag_checked": "{0}× 托运行李",
   "bag_small": "仅限座位下方的小包",
+  "bag_in": "包含在价格中",
+  "bag_some": "{1} 人中 {0} 人包含",
+  "bag_out": "不包含在价格中",
+  "bag_unknown": "未知",
+  "bag_guess": "根据 Kiwi 的信息，Skyscanner 不注明行李。",
+  "bag_weight": "重量由航空公司规定，托运行李通常为 23 公斤。",
 
   "filters": "筛选",
   "filters_on": "已启用筛选：{0}",
@@ -361,6 +369,9 @@
   "fav_empty": "还没有内容。点击航班旁的心形，Aviora 就会关注它的价格。",
   "fav_add": "加入收藏",
   "fav_remove": "从收藏中移除",
+  "liked_here": "本次搜索中的收藏",
+  "liked_bags": "已在收藏中，保存时含行李：{0}",
+  "liked_plain": "已在收藏中，保存时不含行李",
   "fav_added": "已保存。你可以在“收藏”中找到价格。",
   "fav_open": "历史和详情",
 

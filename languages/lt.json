@@ -199,6 +199,8 @@
   "show_rest": "Rodyti likusias: {0:data|datos|datų}",
   "show_top": "Rodyti tik 10 geriausių",
   "show_more": "Rodyti dar {0:skrydį|skrydžius|skrydžių}",
+  "same_price": "Už tą pačią kainą dar:",
+  "same_day": "Kitos datos su šiuo išvykimu:",
 
   "note_all": "Kainos nurodytos visiems kartu.",
   "note_kiwi": "Kainos iš „Kiwi“, „Skyscanner“ jos paprastai mažesnės.",
@@ -260,6 +262,12 @@
   "bag_cabin": "{0}× rankinis",
   "bag_checked": "{0}× registruotas",
   "bag_small": "tik mažas krepšys po sėdyne",
+  "bag_in": "įskaičiuotas į kainą",
+  "bag_some": "įskaičiuotas {0} iš {1}",
+  "bag_out": "neįskaičiuotas į kainą",
+  "bag_unknown": "nežinoma",
+  "bag_guess": "Pagal „Kiwi“. „Skyscanner“ bagažo nenurodo.",
+  "bag_weight": "Svorį nustato oro linijos, registruoto bagažo jis dažniausiai 23 kg.",
 
   "filters": "Filtrai",
   "filters_on": "Įjungti filtrai: {0}",
@@ -361,6 +369,9 @@
   "fav_empty": "Dar nieko. Spustelėk širdelę prie skrydžio, ir „Aviora“ stebės jo kainą.",
   "fav_add": "Įtraukti į mėgstamus",
   "fav_remove": "Pašalinti iš mėgstamų",
+  "liked_here": "Tavo mėgstami šioje paieškoje",
+  "liked_bags": "Tarp mėgstamų, išsaugotas su bagažu: {0}",
+  "liked_plain": "Tarp mėgstamų, išsaugotas be bagažo",
   "fav_added": "Išsaugota. Kainą rasi skiltyje Mėgstami.",
   "fav_open": "Istorija ir informacija",
 

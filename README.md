@@ -17,7 +17,7 @@ You pick a place, a period and how many nights you want to stay. Aviora checks e
 - **Anywhere** – no destination in mind? It finds the cheapest places in Europe or in the whole world
 - **Return or one way**, direct flights or flights with stops
 - **Coloured price calendar** – green days are cheap, red days are expensive, two months are filled in a few seconds
-- **Three views** – simple cards, a sortable table with filters, and charts of price by day, length of stay, travel time and airline
+- **Three views** – simple cards, a sortable table with filters, and charts of price by day, length of stay, travel time and airline. At the same price the shorter flight comes first, and the card offers other returns that cost the same
 - **Price check on Skyscanner** – opens the flight on Skyscanner and saves the price shown there
 - **Watch a whole route** – set your price and Aviora checks the entire period every 3 hours, then tells you when something drops to it and checks it on Skyscanner
 - **Price per person** – shown next to the total when more people travel
@@ -25,7 +25,7 @@ You pick a place, a period and how many nights you want to stay. Aviora checks e
 - **Split a group** (Beta) – low fares sometimes have only a few seats left. For 2 to 8 people Aviora can also try every way to divide the group across flights that leave close to each other from the same airport, and shows it when it saves money. It also checks the price for the whole group more precisely
 - **Split the flight** (Beta) – fly out to one city and back from another, or home to a different airport, for example Vienna to Osaka and back from Tokyo to Budapest. It is still one booking, and Aviora shows how much it saves against a regular flight of the same day
 - **Compare flights** – put 2 or 3 flights side by side, the best value in each row is highlighted
-- **Favourites** – saves a flight, checks its price every hour, also in the background, and keeps its price history. The price you verified on Skyscanner is the main one. Sort and filter the flights by price, travel time, nights, departure place and more, and compare them in a table or in charts
+- **Favourites** – saves a flight, checks its price every hour, also in the background, and keeps its price history. The price you verified on Skyscanner is the main one. Sort and filter the flights by price, travel time, nights, departure place, baggage and more, and compare them in a table or in charts. You always see whether a cabin bag and a checked bag are in the price
 - **Keeps running next to the clock** – closing the window only hides it, one click brings you back where you left off, and a sound and a small window in the corner tell you when a search is finished, even over a full-screen game
 - **37 languages and 30 currencies**, light and dark theme, several window modes
 

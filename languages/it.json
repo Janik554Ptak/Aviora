@@ -199,6 +199,8 @@
   "show_rest": "Mostra {0:data rimanente|date rimanenti}",
   "show_top": "Mostra solo i primi 10",
   "show_more": "Mostra {0:altro volo|altri voli}",
+  "same_price": "Anche a questo prezzo:",
+  "same_day": "Altre date con questa partenza:",
 
   "note_all": "I prezzi sono il totale per tutti.",
   "note_kiwi": "I prezzi sono di Kiwi, su Skyscanner di solito sono più bassi.",
@@ -260,6 +262,12 @@
   "bag_cabin": "{0}× a mano",
   "bag_checked": "{0}× in stiva",
   "bag_small": "solo una borsa piccola sotto il sedile",
+  "bag_in": "incluso nel prezzo",
+  "bag_some": "incluso per {0} su {1}",
+  "bag_out": "non incluso nel prezzo",
+  "bag_unknown": "non si sa",
+  "bag_guess": "Secondo Kiwi. Skyscanner non indica il bagaglio.",
+  "bag_weight": "Il peso lo stabilisce la compagnia, per il bagaglio in stiva di solito è 23 kg.",
 
   "filters": "Filtri",
   "filters_on": "Filtri attivi: {0}",
@@ -361,6 +369,9 @@
   "fav_empty": "Ancora niente. Fai clic sul cuore accanto a un volo e Aviora ne seguirà il prezzo.",
   "fav_add": "Aggiungi ai preferiti",
   "fav_remove": "Rimuovi dai preferiti",
+  "liked_here": "I tuoi preferiti in questa ricerca",
+  "liked_bags": "Nei preferiti, salvato con bagaglio: {0}",
+  "liked_plain": "Nei preferiti, salvato senza bagaglio",
   "fav_added": "Salvato. Trovi il prezzo nei Preferiti.",
   "fav_open": "Cronologia e dettagli",
 

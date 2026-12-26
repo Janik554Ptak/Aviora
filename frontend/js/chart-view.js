@@ -106,8 +106,8 @@ function drawNear(box, note) {
     rets.map(ret => [ret ? el('span', { class: 'side' + (ret === p.date_to ? ' on' : '') }, el('span', {}, dayText(ret))) : el('span'), deps.map(dep => cell(dep, ret || dep))])));
 }
 
-/* Najlacnejší let každej dvojice odlet a návrat, overená cena má prednosť. */
+/* Najlacnejší let každej dvojice odlet a návrat, overená cena má prednosť. Pri rovnakej cene ten kratší. */
 const pickPerStay = flights => [...groupBy(flights, stayKey).values()].map(all => {
   const sky = all.filter(f => f.source === 'skyscanner');
-  return (sky.length ? sky : all).reduce((a, b) => a.price <= b.price ? a : b);
+  return lowest(sky.length ? sky : all);
 });

@@ -199,6 +199,8 @@
   "show_rest": "Rādīt atlikušos: {0:datumu|datums|datumi}",
   "show_top": "Rādīt tikai 10 labākos",
   "show_more": "Rādīt vēl {0:lidojumu|lidojumu|lidojumus}",
+  "same_price": "Par tādu pašu cenu arī:",
+  "same_day": "Citi datumi ar šo izlidošanu:",
 
   "note_all": "Cenas ir kopā par visiem.",
   "note_kiwi": "Cenas ir no Kiwi, Skyscanner tās parasti ir zemākas.",
@@ -260,6 +262,12 @@
   "bag_cabin": "{0}× rokas bagāža",
   "bag_checked": "{0}× nododamā bagāža",
   "bag_small": "tikai maza soma zem sēdekļa",
+  "bag_in": "iekļauta cenā",
+  "bag_some": "iekļauta {0} no {1}",
+  "bag_out": "nav iekļauta cenā",
+  "bag_unknown": "nav zināms",
+  "bag_guess": "Pēc Kiwi datiem. Skyscanner bagāžu nenorāda.",
+  "bag_weight": "Svaru nosaka aviokompānija, nododamajai bagāžai tas parasti ir 23 kg.",
 
   "filters": "Filtri",
   "filters_on": "Ieslēgti filtri: {0}",
@@ -361,6 +369,9 @@
   "fav_empty": "Vēl nekā nav. Noklikšķini uz sirds pie lidojuma, un Aviora sekos tā cenai.",
   "fav_add": "Saglabāt izlasē",
   "fav_remove": "Noņemt no izlases",
+  "liked_here": "Tava izlase šajā meklēšanā",
+  "liked_bags": "Izlasē, saglabāts ar bagāžu: {0}",
+  "liked_plain": "Izlasē, saglabāts bez bagāžas",
   "fav_added": "Saglabāts. Cenu atradīsi Izlasē.",
   "fav_open": "Vēsture un informācija",
 

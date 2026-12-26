@@ -199,6 +199,8 @@
   "show_rest": "Tunjukkan baki {0:tarikh}",
   "show_top": "Tunjukkan 10 terbaik sahaja",
   "show_more": "Tunjukkan {0:penerbangan} lagi",
+  "same_price": "Juga pada harga ini:",
+  "same_day": "Tarikh lain dengan pelepasan ini:",
 
   "note_all": "Harga ialah jumlah untuk semua orang.",
   "note_kiwi": "Harga daripada Kiwi, di Skyscanner biasanya lebih rendah.",
@@ -260,6 +262,12 @@
   "bag_cabin": "{0}× bagasi kabin",
   "bag_checked": "{0}× bagasi daftar masuk",
   "bag_small": "hanya beg kecil di bawah tempat duduk",
+  "bag_in": "termasuk dalam harga",
+  "bag_some": "termasuk untuk {0} daripada {1}",
+  "bag_out": "tidak termasuk dalam harga",
+  "bag_unknown": "tidak diketahui",
+  "bag_guess": "Menurut Kiwi. Skyscanner tidak menyatakan bagasi.",
+  "bag_weight": "Berat ditetapkan oleh syarikat penerbangan, biasanya 23 kg untuk bagasi daftar masuk.",
 
   "filters": "Penapis",
   "filters_on": "Penapis aktif: {0}",
@@ -361,6 +369,9 @@
   "fav_empty": "Belum ada. Klik hati di sebelah penerbangan dan Aviora akan memantau harganya.",
   "fav_add": "Simpan dalam kegemaran",
   "fav_remove": "Buang daripada kegemaran",
+  "liked_here": "Kegemaran anda dalam carian ini",
+  "liked_bags": "Dalam kegemaran, disimpan dengan bagasi: {0}",
+  "liked_plain": "Dalam kegemaran, disimpan tanpa bagasi",
   "fav_added": "Disimpan. Harga ada dalam Kegemaran.",
   "fav_open": "Sejarah dan butiran",
 

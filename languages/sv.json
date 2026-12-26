@@ -199,6 +199,8 @@
   "show_rest": "Visa de återstående {0:datumet|datumen}",
   "show_top": "Visa bara de 10 bästa",
   "show_more": "Visa {0:flyg|flyg} till",
+  "same_price": "Även till detta pris:",
+  "same_day": "Andra datum med denna avresa:",
 
   "note_all": "Priserna är totalt för alla.",
   "note_kiwi": "Priserna kommer från Kiwi, på Skyscanner är de oftast lägre.",
@@ -260,6 +262,12 @@
   "bag_cabin": "{0}× handbagage",
   "bag_checked": "{0}× incheckat bagage",
   "bag_small": "bara en liten väska under sätet",
+  "bag_in": "ingår i priset",
+  "bag_some": "ingår för {0} av {1}",
+  "bag_out": "ingår inte i priset",
+  "bag_unknown": "inte känt",
+  "bag_guess": "Enligt Kiwi. Skyscanner anger inte bagaget.",
+  "bag_weight": "Vikten bestäms av flygbolaget, för incheckat bagage är den oftast 23 kg.",
 
   "filters": "Filter",
   "filters_on": "Aktiva filter: {0}",
@@ -361,6 +369,9 @@
   "fav_empty": "Inget ännu. Klicka på hjärtat vid ett flyg så följer Aviora priset.",
   "fav_add": "Spara i favoriter",
   "fav_remove": "Ta bort från favoriter",
+  "liked_here": "Dina favoriter i den här sökningen",
+  "liked_bags": "Bland favoriter, sparat med bagage: {0}",
+  "liked_plain": "Bland favoriter, sparat utan bagage",
   "fav_added": "Sparat. Du hittar priset under Favoriter.",
   "fav_open": "Historik och detaljer",
 

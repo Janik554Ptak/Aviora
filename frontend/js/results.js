@@ -1,6 +1,6 @@
 /* Výsledky hľadania: načítanie, výber letov a prepínanie medzi kartami (cards.js), tabuľkou (table.js) a grafmi (chart-view.js). */
 const TOP = 10, ROWS = 100;
-const state = { id: null, data: null, view: 'simple', order: 'cheapest', all: false, scope: 'dates', rows: ROWS, sort: 'price', dir: 1, open: null, manual: null, compare: [], splits: false, jaws: false, signature: '' };
+const state = { id: null, data: null, view: 'simple', order: 'cheapest', all: false, scope: 'dates', rows: ROWS, sort: 'price', dir: 1, open: null, manual: null, compare: [], splits: false, jaws: false, stays: {}, wide: null, liked: false, signature: '' };
 const noFilters = () => ({ origin: null, stops: null, price: null, hours: null, times: new Set(), back: new Set(), airlines: new Set(), verified: false, jaw: false, bags: null });
 let filter = noFilters();
 
@@ -37,24 +37,32 @@ const groupBy = (list, key) => { const m = new Map(); for (const x of list) { co
 /* Tie isté dni a to isté miesto odletu. Pre ne sa cena overuje. */
 const stayKey = f => `${f.dep}|${f.ret}|${f.origin}`;
 
-/* Jeden let pre každý deň odletu, pri hľadaní „Kamkoľvek“ pre každé miesto. Kde je cena overená, orientačné ceny tých istých dní sa už neberú. */
+/* Rovnaká cena je tá, ktorá sa rovnako ukáže. */
+const shownPrice = euros => Math.round(euros * Math.max(1, rate()));
+/* Poradie letov: cena, pri rovnakej cene kratšia cesta tam aj späť spolu, potom skorší návrat. Let bez známej dĺžky ide za ostatné. */
+const byPrice = (a, b) => shownPrice(a.price) - shownPrice(b.price) || (total(a) ?? 1e9) - (total(b) ?? 1e9) || a.price - b.price || (a.ret > b.ret) - (a.ret < b.ret) || a.id - b.id;
+const lowest = flights => flights.reduce((a, b) => byPrice(a, b) <= 0 ? a : b);
+
+/* Lety jedného termínu, medzi ktorými sa vyberá. Kde je cena overená, orientačné ceny tých istých dní sa už neberú. */
+function poolOf(all, order) {
+  const sky = all.filter(f => f.source === 'skyscanner');
+  // Keď je overený iba priamy let, lety s prestupom ostávajú s cenou z Kiwi.
+  const pool = !sky.length ? all : sky.every(f => maxStops(f) === 0) ? [...sky, ...all.filter(f => f.source === 'kiwi' && maxStops(f) > 0)] : sky;
+  if (order === 'cheapest') return pool;
+  const timed = pool.filter(f => total(f) != null);  // ručne zapísaná cena dĺžku letu nemá
+  return timed.length ? timed : all.filter(f => total(f) != null);
+}
+/* Jeden let pre každý deň odletu, pri hľadaní „Kamkoľvek“ pre každé miesto. */
 function pickPerDate(flights, order) {
-  const pools = [...groupBy([...groupBy(flights, stayKey).values()].flatMap(all => {
-    const sky = all.filter(f => f.source === 'skyscanner');
-    // Keď je overený iba priamy let, lety s prestupom ostávajú s cenou z Kiwi.
-    const pool = !sky.length ? all : sky.every(f => maxStops(f) === 0) ? [...sky, ...all.filter(f => f.source === 'kiwi' && maxStops(f) > 0)] : sky;
-    if (order === 'cheapest') return pool;
-    const timed = pool.filter(f => total(f) != null);  // ručne zapísaná cena dĺžku letu nemá
-    return timed.length ? timed : all.filter(f => total(f) != null);
-  }), f => isPlaces() ? placeOf(f).kiwi : f.dep).values()];
+  const pools = [...groupBy([...groupBy(flights, stayKey).values()].flatMap(all => poolOf(all, order)), f => isPlaces() ? placeOf(f).kiwi : f.dep).values()];
   if (!pools.length) return [];
   const compare = compareBy(pools.flat(), order);
   return pools.map(p => p.reduce((a, b) => compare(a, b) <= 0 ? a : b)).sort(compare);
 }
 function compareBy(every, order) {
   const minPrice = Math.min(...every.map(f => f.price)), minTime = Math.min(...every.map(f => total(f) ?? Infinity));
-  const score = { cheapest: f => f.price, fastest: f => total(f), best: f => .6 * f.price / minPrice + .4 * total(f) / minTime }[order];
-  return (a, b) => score(a) - score(b) || a.price - b.price || a.id - b.id;
+  const score = { cheapest: f => shownPrice(f.price), fastest: f => total(f), best: f => .6 * f.price / minPrice + .4 * total(f) / minTime }[order];
+  return (a, b) => score(a) - score(b) || byPrice(a, b);
 }
 /* Pri presných dátumoch všetky lety. Ten istý let z Kiwi aj Skyscannera je v zozname raz, s overenou cenou. */
 function everyFlight(flights, order) {

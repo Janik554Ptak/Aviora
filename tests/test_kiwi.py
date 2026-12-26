@@ -72,6 +72,12 @@ class Kiwi(unittest.TestCase):
             kiwi.search(params(), "VIE", "2027-05-01", "2027-05-21", price_to=100)  # nič lacnejšie nie je, na to netreba čakať
         self.assertEqual((call.call_count, sleep.call_count, call.call_args.args[0]["price_to"]), (1, 0, 100))
 
+    def test_same_price_puts_the_shorter_flight_first(self):
+        long, short, unknown = flight(500, out_min=900, out_dep="2027-05-01T06:00"), flight(500, out_min=700, in_min=250, out_dep="2027-05-01T07:00"), flight(500, out_min=None, in_min=None)
+        cheap, oneway = flight(499.5, out_min=2000), flight(500, out_min=940, in_min=None, out_dep="2027-05-01T08:00")
+        self.assertEqual(sorted([unknown, long, oneway, short, cheap], key=kiwi.order), [cheap, oneway, short, long, unknown])  # cena rozhoduje prvá
+        self.assertEqual(kiwi.merge([long], [short, cheap]), [cheap, short, long])
+
     def test_direct_flights_are_asked_only_on_their_days(self):
         via = [flight(50 + i, out_stops=1, out_dep="2027-05-03T%02d:30" % i) for i in range(15)]
         with mock.patch.object(kiwi, "search", side_effect=[via]) as search:

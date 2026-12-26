@@ -87,4 +87,9 @@ td .heart, td .heart:hover { vertical-align: middle; margin-left: 4px; padding: 
 .links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .more { justify-self: center; padding: 10px 22px; }
 .none { padding: 34px 20px; text-align: center; color: var(--ink-2); }
+.others { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.others button:not(.link) { padding: 3px 11px; font-size: 14px; }
+.others button small { margin-left: 7px; }
+.liked-line { display: flex; align-items: center; gap: 6px; }
+.liked-line svg { flex: none; width: 14px; height: 14px; color: var(--heart); fill: currentColor; }
 .card-links { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 14px; }

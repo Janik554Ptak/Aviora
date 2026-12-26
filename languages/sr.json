@@ -199,6 +199,8 @@
   "show_rest": "Prikaži preostalih {0:termin|termina|termina}",
   "show_top": "Prikaži samo najboljih 10",
   "show_more": "Prikaži još {0:let|leta|letova}",
+  "same_price": "Po istoj ceni i:",
+  "same_day": "Drugi datumi sa ovim polaskom:",
 
   "note_all": "Cene su ukupne za sve.",
   "note_kiwi": "Cene su sa Kiwija, na Skyscanneru su obično niže.",
@@ -260,6 +262,12 @@
   "bag_cabin": "{0}× ručni",
   "bag_checked": "{0}× predati",
   "bag_small": "samo mala torba ispod sedišta",
+  "bag_in": "u ceni",
+  "bag_some": "u ceni za {0} od {1}",
+  "bag_out": "nije u ceni",
+  "bag_unknown": "nije poznato",
+  "bag_guess": "Prema Kiwiju. Skyscanner ne navodi prtljag.",
+  "bag_weight": "Težinu određuje avio-kompanija, za predati prtljag je to obično 23 kg.",
 
   "filters": "Filteri",
   "filters_on": "Uključeni filteri: {0}",
@@ -361,6 +369,9 @@
   "fav_empty": "Još ništa. Klikni na srce pored leta i Aviora će pratiti njegovu cenu.",
   "fav_add": "Sačuvaj u omiljene",
   "fav_remove": "Ukloni iz omiljenih",
+  "liked_here": "Tvoji omiljeni letovi u ovoj pretrazi",
+  "liked_bags": "Među omiljenima, sačuvan sa prtljagom: {0}",
+  "liked_plain": "Među omiljenima, sačuvan bez prtljaga",
   "fav_added": "Sačuvano. Cenu ćeš naći u odeljku Omiljeno.",
   "fav_open": "Istorija i detalji",
 

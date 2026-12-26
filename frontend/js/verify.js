@@ -8,7 +8,11 @@ function badge(f) {
   return [el('span', { class: 'badge' }, t('estimated')), el('small', { class: job && job.state === 'failed' ? 'bad' : null }, job && job.state === 'failed' ? t('v_' + job.message) : ago(f.fetched_at))];
 }
 const skyUrl = f => f.source === 'skyscanner' && f.url || `/api/flights/${f.id}/skyscanner`;
-const cheapestKiwi = f => state.data.flights.find(x => x.source === 'kiwi' && !x.open_jaw && stayKey(x) === stayKey(f) && ofKind(x, filter.stops));
+/* Najlacnejší let z Kiwi v tie isté dni. Keď toľko stojí aj ten istý let, prednosť má on, aby odkaz otvoril to, čo je na karte. */
+function cheapestKiwi(f) {
+  const stay = stayKey(f), all = state.data.flights.filter(x => x.dep === f.dep && x.source === 'kiwi' && !x.open_jaw && stayKey(x) === stay && ofKind(x, filter.stops));
+  return all.find(x => flightKey(x) === flightKey(f) && shownPrice(x.price) === shownPrice(all[0].price)) || all[0];
+}
 /* O koľko býva Skyscanner lacnejší pri tejto aerolinke. Kým od nej nie sú aspoň tri overené ceny, platí spoločný rozdiel. */
 function gapOf(f) {
   const own = state.data.gap.airlines.filter(([name]) => name === f.airlines).map(([, gap]) => gap).sort((a, b) => a - b);

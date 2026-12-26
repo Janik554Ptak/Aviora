@@ -1,10 +1,11 @@
 """Obľúbené lety a vývoj ich ceny."""
+import json
 import sqlite3
 import threading
 from datetime import datetime, timedelta
 from unittest import mock
 
-from tests.common import AppTest, flight
+from tests.common import AppTest, flight, params
 from currencies import rates
 from database import db
 from desktop import system
@@ -158,6 +159,52 @@ class Favorites(AppTest):
             server.worker.liked.clear()
             self.post(path)
             self.assertEqual((self.one(fid)["status"], server.worker.liked.is_set()), ("queued", True), path)
+        self.http.delete("/api/favorites/%d" % fid, headers=self.head)
+
+    def test_baggage_in_the_price(self):
+        def saved(answer, source="kiwi", **over):
+            sid = self.create(**over).get_json()["id"]
+            data = self.run_worker(sid, lambda p, o, dep, ret, ret_to=None: [flight(500, dep, ret, **answer)])
+            k = data["flights"][0]
+            if source == "skyscanner":
+                db.save_flights(sid, k["dep"], k["ret"], k["origin"], "skyscanner", [flight(430, k["dep"], k["ret"])], lowest=430)
+                k = next(f for f in db.get_flights(sid) if f["source"] == "skyscanner")
+            return self.post("", flight=k["id"]).get_json()["id"], k
+        bags = lambda fid: tuple(self.one(fid)["bags"][k] for k in ("cabin", "checked", "people"))
+        none, k = saved(dict(cabin_bags=0, checked_bags=0), adults=2)
+        self.assertEqual(bags(none), (0, 0, 2))
+        self.post("/%d/check" % none)  # aerolinka zmenila, čo je v cene
+        self.check_favorites([[flight(500, k["dep"], k["ret"], cabin_bags=2, checked_bags=0)]])
+        self.assertEqual(bags(none), (2, 0, 2))
+        self.post("/%d/check" % none)  # Kiwi o batožine mlčí, platí, čo sa vie
+        self.check_favorites([[flight(500, k["dep"], k["ret"])]])
+        self.assertEqual(bags(none), (2, 0, 2))
+        asked, _ = saved(dict(cabin_bags=3, checked_bags=1), adults=2, children=1, child_ages=[5], bags=["checked"])
+        self.assertEqual(bags(asked), (3, 3, 3))  # pýtaná batožina je v cene pre každého
+        sky, _ = saved(dict(cabin_bags=1, checked_bags=0), "skyscanner", nights=7)
+        self.assertEqual(bags(sky), (1, 0, 1))  # Skyscanner ju nepíše, povie ju ten istý let z Kiwi
+        blank, k = saved({}, nights=8)
+        self.assertEqual(bags(blank), (None, None, 1))
+        old = db.get_favorite(blank)  # uložené staršou verziou: údaj je iba pri cene
+        db.set_favorite(blank, flight=json.dumps({x: v for x, v in old["flight"].items() if not x.endswith("_bags")}))
+        db.add_favorite_price(blank, "kiwi", 500, 500, flight(500, k["dep"], k["ret"], cabin_bags=1, checked_bags=1))
+        self.assertEqual(bags(blank), (1, 1, 1))
+        for fid in (none, asked, sky, blank):
+            self.http.delete("/api/favorites/%d" % fid, headers=self.head)
+
+    def test_big_search_keeps_the_favourite(self):
+        sid = self.create(nights=9).get_json()["id"]
+        k = self.run_worker(sid, lambda p, o, dep, ret, ret_to=None: [flight(900, dep, ret, out_dep=dep + "T21:00", out_min=700)])["flights"][0]
+        many = [flight(500, k["dep"], k["ret"], out_dep="%sT%02d:00" % (k["dep"], 6 + n), out_min=400 - n) for n in range(9)] + [flight(900, k["dep"], k["ret"], out_dep=k["dep"] + "T21:00", out_min=700)]
+        job = dict(search_id=sid, dep=k["dep"], ret=k["ret"], origin=k["origin"], rough=0)
+        kept = lambda: [f["out_dep"][11:13] for f in db.get_flights(sid) if (f["dep"], f["ret"]) == (k["dep"], k["ret"])]
+        kiwi.Worker.save(params(jobs=500), job, many)
+        self.assertEqual(kept(), ["14", "13", "12", "11", "10"])  # z rovnako drahých ostanú najkratšie
+        fid = self.post("", flight=next(f["id"] for f in db.get_flights(sid))).get_json()["id"]
+        flight_21 = {x: v for x, v in many[-1].items()}
+        db.set_favorite(fid, flight=json.dumps(flight_21))
+        kiwi.Worker.save(params(jobs=500), job, many)
+        self.assertEqual(kept(), ["14", "13", "12", "11", "10", "21"])
         self.http.delete("/api/favorites/%d" % fid, headers=self.head)
 
     def test_with_a_stop_only_ignores_direct_flights(self):

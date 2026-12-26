@@ -199,6 +199,8 @@
   "show_rest": "Weitere {0:Termin|Termine} anzeigen",
   "show_top": "Nur die besten 10 anzeigen",
   "show_more": "{0:weiteren Flug|weitere Flüge} anzeigen",
+  "same_price": "Zum gleichen Preis auch:",
+  "same_day": "Weitere Termine mit diesem Abflug:",
 
   "note_all": "Die Preise gelten für alle zusammen.",
   "note_kiwi": "Die Preise sind von Kiwi, bei Skyscanner sind sie meist niedriger.",
@@ -260,6 +262,12 @@
   "bag_cabin": "{0}× Handgepäck",
   "bag_checked": "{0}× Aufgabegepäck",
   "bag_small": "nur kleine Tasche unter dem Sitz",
+  "bag_in": "im Preis enthalten",
+  "bag_some": "im Preis für {0} von {1}",
+  "bag_out": "nicht im Preis enthalten",
+  "bag_unknown": "nicht bekannt",
+  "bag_guess": "Laut Kiwi. Skyscanner gibt das Gepäck nicht an.",
+  "bag_weight": "Das Gewicht legt die Airline fest, beim Aufgabegepäck sind es meist 23 kg.",
 
   "filters": "Filter",
   "filters_on": "Aktive Filter: {0}",
@@ -361,6 +369,9 @@
   "fav_empty": "Noch nichts. Klicke bei einem Flug auf das Herz und Aviora verfolgt seinen Preis.",
   "fav_add": "Zu Favoriten hinzufügen",
   "fav_remove": "Aus Favoriten entfernen",
+  "liked_here": "Deine Favoriten in dieser Suche",
+  "liked_bags": "In den Favoriten, gespeichert mit Gepäck: {0}",
+  "liked_plain": "In den Favoriten, gespeichert ohne Gepäck",
   "fav_added": "Gespeichert. Den Preis findest du in den Favoriten.",
   "fav_open": "Verlauf und Details",
 

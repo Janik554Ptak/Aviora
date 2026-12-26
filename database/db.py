@@ -350,7 +350,7 @@ def get_search(search_id):
 def get_flights(search_id):
     with connect() as con:
         return [dict(r) for r in con.execute(
-            "SELECT * FROM flights WHERE search_id = ? ORDER BY price, id", (search_id,))]
+            "SELECT * FROM flights WHERE search_id = ? ORDER BY price, out_min IS NULL, out_min + COALESCE(in_min, 0), id", (search_id,))]
 
 
 def exact_flights(search_id, dep, origin, ret=None):
@@ -792,6 +792,22 @@ def set_favorite(favorite_id, **values):
     with connect(write=True) as con:
         return con.execute("UPDATE favorites SET %s WHERE id = ?" % ", ".join(k + " = ?" for k in values),
                            list(values.values()) + [favorite_id]).rowcount > 0
+
+
+def set_bags(favorite_id, cabin, checked):
+    """Koľko batožiny je v cene obľúbeného letu. Čo Kiwi nepovie, ostane, ako bolo."""
+    with connect(write=True) as con:
+        row = con.execute("SELECT flight FROM favorites WHERE id = ?", (favorite_id,)).fetchone()
+        flight = json.loads(row["flight"]) if row else None
+        told = {k: v for k, v in (("cabin_bags", cabin), ("checked_bags", checked)) if v is not None}
+        if flight and any(flight.get(k) != v for k, v in told.items()):
+            con.execute("UPDATE favorites SET flight = ? WHERE id = ?", (json.dumps(dict(flight, **told), ensure_ascii=False), favorite_id))
+
+
+def liked_flights(dep, ret):
+    """Obľúbené lety v tieto dni."""
+    with connect() as con:
+        return [json.loads(r["flight"]) for r in con.execute("SELECT flight FROM favorites WHERE dep = ? AND ret = ? AND %s" % MINE, (dep, ret))]
 
 
 def delete_favorite(favorite_id):

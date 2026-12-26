@@ -199,6 +199,8 @@
   "show_rest": "Ipakita ang natitirang {0:petsa|petsa}",
   "show_top": "Ipakita lang ang nangungunang 10",
   "show_more": "Magpakita pa ng {0:flight|flight}",
+  "same_price": "Sa parehong presyo rin:",
+  "same_day": "Iba pang petsa sa alis na ito:",
 
   "note_all": "Kabuuan para sa lahat ang mga presyo.",
   "note_kiwi": "Mula sa Kiwi ang mga presyo, karaniwang mas mababa sa Skyscanner.",
@@ -260,6 +262,12 @@
   "bag_cabin": "{0}× hand-carry",
   "bag_checked": "{0}× check-in",
   "bag_small": "maliit na bag lang sa ilalim ng upuan",
+  "bag_in": "kasama sa presyo",
+  "bag_some": "kasama para sa {0} sa {1}",
+  "bag_out": "hindi kasama sa presyo",
+  "bag_unknown": "hindi alam",
+  "bag_guess": "Ayon sa Kiwi. Hindi sinasabi ng Skyscanner ang bagahe.",
+  "bag_weight": "Ang airline ang nagtatakda ng timbang, karaniwang 23 kg para sa check-in.",
 
   "filters": "Mga filter",
   "filters_on": "Mga naka-on na filter: {0}",
@@ -361,6 +369,9 @@
   "fav_empty": "Wala pa. I-click ang puso sa tabi ng flight at susubaybayan ng Aviora ang presyo nito.",
   "fav_add": "I-save sa mga paborito",
   "fav_remove": "Alisin sa mga paborito",
+  "liked_here": "Mga paborito mo sa paghahanap na ito",
+  "liked_bags": "Nasa mga paborito, na-save na may bagahe: {0}",
+  "liked_plain": "Nasa mga paborito, na-save nang walang bagahe",
   "fav_added": "Na-save. Makikita ang presyo sa Mga paborito.",
   "fav_open": "Kasaysayan at mga detalye",
 

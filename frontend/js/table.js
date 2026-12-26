@@ -1,6 +1,6 @@
 /* Podrobná tabuľka výsledkov. */
 const COLUMNS = [
-  ['price', 'c_price', f => f.price], ['place', 'c_place', f => placeOf(f).label], ['source', 'c_state', f => f.source === 'skyscanner' ? 0 : 1], ['dep', 'c_dep', f => f.out_dep || f.dep],
+  ['price', 'c_price', f => shownPrice(f.price)], ['place', 'c_place', f => placeOf(f).label], ['source', 'c_state', f => f.source === 'skyscanner' ? 0 : 1], ['dep', 'c_dep', f => f.out_dep || f.dep],
   ['ret', 'c_ret', f => f.in_dep || f.ret], ['total', 'c_total', f => total(f) ?? 1e9], ['airlines', 'c_airline', f => f.airlines || 'žž'],
 ];
 /* Miesto má zmysel iba pri „Kamkoľvek“, návrat iba pri ceste tam a späť. */
@@ -12,7 +12,7 @@ function sorted(rows) {
   const value = state.sort ? COLUMNS.find(c => c[0] === state.sort)[2] : f => f.dep;
   return [...rows].sort((a, b) => {
     const x = value(a), y = value(b);
-    return (typeof x === 'string' ? x.localeCompare(y, LOCALE()) : x - y) * state.dir || a.price - b.price || a.id - b.id;
+    return (typeof x === 'string' ? x.localeCompare(y, LOCALE()) : x - y) * state.dir || byPrice(a, b);
   });
 }
 function renderTable() {

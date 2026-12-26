@@ -199,6 +199,8 @@
   "show_rest": "Kalan {0:tarihi|tarihi} göster",
   "show_top": "Yalnızca ilk 10’u göster",
   "show_more": "{0:uçuş|uçuş} daha göster",
+  "same_price": "Aynı fiyata ayrıca:",
+  "same_day": "Bu gidişle diğer tarihler:",
 
   "note_all": "Fiyatlar herkes için toplamdır.",
   "note_kiwi": "Fiyatlar Kiwi’den, Skyscanner’da genellikle daha düşüktür.",
@@ -260,6 +262,12 @@
   "bag_cabin": "{0}× kabin bagajı",
   "bag_checked": "{0}× uçak altı bagajı",
   "bag_small": "yalnızca koltuk altına küçük çanta",
+  "bag_in": "fiyata dahil",
+  "bag_some": "{1} kişiden {0} kişi için dahil",
+  "bag_out": "fiyata dahil değil",
+  "bag_unknown": "bilinmiyor",
+  "bag_guess": "Kiwi’ye göre. Skyscanner bagajı belirtmiyor.",
+  "bag_weight": "Ağırlığı havayolu belirler, uçak altı bagajında genellikle 23 kg’dır.",
 
   "filters": "Filtreler",
   "filters_on": "Açık filtreler: {0}",
@@ -361,6 +369,9 @@
   "fav_empty": "Henüz bir şey yok. Bir uçuşun yanındaki kalbe tıkla, Aviora fiyatını izlesin.",
   "fav_add": "Favorilere kaydet",
   "fav_remove": "Favorilerden kaldır",
+  "liked_here": "Bu aramadaki favorilerin",
+  "liked_bags": "Favorilerde, bagajla kaydedildi: {0}",
+  "liked_plain": "Favorilerde, bagajsız kaydedildi",
   "fav_added": "Kaydedildi. Fiyatı Favoriler’de bulursun.",
   "fav_open": "Geçmiş ve ayrıntılar",
 

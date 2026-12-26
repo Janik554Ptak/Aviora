@@ -199,6 +199,8 @@
   "show_rest": "Arată restul de {0:dată|date|de date}",
   "show_top": "Arată doar primele 10",
   "show_more": "Arată încă {0:zbor|zboruri|de zboruri}",
+  "same_price": "Tot la acest preț:",
+  "same_day": "Alte date cu această plecare:",
 
   "note_all": "Prețurile sunt totalul pentru toți.",
   "note_kiwi": "Prețurile sunt de la Kiwi, pe Skyscanner sunt de obicei mai mici.",
@@ -260,6 +262,12 @@
   "bag_cabin": "{0}× de mână",
   "bag_checked": "{0}× de cală",
   "bag_small": "doar o geantă mică sub scaun",
+  "bag_in": "inclus în preț",
+  "bag_some": "inclus pentru {0} din {1}",
+  "bag_out": "nu este inclus în preț",
+  "bag_unknown": "nu se știe",
+  "bag_guess": "Conform Kiwi. Skyscanner nu precizează bagajul.",
+  "bag_weight": "Greutatea este stabilită de compania aeriană, la bagajul de cală este de obicei 23 kg.",
 
   "filters": "Filtre",
   "filters_on": "Filtre active: {0}",
@@ -361,6 +369,9 @@
   "fav_empty": "Încă nimic. Dă clic pe inima unui zbor și Aviora îi va urmări prețul.",
   "fav_add": "Salvează la favorite",
   "fav_remove": "Elimină din favorite",
+  "liked_here": "Favoritele tale în această căutare",
+  "liked_bags": "La favorite, salvat cu bagaj: {0}",
+  "liked_plain": "La favorite, salvat fără bagaj",
   "fav_added": "Salvat. Găsești prețul la Favorite.",
   "fav_open": "Istoric și detalii",
 

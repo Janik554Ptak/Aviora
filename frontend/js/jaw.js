@@ -13,7 +13,7 @@ function jawFlight(j) {
    saves: o koľko je rozbitý lacnejší, check: bežný let je už overený, tento ešte nie, none: v ten deň bežný let nie je. */
 function jawThan(j) {
   const day = state.data.flights.filter(f => f.dep === j.dep && !f.open_jaw), of = source => day.filter(f => f.source === source), low = list => Math.min(...list.map(f => f.price));
-  const kiwi = of('kiwi'), first = kiwi.length ? kiwi.reduce((a, b) => b.fare < a.fare || b.fare === a.fare && b.id < a.id ? b : a) : null;
+  const kiwi = of('kiwi'), before = (a, b) => a.fare - b.fare || (total(a) ?? 1e9) - (total(b) ?? 1e9) || a.id - b.id, first = kiwi.length ? kiwi.reduce((a, b) => before(b, a) < 0 ? b : a) : null;  // ten istý let, ktorý sa overuje spolu s rozbitým (server/server.py)
   const checked = first && of('skyscanner').some(f => stayKey(f) === stayKey(first)) ? low(of('skyscanner')) : null, own = jawFlight(j).price;
   if (!kiwi.length) return { none: true };
   if (j.sky) return checked == null ? null : { price: checked, saves: euro(checked) - euro(own) };
@@ -23,7 +23,7 @@ function jawThan(j) {
 function jawOffers(every) {
   const any = state.data.params.jaw === 'any';
   return state.data.jaws.map(j => ({ ...j, shown: jawFlight(j), than: jawThan(j) })).filter(j => (any || j.sky || !j.than || j.than.none || j.than.saves > 0) && (every || passes(j.shown)))
-    .sort((a, b) => a.shown.price - b.shown.price || a.id - b.id);
+    .sort((a, b) => byPrice(a.shown, b.shown) || a.id - b.id);
 }
 
 function renderJaws() {

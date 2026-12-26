@@ -199,6 +199,8 @@
   "show_rest": "Pokaż pozostałe {0:termin|terminy|terminów}",
   "show_top": "Pokaż tylko 10 najlepszych",
   "show_more": "Pokaż kolejne {0:lot|loty|lotów}",
+  "same_price": "W tej samej cenie także:",
+  "same_day": "Inne terminy z tym wylotem:",
 
   "note_all": "Ceny są łączne za wszystkich.",
   "note_kiwi": "Ceny pochodzą z Kiwi, na Skyscannerze bywają niższe.",
@@ -260,6 +262,12 @@
   "bag_cabin": "{0}× podręczny",
   "bag_checked": "{0}× rejestrowany",
   "bag_small": "tylko mała torba pod siedzenie",
+  "bag_in": "w cenie",
+  "bag_some": "w cenie dla {0} z {1}",
+  "bag_out": "nie ma w cenie",
+  "bag_unknown": "nie wiadomo",
+  "bag_guess": "Według Kiwi. Skyscanner nie podaje bagażu.",
+  "bag_weight": "Wagę ustala linia lotnicza, dla bagażu rejestrowanego to zwykle 23 kg.",
 
   "filters": "Filtry",
   "filters_on": "Włączone filtry: {0}",
@@ -361,6 +369,9 @@
   "fav_empty": "Na razie nic. Kliknij serduszko przy locie, a Aviora będzie śledzić jego cenę.",
   "fav_add": "Zapisz w ulubionych",
   "fav_remove": "Usuń z ulubionych",
+  "liked_here": "Twoje ulubione w tym wyszukiwaniu",
+  "liked_bags": "W ulubionych, zapisany z bagażem: {0}",
+  "liked_plain": "W ulubionych, zapisany bez bagażu",
   "fav_added": "Zapisano. Cenę znajdziesz w Ulubionych.",
   "fav_open": "Historia i szczegóły",
 

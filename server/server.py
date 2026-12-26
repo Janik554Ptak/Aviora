@@ -745,7 +745,7 @@ def verify_jaw(jaw_id):
         flights = [f for f in flights if not f.get("in_from") or jaw.route(f) == j["route"]]
         if not flights:
             raise skyscanner.VerifyError("empty")
-        best = dict(min(flights, key=lambda f: f["price"]), **_bags(p))
+        best = dict(min(flights, key=kiwi.order), **_bags(p))
         db.save_jaw_sky(row["id"], *where, {"price": best["price"], "at": db.now(), "partial": bool(partial), "flight": {k: best.get(k) for k in ("price",) + db.FLIGHT_COLS}})
     verifier.add(("jaw", row["id"]) + where, j["dep"], j["ret"], skyscanner.build_jaw_url(p, j["dep"], j["ret"], j["flight"]), save)
     same_day = [f for f in db.get_flights(row["id"]) if f["dep"] == j["dep"]]
@@ -931,6 +931,7 @@ def favorite_view(f, states):
     kiwi_points = [p for p in points if p["source"] == "kiwi" and p["value"] is not None]
     sky_points = [p for p in points if p["source"] == "skyscanner" and p["value"] is not None]
     main = kiwi_points or sky_points
+    f["bags"] = _bags_of(f)
     last_kiwi = next((p for p in reversed(points) if p["source"] == "kiwi"), None)
     then, change = None, 0
     if sky_points and kiwi_points:
@@ -940,6 +941,13 @@ def favorite_view(f, states):
     return dict(f, open_jaw=not kiwi.usual(f["flight"]), prices=points, sky_previous=sky_points[-2] if len(sky_points) > 1 else None, kiwi_change=change, hit=hit, current=main[-1] if main else None, previous=main[-2] if len(main) > 1 else None, first=main[0] if main else None,
                 sky=sky_points[-1] if sky_points else None, gone=bool(last_kiwi and last_kiwi["price"] is None),
                 past=f["dep"] < date.today().isoformat(), verify=states.get(str(f["id"])))
+
+
+def _bags_of(f):
+    """Koľko kusov každej batožiny je v cene obľúbeného letu. Skyscanner to nepíše, preto to povie Kiwi alebo zadanie, s ktorým sa hľadalo. None: nevie sa."""
+    p, asked = f["params"], _bags(f["params"])
+    told = [f["flight"]] + [x["lowest_flight"] for x in reversed(f["prices"]) if x["source"] == "kiwi" and x["lowest_flight"] and kiwi.same_flight(x["lowest_flight"], f["flight"])]
+    return dict({bag: asked.get(bag + "_bags", next((x[bag + "_bags"] for x in told if x.get(bag + "_bags") is not None), None)) for bag in kiwi.BAGS}, people=p["adults"] + p["children"])
 
 
 @app.get("/api/favorites")
@@ -967,8 +975,10 @@ def add_favorite():
     # Rozbitý let sa porovnáva iba s letmi medzi tými istými mestami.
     alike = (lambda f: kiwi.counts(row["params"], f) and places.same_city(f["out_to"], flight["out_to"])) if kiwi.usual(flight) else (lambda f: not kiwi.usual(f) and jaw.route(f) == jaw.route(flight))
     same_days = [f for f in db.get_flights(flight["search_id"]) if f["source"] == "kiwi" and all(f[k] == flight[k] for k in ("dep", "ret", "origin")) and alike(f)]
-    lowest = min(same_days, key=lambda f: f["price"], default=None)
+    lowest = min(same_days, key=kiwi.order, default=None)
     twin = flight if flight["source"] == "kiwi" else next((f for f in same_days if kiwi.same_flight(f, flight)), None)
+    if twin:  # overený let o batožine nič nevie, povie to ten istý let z Kiwi
+        flight = dict(flight, **{k: twin[k] for k in ("cabin_bags", "checked_bags") if flight[k] is None})
     prices = []
     if twin or lowest:
         prices.append(((twin or lowest)["fetched_at"], "kiwi", twin and twin["price"], (lowest or twin)["price"], lowest or twin))
@@ -1057,7 +1067,7 @@ def _verify_favorite(f, url):
     apart = not kiwi.usual(f["flight"])
 
     def save(flights, partial):
-        lowest = min((x for x in flights if apart or kiwi.usual(x)), key=lambda x: x["price"], default=None)
+        lowest = min((x for x in flights if apart or kiwi.usual(x)), key=kiwi.order, default=None)
         same = next((x for x in flights if kiwi.same_flight(x, f["flight"])), None)
         db.add_favorite_price(f["id"], "skyscanner", same and same["price"], lowest and lowest["price"], lowest)
     verifier.add(("favorite", 0, str(f["id"])), f["dep"], _back(f["params"], f["ret"]), url, save)

@@ -199,6 +199,8 @@
   "show_rest": "Mostrar {0:data restante|datas restantes}",
   "show_top": "Mostrar só os 10 melhores",
   "show_more": "Mostrar mais {0:voo|voos}",
+  "same_price": "Também por este preço:",
+  "same_day": "Outras datas com esta partida:",
 
   "note_all": "Os preços são o total para todos.",
   "note_kiwi": "Os preços são do Kiwi, no Skyscanner costumam ser mais baixos.",
@@ -260,6 +262,12 @@
   "bag_cabin": "{0}× de cabine",
   "bag_checked": "{0}× de porão",
   "bag_small": "só uma mala pequena debaixo do assento",
+  "bag_in": "incluída no preço",
+  "bag_some": "incluída para {0} de {1}",
+  "bag_out": "não incluída no preço",
+  "bag_unknown": "não se sabe",
+  "bag_guess": "Segundo a Kiwi. O Skyscanner não indica a bagagem.",
+  "bag_weight": "O peso é definido pela companhia aérea, na bagagem de porão costuma ser 23 kg.",
 
   "filters": "Filtros",
   "filters_on": "Filtros ativos: {0}",
@@ -361,6 +369,9 @@
   "fav_empty": "Ainda nada. Clica no coração de um voo e a Aviora acompanha o preço.",
   "fav_add": "Guardar nos favoritos",
   "fav_remove": "Remover dos favoritos",
+  "liked_here": "Os teus favoritos nesta pesquisa",
+  "liked_bags": "Nos favoritos, guardado com bagagem: {0}",
+  "liked_plain": "Nos favoritos, guardado sem bagagem",
   "fav_added": "Guardado. Encontras o preço nos Favoritos.",
   "fav_open": "Histórico e detalhes",
 

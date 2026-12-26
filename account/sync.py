@@ -46,7 +46,7 @@ def slim(data, count):
     """Hľadanie bez drahších letov: z každého termínu ostane count najlacnejších a všetko zo Skyscannera, z každého dňa count rozbitých, z vývoja ceny posledné dve."""
     key, left, flights, history = lambda r: (r["dep"], r["ret"], r["origin"], r["source"]), {}, [], {}
     jaws = {}
-    for f in sorted(data["flights"], key=lambda f: f["price"]):
+    for f in sorted(data["flights"], key=lambda f: (f["price"], f.get("out_min") is None, (f.get("out_min") or 0) + (f.get("in_min") or 0))):  # pri rovnakej cene ostane kratší
         left[key(f)] = left.get(key(f), count) - 1
         if f["source"] != "kiwi" or left[key(f)] >= 0:
             flights.append(f)

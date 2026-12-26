@@ -199,6 +199,8 @@
   "show_rest": "Tampilkan {0:tanggal} lainnya",
   "show_top": "Tampilkan 10 terbaik saja",
   "show_more": "Tampilkan {0:penerbangan} lagi",
+  "same_price": "Harga sama juga:",
+  "same_day": "Tanggal lain dengan keberangkatan ini:",
 
   "note_all": "Harga adalah total untuk semua orang.",
   "note_kiwi": "Harga berasal dari Kiwi, di Skyscanner biasanya lebih rendah.",
@@ -260,6 +262,12 @@
   "bag_cabin": "{0}× kabin",
   "bag_checked": "{0}× terdaftar",
   "bag_small": "hanya tas kecil di bawah kursi",
+  "bag_in": "termasuk dalam harga",
+  "bag_some": "termasuk untuk {0} dari {1}",
+  "bag_out": "tidak termasuk dalam harga",
+  "bag_unknown": "tidak diketahui",
+  "bag_guess": "Menurut Kiwi. Skyscanner tidak menyebutkan bagasinya.",
+  "bag_weight": "Berat ditentukan oleh maskapai, untuk bagasi terdaftar biasanya 23 kg.",
 
   "filters": "Filter",
   "filters_on": "Filter aktif: {0}",
@@ -361,6 +369,9 @@
   "fav_empty": "Belum ada. Klik hati di samping penerbangan dan Aviora akan memantau harganya.",
   "fav_add": "Simpan ke favorit",
   "fav_remove": "Hapus dari favorit",
+  "liked_here": "Favoritmu dalam pencarian ini",
+  "liked_bags": "Ada di favorit, disimpan dengan bagasi: {0}",
+  "liked_plain": "Ada di favorit, disimpan tanpa bagasi",
   "fav_added": "Tersimpan. Harganya ada di Favorit.",
   "fav_open": "Riwayat dan detail",
 

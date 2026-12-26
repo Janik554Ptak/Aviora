@@ -199,6 +199,8 @@
   "show_rest": "Hiện {0:lịch bay} còn lại",
   "show_top": "Chỉ hiện 10 mục tốt nhất",
   "show_more": "Hiện thêm {0:chuyến bay}",
+  "same_price": "Cùng giá này còn có:",
+  "same_day": "Ngày khác với chuyến đi này:",
 
   "note_all": "Giá là tổng cho tất cả mọi người.",
   "note_kiwi": "Giá lấy từ Kiwi, trên Skyscanner thường thấp hơn.",
@@ -260,6 +262,12 @@
   "bag_cabin": "{0}× xách tay",
   "bag_checked": "{0}× ký gửi",
   "bag_small": "chỉ túi nhỏ dưới ghế",
+  "bag_in": "đã gồm trong giá",
+  "bag_some": "đã gồm cho {0} trên {1} người",
+  "bag_out": "không gồm trong giá",
+  "bag_unknown": "không rõ",
+  "bag_guess": "Theo Kiwi. Skyscanner không nêu hành lý.",
+  "bag_weight": "Hãng bay quy định cân nặng, hành lý ký gửi thường là 23 kg.",
 
   "filters": "Bộ lọc",
   "filters_on": "Bộ lọc đang bật: {0}",
@@ -361,6 +369,9 @@
   "fav_empty": "Chưa có gì. Bấm vào trái tim cạnh chuyến bay và Aviora sẽ theo dõi giá.",
   "fav_add": "Lưu vào yêu thích",
   "fav_remove": "Bỏ khỏi yêu thích",
+  "liked_here": "Mục yêu thích của bạn trong lần tìm này",
+  "liked_bags": "Trong mục yêu thích, đã lưu kèm hành lý: {0}",
+  "liked_plain": "Trong mục yêu thích, đã lưu không kèm hành lý",
   "fav_added": "Đã lưu. Bạn sẽ thấy giá trong mục Yêu thích.",
   "fav_open": "Lịch sử và chi tiết",
 

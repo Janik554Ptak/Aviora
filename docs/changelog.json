@@ -1,5 +1,34 @@
 [
   {
+    "version": "2.7.4",
+    "en": {
+      "new": [
+        "When another return costs the same, the flight card says so and one click shows it.",
+        "Favourites show whether a cabin bag and a checked bag are in the price: on the card, in the table and in the details. You can also filter by it.",
+        "Favourites that a search finds again are listed above the results, with the price from that search."
+      ],
+      "changed": [
+        "At the same price, the shorter flight is shown."
+      ],
+      "fixed": [
+        "A favourite saved with different baggage no longer seems to be missing from the results."
+      ]
+    },
+    "sk": {
+      "new": [
+        "Keď za rovnakú cenu letí aj iný návrat, karta letu to napíše a jedným kliknutím ho ukáže.",
+        "Pri obľúbených vidno, či je v cene príručná a podaná batožina: na karte, v tabuľke aj v podrobnostiach. Dá sa podľa toho aj filtrovať.",
+        "Obľúbené lety, ktoré hľadanie znova našlo, sú nad výsledkami s cenou z tohto hľadania."
+      ],
+      "changed": [
+        "Pri rovnakej cene sa ukáže kratší let."
+      ],
+      "fixed": [
+        "Obľúbený let uložený s inou batožinou už vo výsledkoch zdanlivo nechýba."
+      ]
+    }
+  },
+  {
     "version": "2.7.3",
     "en": {
       "new": [

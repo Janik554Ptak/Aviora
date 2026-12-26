@@ -6,6 +6,8 @@
   #view-simple { max-width: none; }
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   .cards > :only-child { grid-column: 1 / -1; }
+  #liked { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  #liked > .section-head, #liked > .flight-card:nth-child(2):last-child { grid-column: 1 / -1; }
   #view-advanced { grid-template-columns: 270px minmax(0, 1fr); }
   .plot { height: 310px; }
   .calendar { width: 760px; }

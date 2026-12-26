@@ -207,6 +207,11 @@ def lowest(params, flights):
     return min((f["price"] for f in flights if counts(params, f)), default=None)
 
 
+def order(f):
+    """Podľa čoho sa lety radia: cena, pri rovnakej cene kratšia cesta tam aj späť spolu."""
+    return f["price"], math.inf if f.get("out_min") is None else f["out_min"] + (f.get("in_min") or 0)
+
+
 def kinds(params):
     """Aké lety sa hľadajú: direct (iba priame), via (iba s prestupom) alebo both. Staršie hľadania to nemajú uložené."""
     return params.get("kinds") or ("direct" if params.get("max_stops") == 0 else "both")
@@ -364,11 +369,11 @@ def seats(params):
 
 def merge(flights, more):
     """Pridá lety, ktoré v zozname nie sú. Ten istý let ostane s nižšou cenou."""
-    for f in sorted(more, key=lambda f: f["price"]):
+    for f in sorted(more, key=order):
         same = [x for x in flights if same_flight(x, f)]
         if not any(x["price"] <= f["price"] for x in same):
             flights = [x for x in flights if x not in same] + [f]
-    return sorted(flights, key=lambda f: f["price"])
+    return sorted(flights, key=order)
 
 
 def with_lower(params, origin, dep, ret, flights):
@@ -484,16 +489,15 @@ def cheapest(params, known=None):
     for i in range(0, count if count > 1 else 0, size):
         a, b = first + timedelta(i), min(first + timedelta(i + size - 1), until)
         found += [f for f in _patiently(lambda: quick(params, origins, a, b)) if fits(f)]
-    price = lambda f: f["price"]
-    dates.update(list(dict.fromkeys(days_of(f) for f in sorted(found, key=price)))[:ROUTE_DATES])
+    dates.update(list(dict.fromkeys(days_of(f) for f in sorted(found, key=order)))[:ROUTE_DATES])
     for dep, ret in sorted(dates):  # presná odpoveď nahradí odhad toho istého termínu
         found = [f for f in found if days_of(f) != (dep, ret)] + [f for f in _patiently(lambda: search(params, origins, dep, ret)) if fits(f)]
-    best = min(found, key=price, default=None)
+    best = min(found, key=order, default=None)
     try:
         for dep, ret in sorted(dates) if best else ():
-            best = min(fetch_lower(params, origins, dep, ret, None, best["price"]), key=price, default=best)
+            best = min(fetch_lower(params, origins, dep, ret, None, best["price"]), key=order, default=best)
             if hours.wanted(params):
-                best = min(hours.lower(params, origins, dep, ret, None, best["price"]), key=price, default=best)
+                best = min(hours.lower(params, origins, dep, ret, None, best["price"]), key=order, default=best)
     except KiwiError:
         pass  # presné ceny už sú, druhá kontrola sa zopakuje nabudúce
     return best
@@ -777,10 +781,11 @@ class Worker(threading.Thread):
                 db.save_rough(job["search_id"], job["dep"], flights)
             return
         lowest = min((f["price"] for f in flights if usual(f)), default=None)
-        if params.get("jobs", 0) > 400:  # pri tisícoch letov stačia z každého termínu najlacnejšie, najrýchlejší a oba druhy
-            normal = [f for f in flights if usual(f)]
-            keep = flights[:5] + [min(normal, key=lambda f: f["out_min"] + (f.get("in_min") or 0), default=None)]
-            keep += [min((f for f in normal if is_direct(f) == direct), key=lambda f: f["price"], default=None) for direct in (True, False)]
+        if params.get("jobs", 0) > 400:  # pri tisícoch letov stačia z každého termínu najlacnejšie, najrýchlejší, oba druhy a obľúbené
+            flights = sorted(flights, key=order)
+            normal, liked = [f for f in flights if usual(f)], db.liked_flights(job["dep"], job["ret"])
+            keep = flights[:5] + [f for f in flights if any(same_flight(f, x) for x in liked)] + [min(normal, key=lambda f: f["out_min"] + (f.get("in_min") or 0), default=None)]
+            keep += [min((f for f in normal if is_direct(f) == direct), key=order, default=None) for direct in (True, False)]
             flights = [f for i, f in enumerate(keep) if f and f not in keep[:i]]
         db.save_flights(job["search_id"], job["dep"], job["ret"], job["origin"], "kiwi", flights, lowest=None if first else lowest)
 
@@ -841,8 +846,10 @@ class Worker(threading.Thread):
             narrow = _patiently(lambda: search(fav["params"], both("out_from", "in_to"), fav["dep"], fav["ret"], dest=both("out_to", "in_from"), **at_hours(saved))) if apart \
                 else fetch(fav["params"], saved.get("out_from") or origin, fav["dep"], fav["ret"], **at_hours(saved))
             same = min([f for f in narrow if same_flight(f, saved)] + ([same] if same else []), key=lambda f: f["price"], default=None)
-        lowest = min(flights + ([same] if same else []), key=lambda f: f["price"], default=None)
+        lowest = min(flights + ([same] if same else []), key=order, default=None)
         db.add_favorite_price(fav["id"], "kiwi", same and same["price"], lowest and lowest["price"], lowest)
+        if same:
+            db.set_bags(fav["id"], same.get("cabin_bags"), same.get("checked_bags"))  # batožina patrí k cene, ktorú má Kiwi teraz
         time.sleep(PAUSE)
 
     # ---------- strážené trasy ----------

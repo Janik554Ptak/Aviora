@@ -199,6 +199,8 @@
   "show_rest": "Näita ülejäänuid: {0:kuupäev|kuupäeva}",
   "show_top": "Näita ainult 10 parimat",
   "show_more": "Näita veel: {0:lend|lendu}",
+  "same_price": "Sama hinnaga ka:",
+  "same_day": "Teised kuupäevad sama väljalennuga:",
 
   "note_all": "Hinnad on kõigi peale kokku.",
   "note_kiwi": "Hinnad on Kiwist, Skyscanneris on need tavaliselt madalamad.",
@@ -260,6 +262,12 @@
   "bag_cabin": "{0}× käsipagas",
   "bag_checked": "{0}× äraantav pagas",
   "bag_small": "ainult väike kott istme alla",
+  "bag_in": "hinna sees",
+  "bag_some": "hinna sees {0} inimesele {1}-st",
+  "bag_out": "ei ole hinna sees",
+  "bag_unknown": "pole teada",
+  "bag_guess": "Kiwi andmetel. Skyscanner pagasit ei näita.",
+  "bag_weight": "Kaalu määrab lennufirma, äraantaval pagasil on see tavaliselt 23 kg.",
 
   "filters": "Filtrid",
   "filters_on": "Filtreid sees: {0}",
@@ -361,6 +369,9 @@
   "fav_empty": "Veel pole midagi. Klõpsa lennu juures südamel ja Aviora jälgib selle hinda.",
   "fav_add": "Salvesta lemmikutesse",
   "fav_remove": "Eemalda lemmikutest",
+  "liked_here": "Sinu lemmikud selles otsingus",
+  "liked_bags": "Lemmikutes, salvestatud pagasiga: {0}",
+  "liked_plain": "Lemmikutes, salvestatud ilma pagasita",
   "fav_added": "Salvestatud. Hinna leiad Lemmikute alt.",
   "fav_open": "Ajalugu ja üksikasjad",
 

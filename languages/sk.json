@@ -202,6 +202,8 @@
   "show_rest": "Zobraziť zvyšných {0:termín|termíny|termínov}",
   "show_top": "Zobraziť len 10 najlepších",
   "show_more": "Zobraziť ďalších {0:let|lety|letov}",
+  "same_price": "Za rovnakú cenu aj:",
+  "same_day": "Ďalšie termíny s týmto odletom:",
 
   "note_all": "Ceny sú spolu za všetkých.",
   "note_kiwi": "Ceny sú z Kiwi, na Skyscanneri bývajú nižšie.",
@@ -263,6 +265,12 @@
   "bag_cabin": "{0}× príručná",
   "bag_checked": "{0}× podaná",
   "bag_small": "iba malá taška pod sedadlo",
+  "bag_in": "v cene",
+  "bag_some": "v cene pre {0} z {1}",
+  "bag_out": "nie je v cene",
+  "bag_unknown": "nevie sa",
+  "bag_guess": "Podľa Kiwi, Skyscanner batožinu pri lete neuvádza.",
+  "bag_weight": "Hmotnosť určuje aerolinka, pri podanej batožine je to zvyčajne 23 kg.",
 
   "filters": "Filtre",
   "filters_on": "Zapnuté filtre: {0}",
@@ -364,6 +372,9 @@
   "fav_empty": "Zatiaľ nič. Klikni pri lete na srdiečko a Aviora bude sledovať jeho cenu.",
   "fav_add": "Uložiť do obľúbených",
   "fav_remove": "Odobrať z obľúbených",
+  "liked_here": "Tvoje obľúbené v tomto hľadaní",
+  "liked_bags": "V obľúbených, uložený s batožinou: {0}",
+  "liked_plain": "V obľúbených, uložený bez batožiny",
   "fav_added": "Uložené. Cenu nájdeš v Obľúbených.",
   "fav_open": "História a podrobnosti",
 

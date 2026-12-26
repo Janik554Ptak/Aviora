@@ -199,6 +199,8 @@
   "show_rest": "További {0:időpont|időpont} megjelenítése",
   "show_top": "Csak a legjobb 10 megjelenítése",
   "show_more": "Még {0:járat|járat} megjelenítése",
+  "same_price": "Ugyanennyiért még:",
+  "same_day": "További időpontok ezzel az indulással:",
 
   "note_all": "Az árak mindenkire együtt értendők.",
   "note_kiwi": "Az árak a Kiwitől származnak, a Skyscanneren általában alacsonyabbak.",
@@ -260,6 +262,12 @@
   "bag_cabin": "{0}× kézipoggyász",
   "bag_checked": "{0}× feladott poggyász",
   "bag_small": "csak kis táska az ülés alatt",
+  "bag_in": "benne van az árban",
+  "bag_some": "az árban {1} főből {0} főnek",
+  "bag_out": "nincs benne az árban",
+  "bag_unknown": "nem ismert",
+  "bag_guess": "A Kiwi szerint. A Skyscanner nem írja ki a poggyászt.",
+  "bag_weight": "A súlyt a légitársaság szabja meg, feladott poggyásznál ez általában 23 kg.",
 
   "filters": "Szűrők",
   "filters_on": "Bekapcsolt szűrők: {0}",
@@ -361,6 +369,9 @@
   "fav_empty": "Még semmi. Kattints egy járat szívecskéjére, és az Aviora követi az árát.",
   "fav_add": "Mentés a kedvencek közé",
   "fav_remove": "Eltávolítás a kedvencek közül",
+  "liked_here": "Kedvenceid ebben a keresésben",
+  "liked_bags": "A kedvencek között, poggyásszal mentve: {0}",
+  "liked_plain": "A kedvencek között, poggyász nélkül mentve",
   "fav_added": "Mentve. Az árat a Kedvencek között találod.",
   "fav_open": "Előzmények és részletek",
 

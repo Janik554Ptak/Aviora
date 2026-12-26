@@ -199,6 +199,8 @@
   "show_rest": "Vis de resterende {0:dato|datoer}",
   "show_top": "Vis kun de 10 bedste",
   "show_more": "Vis {0:fly|fly} mere",
+  "same_price": "Også til denne pris:",
+  "same_day": "Andre datoer med denne afrejse:",
 
   "note_all": "Priserne er samlet for alle.",
   "note_kiwi": "Priserne er fra Kiwi, på Skyscanner er de som regel lavere.",
@@ -260,6 +262,12 @@
   "bag_cabin": "{0}× håndbagage",
   "bag_checked": "{0}× indchecket bagage",
   "bag_small": "kun en lille taske under sædet",
+  "bag_in": "inkluderet i prisen",
+  "bag_some": "inkluderet for {0} af {1}",
+  "bag_out": "ikke inkluderet i prisen",
+  "bag_unknown": "vides ikke",
+  "bag_guess": "Ifølge Kiwi. Skyscanner oplyser ikke bagagen.",
+  "bag_weight": "Vægten bestemmes af flyselskabet, for indchecket bagage er den normalt 23 kg.",
 
   "filters": "Filtre",
   "filters_on": "Aktive filtre: {0}",
@@ -361,6 +369,9 @@
   "fav_empty": "Intet endnu. Klik på hjertet ved et fly, så følger Aviora prisen.",
   "fav_add": "Gem i favoritter",
   "fav_remove": "Fjern fra favoritter",
+  "liked_here": "Dine favoritter i denne søgning",
+  "liked_bags": "I favoritter, gemt med bagage: {0}",
+  "liked_plain": "I favoritter, gemt uden bagage",
   "fav_added": "Gemt. Du finder prisen under Favoritter.",
   "fav_open": "Historik og detaljer",
 

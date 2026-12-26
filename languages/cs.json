@@ -199,6 +199,8 @@
   "show_rest": "Zobrazit zbývajících {0:termín|termíny|termínů}",
   "show_top": "Zobrazit jen 10 nejlepších",
   "show_more": "Zobrazit dalších {0:let|lety|letů}",
+  "same_price": "Za stejnou cenu také:",
+  "same_day": "Další termíny s tímto odletem:",
 
   "note_all": "Ceny jsou dohromady za všechny.",
   "note_kiwi": "Ceny jsou z Kiwi, na Skyscanneru bývají nižší.",
@@ -260,6 +262,12 @@
   "bag_cabin": "{0}× příruční",
   "bag_checked": "{0}× odbavené",
   "bag_small": "jen malá taška pod sedadlo",
+  "bag_in": "v ceně",
+  "bag_some": "v ceně pro {0} z {1}",
+  "bag_out": "není v ceně",
+  "bag_unknown": "neví se",
+  "bag_guess": "Podle Kiwi, Skyscanner zavazadla u letu neuvádí.",
+  "bag_weight": "Hmotnost určuje aerolinka, u odbaveného je to obvykle 23 kg.",
 
   "filters": "Filtry",
   "filters_on": "Zapnuté filtry: {0}",
@@ -361,6 +369,9 @@
   "fav_empty": "Zatím nic. Klikni u letu na srdíčko a Aviora bude sledovat jeho cenu.",
   "fav_add": "Uložit do oblíbených",
   "fav_remove": "Odebrat z oblíbených",
+  "liked_here": "Tvoje oblíbené v tomto hledání",
+  "liked_bags": "V oblíbených, uložený se zavazadly: {0}",
+  "liked_plain": "V oblíbených, uložený bez zavazadel",
   "fav_added": "Uloženo. Cenu najdeš v Oblíbených.",
   "fav_open": "Historie a podrobnosti",
 
