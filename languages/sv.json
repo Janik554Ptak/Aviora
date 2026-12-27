@@ -610,6 +610,9 @@
   "e_jaw_need": "Lägg till en andra avreseort eller en stad att resa hem från för att dela flygresan.",
   "sort_by": "Sortera efter",
   "fav_each": "Priserna jämförs per person.",
+  "n_flights": "{0:flyg|flyg}",
+  "fav_alike": "Färger och skillnader jämför bara flyg till samma resmål. Enkelresor och tur och retur jämförs var för sig.",
+  "fav_only": "bara ett flyg, inget att jämföra med än",
   "g_trips": "Resor i kalendern",
   "g_trips_sub": "Varje stapel går från avresa till hemresa och färgen visar priset. Klicka för att öppna resan.",
   "g_from": "Lägsta pris per avreseort"

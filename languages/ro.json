@@ -610,6 +610,9 @@
   "e_jaw_need": "Pentru a împărți zborul, adaugă un al doilea loc de plecare sau un oraș din care te întorci.",
   "sort_by": "Sortează după",
   "fav_each": "Prețurile sunt comparate de persoană.",
+  "n_flights": "{0:zbor|zboruri|de zboruri}",
+  "fav_alike": "Culorile și diferențele compară doar zborurile spre aceeași destinație. Zborurile dus și cele dus-întors sunt comparate separat.",
+  "fav_only": "un singur zbor, încă nu are cu ce fi comparat",
   "g_trips": "Călătoriile în calendar",
   "g_trips_sub": "Fiecare bară merge de la plecare la întoarcere, iar culoarea ei arată prețul. Dă clic pentru a deschide zborul.",
   "g_from": "Cel mai mic preț după locul de plecare"

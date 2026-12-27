@@ -610,6 +610,9 @@
   "e_jaw_need": "Lai sadalītu lidojumu, pievieno otru izlidošanas vietu vai pilsētu, no kuras atgriezies.",
   "sort_by": "Kārtot pēc",
   "fav_each": "Cenas tiek salīdzinātas uz vienu personu.",
+  "n_flights": "{0:lidojumu|lidojums|lidojumi}",
+  "fav_alike": "Krāsas un starpības salīdzina tikai lidojumus uz vienu galamērķi. Vienvirziena un turp un atpakaļ lidojumus salīdzina atsevišķi.",
+  "fav_only": "tikai viens lidojums, vēl nav ar ko salīdzināt",
   "g_trips": "Ceļojumi kalendārā",
   "g_trips_sub": "Josla iet no izlidošanas līdz atgriešanās dienai, un tās krāsa rāda cenu. Noklikšķini, lai atvērtu lidojumu.",
   "g_from": "Zemākā cena pēc izlidošanas vietas"

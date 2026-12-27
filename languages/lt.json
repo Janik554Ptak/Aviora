@@ -610,6 +610,9 @@
   "e_jaw_need": "Kad išskaidytum skrydį, pridėk antrą išvykimo vietą arba miestą, iš kurio grįši.",
   "sort_by": "Rikiuoti pagal",
   "fav_each": "Kainos lyginamos vienam asmeniui.",
+  "n_flights": "{0:skrydis|skrydžiai|skrydžių}",
+  "fav_alike": "Spalvos ir skirtumai lygina tik skrydžius į tą patį tikslą. Skrydžiai į vieną pusę ir pirmyn bei atgal lyginami atskirai.",
+  "fav_only": "tik vienas skrydis, dar nėra su kuo palyginti",
   "g_trips": "Kelionės kalendoriuje",
   "g_trips_sub": "Juosta eina nuo išvykimo iki grįžimo, o jos spalva rodo kainą. Spustelėk, kad atidarytum skrydį.",
   "g_from": "Mažiausia kaina pagal išvykimo vietą"

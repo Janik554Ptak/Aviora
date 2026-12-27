@@ -1,7 +1,28 @@
-/* Obľúbené lety prehľadne: zoradenie, filtre, tabuľka a grafy. Karty kreslí favorites.js.
-   Porovnáva sa cena na osobu, let pre jedného a let pre piatich by sa inak porovnať nedali. */
+/* Obľúbené lety prehľadne: mestá, zoradenie, filtre, tabuľka a grafy. Karty kreslí favorites.js.
+   Porovnáva sa cena na osobu, let pre jedného a let pre piatich by sa inak porovnať nedali. A vždy iba lety do toho istého mesta, Astana s Osakou nesúvisí. */
 const eachPrice = v => mainPrice(v) ? mainPrice(v).value / persons(v.params) : null;
 const eachMoney = euros => favorites.some(v => persons(v.params) > 1) ? t('each', money(euros)) : money(euros);
+/* Mestá, kam obľúbené letia. Kde je najviac letov, to je prvé, a kam už všetko odletelo, to je posledné. */
+function favPlaces(list = favorites) {
+  const found = new Map(), ahead = p => p.list.filter(v => !v.past).length;
+  for (const v of list) { if (!found.has(v.place.key)) found.set(v.place.key, { ...v.place, list: [] }); found.get(v.place.key).list.push(v); }
+  return [...found.values()].sort((a, b) => ahead(b) - ahead(a) || a.label.localeCompare(b.label, LOCALE()));
+}
+/* Čo sa dá porovnať medzi sebou: rovnaké mesto, rovnaká trieda a zvlášť jednosmerné a spiatočné lety. */
+const alikeKey = v => [v.place.key, !!v.params.oneway, v.params.cabin].join('|');
+/* Pre každú takú skupinu niečo vypočíta. Lety, ktoré už odleteli, sa nepočítajú. */
+function perAlike(list, value, count) {
+  const groups = new Map();
+  for (const v of list) if (!v.past && value(v) != null) { const key = alikeKey(v); groups.has(key) ? groups.get(key).push(value(v)) : groups.set(key, [value(v)]); }
+  const done = new Map([...groups].map(([key, values]) => [key, count(values)]));
+  return v => done.get(alikeKey(v));
+}
+/* Najpočetnejšia skupina porovnateľných letov s cenou, aby jeden jednosmerný let neurobil lacné celé mesto. */
+function mostAlike(list) {
+  const groups = new Map();
+  for (const v of list) if (!v.past && eachPrice(v) != null) { const key = alikeKey(v); groups.has(key) ? groups.get(key).push(v) : groups.set(key, [v]); }
+  return [...groups.values()].sort((a, b) => b.length - a.length || !!a[0].params.oneway - !!b[0].params.oneway)[0] || [];
+}
 const nightsOf = v => v.params.oneway ? null : daysBetween(v.dep, v.ret);
 const airlinesOf = v => names({ airlines: oneName(v.flight.airlines) });
 function fromName(v) {
@@ -27,7 +48,7 @@ const FAV_SORTS = [['price', 'c_price', v => eachPrice(v) == null ? null : shown
 const FAV_GROUPS = [
   ['from', 'nearby_label', v => [[v.flight.out_from, fromName(v)]]],
   ['nights', 'stay_length', v => [v.params.oneway ? ['oneway', t('trip_oneway')] : [nightsOf(v), nightsOf(v).toLocaleString(LOCALE())]]],
-  ['to', 'to', v => [[v.params.dest.label, v.params.dest.label]]],
+  ['country', 'ac_country', v => v.place.country ? [[v.place.country, v.place.country]] : []],
   ['month', 'c_dep', v => [[v.dep.slice(0, 7), `${monthName(v.dep)} ${v.dep.slice(0, 4)}`]]],
   ['stops', 'stops', v => maxStops(v.flight) == null ? [] : [[maxStops(v.flight), stopsText(maxStops(v.flight))]]],
   ['who', 'travellers', v => [[`${persons(v.params)}|${v.params.cabin}`, t('n_people', persons(v.params)) + (v.params.cabin === 'economy' ? '' : `, ${lower(t(v.params.cabin))}`)]]],
@@ -35,8 +56,8 @@ const FAV_GROUPS = [
   ['airline', 'f_airlines', v => airlinesOf(v).map(n => [n, n])],
 ];
 const noFavFilter = () => ({ ...Object.fromEntries(FAV_GROUPS.map(([key]) => [key, new Set()])), price: null, hours: null, verified: false });
-const favView = { tab: 'simple', sort: 'price', dir: 1, filter: noFavFilter() }, FAV_TABS = ['simple', 'advanced', 'charts'];
-try {  // zobrazenie a poradie si počítač pamätá, filtre nie, aby nabudúce žiadny let nechýbal
+const favView = { tab: 'simple', sort: 'price', dir: 1, place: null, filter: noFavFilter() }, FAV_TABS = ['simple', 'advanced', 'charts'];
+try {  // zobrazenie a poradie si počítač pamätá, mesto a filtre nie, aby nabudúce žiadny let nechýbal
   const kept = JSON.parse(localStorage.getItem('fav-view'));
   if (FAV_TABS.includes(kept.tab)) favView.tab = kept.tab;
   if (kept.sort === null || FAV_SORTS.some(([key]) => key === kept.sort)) Object.assign(favView, { sort: kept.sort, dir: kept.dir === -1 ? -1 : 1 });
@@ -54,17 +75,41 @@ function sortFavorites(list) {
   });
 }
 
+/* Zvolené mesto, alebo null, keď sú zobrazené všetky. Graf je vždy iba pre jedno, bez výberu pre prvé, v ktorom niečo prešlo filtrom. */
+function favPlace(places) {
+  if (!places.some(p => p.key === favView.place)) favView.place = null;  // posledný let tam už v obľúbených nie je
+  if (places.length < 2) return null;
+  return places.find(p => p.key === favView.place) || (favView.tab === 'charts' ? places.find(p => p.list.some(v => favPasses(v))) || places[0] : null);
+}
+/* Dlaždice miest: koľko letov tam je a od akej ceny na osobu. Kreslia sa, iba keď sa zmenili, inak by sa klik počas kontroly cien stratil. */
+function renderFavPlaces(box, places, now, onPick, all) {
+  const low = p => { const prices = mostAlike(p.list).map(eachPrice); return prices.length ? `${t('from_price')} ${eachMoney(Math.min(...prices))}` : null; };
+  const tiles = places.length < 2 ? [] : [...(all ? [[null, t('kind_all'), '', [t('n_flights', favorites.length)]]] : []), ...places.map(p => [p.key, p.label, p.country, [t('n_flights', p.list.length), low(p)]])];
+  const signature = JSON.stringify([tiles, now]);
+  box.hidden = !tiles.length;
+  if (signature === box.signature) return;
+  box.signature = signature;
+  swap(box, tiles.map(([key, name, country, about]) => el('button', { type: 'button', class: 'place-tile', 'aria-pressed': all || now ? String(key === now) : null, onclick: () => onPick(key) },
+    el('b', {}, name), country ? el('span', {}, country) : null, el('small', {}, about.filter(Boolean).join(' · ')))));
+}
+/* Pri inom meste sú iné ceny aj dĺžky letu, posuvníky a krajina preto začnú znova. */
+const pickFavPlace = key => changeFavView({ place: key, filter: { ...favView.filter, country: new Set(), price: null, hours: null } });
+
 function renderFavView() {
-  const many = favorites.length > 1, tab = many ? favView.tab : 'simple';
+  const many = favorites.length > 1, tab = many ? favView.tab : 'simple', places = favPlaces(), now = many ? favPlace(places) : null, scope = now ? now.list : favorites;
   $('fav-tools').hidden = !many;
-  if (many) renderFavTools();
-  const list = many ? sortFavorites(favorites.filter(v => favPasses(v))) : favorites;
+  renderFavPlaces($('fav-places'), places, now && now.key, pickFavPlace, tab !== 'charts');
+  if (many) renderFavTools(scope);
+  const list = many ? sortFavorites(scope.filter(v => favPasses(v))) : favorites;
+  // Keď sú zobrazené všetky mestá, každé má svoju časť s nadpisom.
+  const parts = now || places.length < 2 ? [[null, list]] : places.map(p => [p, list.filter(v => v.place.key === p.key)]).filter(([, part]) => part.length);
   for (const name of FAV_TABS) $('fav-view-' + name).hidden = tab !== name;
   const nothing = () => el('p', { class: 'none' }, t('none_filter'));
-  if (tab === 'simple') swap($('fav-list'), list.length ? list.map(favoriteCard) : favorites.length ? [nothing()] : routes.length ? [] : [emptyFavorites()]);
-  else if (tab === 'advanced') renderFavTable(list);
-  else renderFavCharts(list);
+  if (tab === 'simple') swap($('fav-list'), list.length ? parts.flatMap(([p, part]) => [p ? el('h3', { class: 'fav-place' }, placeHead(p)) : null, ...part.map(favoriteCard)]).filter(Boolean) : favorites.length ? [nothing()] : routes.length ? [] : [emptyFavorites()]);
+  else if (tab === 'advanced') renderFavTable(list, parts);
+  else renderFavCharts(list, scope);
 }
+const placeHead = p => [p.label, p.country && p.country !== p.label ? el('span', {}, p.country) : null, p.list.filter(v => !v.past).length === 1 ? el('small', {}, t('fav_only')) : null];
 /* Po kliknutí ostane označené to isté tlačidlo, hoci sa medzitým nakreslilo znova. */
 function changeFavView(values) {
   Object.assign(favView, values);
@@ -77,14 +122,14 @@ const sortFavBy = key => changeFavView(nextSort(key, favView));
 const sortArrow = key => key !== favView.sort ? '' : favView.dir > 0 ? ' ↑' : ' ↓';
 
 /* ---------- lišta a filtre ---------- */
-function renderFavTools() {
+function renderFavTools(scope) {
   const f = favView.filter, offers = FAV_GROUPS.map(([key, , read]) => {
     const found = new Map();
-    for (const v of favorites) for (const [value, label] of read(v)) found.set(value, [label, (found.get(value) || [, 0])[1] + 1]);
+    for (const v of scope) for (const [value, label] of read(v)) found.set(value, [label, (found.get(value) || [, 0])[1] + 1]);
     for (const value of f[key]) if (!found.has(value)) f[key].delete(value);  // posledný taký let už v obľúbených nie je
     return [...found].sort(([a], [b]) => typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b), LOCALE()));
   });
-  const some = favorites.some(v => v.sky), all = favorites.every(v => v.sky);
+  const some = scope.some(v => v.sky), all = scope.every(v => v.sky);
   if (!some || all) f.verified = false;
   const count = favFilterCount();
   // Kým sa kontrolujú ceny, zoznam sa kreslí každú chvíľu. Tlačidlá sa menia iba vtedy, keď treba, inak by sa klik stratil.
@@ -102,12 +147,14 @@ function renderFavTools() {
   }
   $('fav-verified').checked = f.verified;
   $('fav-verified-box').hidden = !some || all;
-  $('fav-each').hidden = !favorites.some(v => persons(v.params) > 1);
+  const notes = [scope.some(v => persons(v.params) > 1) ? t('fav_each') : null, favView.tab !== 'simple' && new Set(scope.map(alikeKey)).size > 1 ? t('fav_alike') : null].filter(Boolean);
+  $('fav-each').hidden = !notes.length;
+  $('fav-each').textContent = notes.join(' ');
   $('fav-filtered').hidden = !count;
-  $('fav-filtered').firstElementChild.textContent = `${t('filters_on', count)} (${favorites.filter(v => favPasses(v)).length}/${favorites.length})`;
+  $('fav-filtered').firstElementChild.textContent = `${t('filters_on', count)} (${scope.filter(v => favPasses(v)).length}/${scope.length})`;
   $('fav-filter-toggle').lastElementChild.textContent = t('filters') + (count ? ` (${count})` : '');
 
-  const prices = favorites.map(eachPrice).filter(p => p != null).map(Math.round), times = favorites.map(v => longest(v.flight)).filter(m => m != null);
+  const prices = scope.map(eachPrice).filter(p => p != null).map(Math.round), times = scope.map(v => longest(v.flight)).filter(m => m != null);
   const slider = (id, values, step, value) => { const s = $(id), top = Math.ceil(Math.max(...values, 0) / step) * step, low = Math.min(top, Math.ceil(Math.min(...values, 1e9) / step) * step); s.step = step; s.min = low; s.max = top; s.value = value ?? top; s.disabled = low === top; };
   const wide = Math.max(...prices, 0) - Math.min(...prices, 1e9);
   slider('fav-price', prices, wide > 1000 ? 50 : wide > 200 ? 10 : wide > 60 ? 5 : 1, f.price);
@@ -117,20 +164,20 @@ function renderFavTools() {
 }
 
 /* ---------- tabuľka ---------- */
-/* Najlepšia hodnota je zelená, pri ostatných je rozdiel oproti nej. */
+/* Najlepšia hodnota medzi porovnateľnými letmi je zelená, pri ostatných je rozdiel oproti nej. */
 function besideBest(list, value, show) {
-  const all = list.filter(v => !v.past).map(value).filter(x => x != null), low = Math.min(...all), same = all.every(x => x === low);
-  return v => { const x = value(v); return x == null ? '–' : [el('b', { class: x === low && !same ? 'good' : null }, show(x)), x > low ? el('small', {}, `+${show(x - low)}`) : null]; };
+  const best = perAlike(list, value, all => ({ low: Math.min(...all), same: all.every(x => x === all[0]) }));
+  return v => { const x = value(v), { low, same } = best(v) || { low: x, same: true }; return x == null ? '–' : [el('b', { class: x === low && !same ? 'good' : null }, show(x)), x > low ? el('small', {}, `+${show(x - low)}`) : null]; };
 }
-/* Farby podľa ceny na osobu, tie isté hranice ako v kalendári. */
+/* Farby podľa ceny na osobu medzi porovnateľnými letmi, tie isté hranice ako v kalendári. Jediný let farbu nemá, niet ho s čím porovnať. */
 function favLevels(list) {
-  const prices = list.filter(v => !v.past).map(eachPrice).filter(p => p != null), limits = prices.length ? priceLimits(prices) : [0, 0];
-  return v => eachPrice(v) == null || v.past ? '' : eachPrice(v) <= limits[0] ? 'c1' : eachPrice(v) <= limits[1] ? 'c2' : 'c3';
+  const limits = perAlike(list, eachPrice, prices => prices.length > 1 ? priceLimits(prices) : null);
+  return v => eachPrice(v) == null || v.past || !limits(v) ? '' : eachPrice(v) <= limits(v)[0] ? 'c1' : eachPrice(v) <= limits(v)[1] ? 'c2' : 'c3';
 }
-function renderFavTable(list) {
-  const level = favLevels(list), time = besideBest(list, v => total(v.flight), hours), prices = list.filter(v => !v.past && eachPrice(v) != null).map(v => Math.round(eachPrice(v))), low = Math.min(...prices);
+function renderFavTable(list, parts) {
+  const level = favLevels(list), time = besideBest(list, v => total(v.flight), hours), low = perAlike(list, v => eachPrice(v) == null ? null : Math.round(eachPrice(v)), all => Math.min(...all));
   const price = v => {
-    const n = persons(v.params), each = eachPrice(v), more = each == null || v.past ? 0 : Math.round(each) - low;
+    const n = persons(v.params), each = eachPrice(v), more = each == null || v.past ? 0 : Math.round(each) - low(v);
     if (each == null) return '–';
     return [el('span', { class: level(v) }, eachMoney(each)), more > 0 ? el('small', {}, `+${money(more)}`) : null, n > 1 ? el('small', {}, `${money(mainPrice(v).value)} ${t('total_for', n)}`) : null, el('small', {}, `${v.sky ? '✓ Skyscanner' : 'Kiwi'}, ${ago(mainPrice(v).at)}`)];
   };
@@ -144,7 +191,14 @@ function renderFavTable(list) {
   const table = $('fav-table');
   if (!table.tHead) table.append(el('thead', {}, el('tr')), el('tbody'));
   swap(table.tHead.rows[0], head.map(([key, text]) => el('th', { 'aria-sort': key && key === favView.sort ? (favView.dir > 0 ? 'ascending' : 'descending') : null }, key ? el('button', { type: 'button', onclick: () => sortFavBy(key) }, t(text) + sortArrow(key)) : el('span', {}, t(text)))));
-  swap(table.tBodies[0], list.length ? list.map(row) : [el('tr', {}, el('td', { colspan: head.length, class: 'none' }, t('none_filter')))]);
+  swap(table.tBodies[0], list.length ? parts.flatMap(([p, part]) => [p ? el('tr', { class: 'fav-place' }, el('th', { colspan: head.length, scope: 'colgroup' }, el('div', {}, placeHead(p)))) : null, ...part.map(row)]).filter(Boolean) : [el('tr', {}, el('td', { colspan: head.length, class: 'none' }, t('none_filter')))]);
+  fitFavTable();
+}
+/* Batožina je v jednom riadku, a iba keď by sa tabuľka nezmestila, zalomí sa. */
+function fitFavTable() {
+  const table = $('fav-table');
+  table.classList.remove('tight');
+  table.classList.toggle('tight', table.offsetWidth > table.parentElement.clientWidth);
 }
 /* Malá čiara vývoja ceny a o koľko percent sa zmenila od uloženia. Percentá sa dajú porovnať aj pri rôznom počte ľudí. */
 function changeCell(v) {
@@ -156,11 +210,12 @@ function changeCell(v) {
 }
 
 /* ---------- grafy ---------- */
-function renderFavCharts(list) {
-  renderFavCharts.list = list;
+/* list: čo prešlo filtrom, scope: všetky lety do toho istého mesta */
+function renderFavCharts(list, scope) {
+  Object.assign(renderFavCharts, { list, scope });
   const width = $('fav-view-charts').clientWidth, rows = list.filter(v => !v.past && eachPrice(v) != null);
   if (!width) return;  // skrytá stránka nemá šírku, nakreslí sa, až keď ju človek otvorí
-  const signature = JSON.stringify([SETTINGS.lang, SETTINGS.currency, width, list.length, favorites.length, rows.map(v => [v.id, eachPrice(v), v.dep, v.ret])]);
+  const signature = JSON.stringify([SETTINGS.lang, SETTINGS.currency, width, list.length, scope.length, rows.map(v => [v.id, eachPrice(v), v.dep, v.ret])]);
   if (signature === renderFavCharts.signature) return;  // bublina pod myšou nezmizne pri každej kontrole
   renderFavCharts.signature = signature;
   $('fav-no-chart').hidden = rows.length > 0;
@@ -169,9 +224,10 @@ function renderFavCharts(list) {
   if (!rows.length) return;
 
   // Farba patrí miestu odletu, filter ju nezmení. Pri viac než troch miestach by sa farby plietli.
-  const places = [...new Map(favorites.filter(v => !v.past).map(v => [v.flight.out_from, fromName(v)]))].sort((a, b) => a[0].localeCompare(b[0]));
+  const places = [...new Map(scope.filter(v => !v.past).map(v => [v.flight.out_from, fromName(v)]))].sort((a, b) => a[0].localeCompare(b[0]));
   const several = places.length > 1 && places.length < 4, colorOf = v => several ? `--o${places.findIndex(([code]) => code === v.flight.out_from) + 1}` : '--kiwi';
-  const dates = v => datesOf(v.dep, v.ret, v.params.oneway), points = rows.map(v => ({ v, id: v.id, price: eachPrice(v), out_min: v.flight.out_min, in_min: v.flight.in_min }));
+  // Časová os ukáže všetky lety, najlepšie lety a ďalšie grafy iba tie, ktoré sa dajú porovnať.
+  const main = mostAlike(rows), dates = v => datesOf(v.dep, v.ret, v.params.oneway), points = main.map(v => ({ v, id: v.id, price: eachPrice(v), out_min: v.flight.out_min, in_min: v.flight.in_min }));
   const best = order => { const known = order === 'cheapest' ? points : points.filter(p => total(p) != null); return known.length ? [...known].sort(compareBy(known, order))[0] : null; };
   $('fav-kpis').replaceChildren(...['cheapest', 'best', 'fastest'].map(order => [order, best(order)]).filter(([, p]) => p).map(([order, { v, price }]) =>
     el('button', { type: 'button', class: 'card kpi', title: order === 'best' ? t('best_tip') : t('fav_open'), onclick: () => showFavorite(v.id) }, el('span', {}, t(order)), el('b', {}, order === 'fastest' ? hours(total(v.flight)) : eachMoney(price)),
@@ -189,7 +245,7 @@ function renderFavCharts(list) {
   // Najnižšia cena podľa počtu nocí, miesta odletu a aerolinky. Pri jedinej možnosti niet čo porovnať.
   for (const [id, read, color] of [['fav-by-nights', v => nightsOf(v) == null ? [] : [[nightsOf(v), t('days', nightsOf(v))]]], ['fav-by-from', v => [[v.flight.out_from, fromName(v)]], colorOf], ['fav-by-air', v => airlinesOf(v).map(n => [n, n])]]) {
     const lowest = new Map();
-    for (const v of rows) for (const [key, label] of read(v)) if (!(lowest.has(key) && lowest.get(key).price <= eachPrice(v))) lowest.set(key, { key, label, price: eachPrice(v), color: color ? color(v) : '--kiwi' });
+    for (const v of main) for (const [key, label] of read(v)) if (!(lowest.has(key) && lowest.get(key).price <= eachPrice(v))) lowest.set(key, { key, label, price: eachPrice(v), color: color ? color(v) : '--kiwi' });
     $(id).parentElement.hidden = lowest.size < 2;
     if (lowest.size > 1) drawBars($(id), [...lowest.values()].sort((a, b) => id === 'fav-by-nights' ? a.key - b.key : a.price - b.price).map(x => ({ label: x.label, values: [[{ key: x.key, color: x.color }, x.price]] })), [], null, eachMoney);
   }
@@ -212,5 +268,6 @@ function setupFavView() {
     setupFavView.timer = setTimeout(renderFavView, 80);
     $(`fav-${key}-text`).textContent = favView.filter[key] == null ? t(key === 'price' ? 'any_price' : 'any_length') : key === 'price' ? eachMoney(favView.filter.price) : `${favView.filter.hours} h`;
   });
-  new ResizeObserver(() => { if (renderFavCharts.list && favView.tab === 'charts') renderFavCharts(renderFavCharts.list); }).observe($('fav-view-charts'));
+  new ResizeObserver(() => requestAnimationFrame(fitFavTable)).observe($('fav-table').parentElement);
+  new ResizeObserver(() => { if (renderFavCharts.list && favView.tab === 'charts') renderFavCharts(renderFavCharts.list, renderFavCharts.scope); }).observe($('fav-view-charts'));
 }

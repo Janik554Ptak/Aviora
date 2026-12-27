@@ -11,6 +11,7 @@ from database import db
 from desktop import system
 from flights import kiwi
 from languages import texts
+from places import places
 from server import server
 
 
@@ -190,6 +191,28 @@ class Favorites(AppTest):
         db.add_favorite_price(blank, "kiwi", 500, 500, flight(500, k["dep"], k["ret"], cabin_bags=1, checked_bags=1))
         self.assertEqual(bags(blank), (1, 1, 1))
         for fid in (none, asked, sky, blank):
+            self.http.delete("/api/favorites/%d" % fid, headers=self.head)
+
+    def test_city_of_the_flight(self):
+        sid = self.create().get_json()["id"]
+        k = self.run_worker(sid, lambda p, o, dep, ret, ret_to=None: [flight(500, dep, ret)])["flights"][0]
+        fid = self.post("", flight=k["id"]).get_json()["id"]
+        saved = db.get_favorite(fid)
+
+        def city(kind, code, lands, lang="en"):
+            places.use(lang)
+            db.set_favorite(fid, flight=json.dumps(dict(saved["flight"], out_to=lands)), params=json.dumps(dict(saved["params"], dest=places.known({"type": kind, "kiwi": code}))))
+            return tuple(self.one(fid)["place"][x] for x in ("key", "label", "country"))
+        try:
+            osaka = ("Osaka", "Osaka", "Japan")
+            self.assertEqual([city("city", "Osaka", "KIX"), city("airport", "KIX", "KIX"), city("country", "JP", "ITM")], [osaka] * 3)  # jedno mesto, akokoľvek sa hľadalo
+            self.assertEqual(city("country", "JP", "NRT"), ("Tokyo", "Tokyo", "Japan"))
+            self.assertEqual(city("airport", "NQZ", "NQZ"), ("NQZ", "Astana", "Kazakhstan"))
+            self.assertEqual(city("city", "Tokyo", "HND", "sk"), ("Tokyo", "Tokio", "Japonsko"))
+            self.assertEqual(city("city", "Osaka", None), osaka)      # staré uloženie bez letiska príletu
+            self.assertEqual(city("airport", "KIX", "XXX"), osaka)    # letisko, ktoré appka nepozná
+        finally:
+            places.use("sk")
             self.http.delete("/api/favorites/%d" % fid, headers=self.head)
 
     def test_big_search_keeps_the_favourite(self):

@@ -1,5 +1,36 @@
 [
   {
+    "version": "2.7.5",
+    "en": {
+      "new": [
+        "Favourites are split by destination. Tiles at the top show the number of flights and the lowest price, one click leaves only that destination.",
+        "The same tiles are on the home page."
+      ],
+      "changed": [
+        "Charts in favourites always show one destination.",
+        "You can filter favourites by country."
+      ],
+      "fixed": [
+        "The colours and price differences in favourites no longer mix destinations. A flight to Osaka is not compared with a flight to Astana.",
+        "Baggage in the table of favourites breaks into several lines only when the table would not fit."
+      ]
+    },
+    "sk": {
+      "new": [
+        "Obľúbené sú rozdelené podľa destinácie. Dlaždice hore ukazujú počet letov a najnižšiu cenu, jedným kliknutím ostane iba tá destinácia.",
+        "Tie isté dlaždice sú aj na úvodnej stránke."
+      ],
+      "changed": [
+        "Grafy v obľúbených sú vždy pre jednu destináciu.",
+        "Obľúbené sa dajú filtrovať podľa krajiny."
+      ],
+      "fixed": [
+        "Farby a rozdiely cien v obľúbených už nemiešajú destinácie. Let do Osaky sa neporovnáva s letom do Astany.",
+        "Batožina v tabuľke obľúbených sa láme na viac riadkov, iba keď by sa tabuľka nezmestila."
+      ]
+    }
+  },
+  {
     "version": "2.7.4",
     "en": {
       "new": [

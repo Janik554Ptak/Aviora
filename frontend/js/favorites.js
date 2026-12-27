@@ -106,8 +106,14 @@ function renderFavorites() {
   const now = list => list.filter(v => !v.past).sort((a, b) => reached(b) - reached(a) || change1(a) - change1(b));
   const top = [...now(routes), ...now(favorites)].slice(0, 5);
   $('home-favorites').hidden = !top.length;
+  renderFavPlaces($('home-places'), favPlaces(favorites.filter(v => !v.past)), null, key => openFavorites(key));
   swap($('home-fav-list'), top.map(v => v.route ? routeCard(v) : favoriteCard(v)));
   if (openFavorite != null) renderFavorite();
+}
+/* Obľúbené sa otvoria celé, alebo iba s jedným mestom. */
+function openFavorites(place = null) {
+  if (place !== favView.place) pickFavPlace(place);
+  location.hash = 'oblubene';
 }
 const emptyFavorites = () => el('div', { class: 'card empty-page' }, icon('heart'), el('p', {}, t('fav_empty')), el('button', { type: 'button', class: 'primary', onclick: () => { location.hash = ''; setTimeout(() => $(form.origin ? 'dest' : 'origin').focus(), 60); } }, t('search')));
 async function removeFavorite(v) {
@@ -208,8 +214,7 @@ function drawTrend(box, who, kiwi, sky = []) {
 
 function setupFavorites() {
   setupFavView();
-  $('open-favorites').addEventListener('click', () => { location.hash = 'oblubene'; });
-  $('all-favorites').addEventListener('click', () => { location.hash = 'oblubene'; });
+  for (const id of ['open-favorites', 'all-favorites']) $(id).addEventListener('click', () => openFavorites());
   $('check-all').addEventListener('click', async () => { await api('/favorites/check', { method: 'POST' }).catch(e => toast(e.message)); loadFavorites(); });
   $('fav').addEventListener('close', () => { openFavorite = null; });
 }

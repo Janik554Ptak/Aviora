@@ -610,6 +610,9 @@
   "e_jaw_need": "Lennu jagamiseks lisa teine lähtekoht või linn, kust naased.",
   "sort_by": "Järjesta",
   "fav_each": "Hindu võrreldakse inimese kohta.",
+  "n_flights": "{0:lend|lendu}",
+  "fav_alike": "Värvid ja vahed võrdlevad ainult lende samasse sihtkohta. Ühe suuna ja edasi-tagasi lende võrreldakse eraldi.",
+  "fav_only": "ainult üks lend, pole veel millegagi võrrelda",
   "g_trips": "Reisid kalendris",
   "g_trips_sub": "Riba ulatub väljumisest tagasilennuni ja selle värv näitab hinda. Lennu avamiseks klõpsa.",
   "g_from": "Madalaim hind lähtekoha järgi"

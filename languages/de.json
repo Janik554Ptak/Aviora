@@ -610,6 +610,9 @@
   "e_jaw_need": "Um den Flug aufzuteilen, füge einen zweiten Abflugort oder eine Stadt für den Rückflug hinzu.",
   "sort_by": "Sortieren nach",
   "fav_each": "Die Preise werden pro Person verglichen.",
+  "n_flights": "{0:Flug|Flüge}",
+  "fav_alike": "Farben und Unterschiede vergleichen nur Flüge zum selben Ziel. Hinflüge und Hin- und Rückflüge werden getrennt verglichen.",
+  "fav_only": "nur ein Flug, noch nichts zum Vergleichen",
   "g_trips": "Reisen im Kalender",
   "g_trips_sub": "Der Balken reicht vom Abflug bis zum Rückflug, seine Farbe zeigt den Preis. Klicke, um den Flug zu öffnen.",
   "g_from": "Niedrigster Preis nach Abflugort"

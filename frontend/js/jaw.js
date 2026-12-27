@@ -111,4 +111,4 @@ async function jawBody() {
   return { jaw: form.jaw, back_from: form.back_from };
 }
 /* Mená miest v zozname obľúbených: rozbitý let má dve cesty. */
-const favoriteName = v => v.open_jaw ? `${v.flight.out_from} → ${v.flight.out_to}, ${v.flight.in_from} → ${v.flight.in_to}` : `${v.flight.out_from} – ${v.params.dest.label}`;
+const favoriteName = v => v.open_jaw ? `${v.flight.out_from} → ${v.flight.out_to}, ${v.flight.in_from} → ${v.flight.in_to}` : `${v.flight.out_from} – ${v.place.label}`;

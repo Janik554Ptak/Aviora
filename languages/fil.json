@@ -610,6 +610,9 @@
   "e_jaw_need": "Para mahati ang flight, magdagdag ng ikalawang lugar ng alis o lungsod na babalikan.",
   "sort_by": "Ayusin ayon sa",
   "fav_each": "Inihahambing ang mga presyo bawat tao.",
+  "n_flights": "{0:flight|flight}",
+  "fav_alike": "Ang mga kulay at pagkakaiba ay para lang sa mga flight sa iisang destinasyon. Hiwalay na inihahambing ang one way at round trip.",
+  "fav_only": "iisang flight lang, wala pang maihahambing",
   "g_trips": "Mga biyahe sa kalendaryo",
   "g_trips_sub": "Mula alis hanggang balik ang bawat bar at ang kulay nito ang nagpapakita ng presyo. I-click para buksan ang flight.",
   "g_from": "Pinakamababang presyo ayon sa lugar ng alis"

@@ -610,6 +610,9 @@
   "e_jaw_need": "Da podeliš let, dodaj drugo mesto polaska ili grad iz kog se vraćaš.",
   "sort_by": "Poređaj po",
   "fav_each": "Cene se porede po osobi.",
+  "n_flights": "{0:let|leta|letova}",
+  "fav_alike": "Boje i razlike porede samo letove na isto odredište. Letovi u jednom smeru i povratni letovi porede se odvojeno.",
+  "fav_only": "samo jedan let, još nema s čim da se uporedi",
   "g_trips": "Putovanja u kalendaru",
   "g_trips_sub": "Traka ide od polaska do povratka, a njena boja pokazuje cenu. Klikni da otvoriš let.",
   "g_from": "Najniža cena po mestu polaska"

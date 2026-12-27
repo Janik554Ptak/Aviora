@@ -610,6 +610,9 @@
   "e_jaw_need": "Để tách chuyến bay, hãy thêm nơi khởi hành thứ hai hoặc thành phố để bay về.",
   "sort_by": "Sắp xếp theo",
   "fav_each": "Giá được so sánh theo đầu người.",
+  "n_flights": "{0:chuyến bay}",
+  "fav_alike": "Màu sắc và chênh lệch chỉ so sánh các chuyến bay đến cùng một nơi. Vé một chiều và vé khứ hồi được so sánh riêng.",
+  "fav_only": "chỉ có một chuyến bay, chưa có gì để so sánh",
   "g_trips": "Các chuyến đi trên lịch",
   "g_trips_sub": "Mỗi thanh kéo dài từ ngày đi đến ngày về, màu sắc cho biết giá. Bấm để mở chuyến bay.",
   "g_from": "Giá thấp nhất theo nơi khởi hành"

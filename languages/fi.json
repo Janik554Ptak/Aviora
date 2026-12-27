@@ -610,6 +610,9 @@
   "e_jaw_need": "Lennon voi jakaa, kun lisäät toisen lähtöpaikan tai kaupungin, josta palaat.",
   "sort_by": "Järjestä",
   "fav_each": "Hintoja verrataan henkilöä kohden.",
+  "n_flights": "{0:lento|lentoa}",
+  "fav_alike": "Värit ja erot vertaavat vain saman kohteen lentoja. Yhdensuuntaisia ja meno-paluulentoja verrataan erikseen.",
+  "fav_only": "vain yksi lento, ei vielä mitään verrattavaa",
   "g_trips": "Matkat kalenterissa",
   "g_trips_sub": "Palkki ulottuu lähdöstä paluuseen, ja sen väri kertoo hinnan. Avaa lento napsauttamalla.",
   "g_from": "Alin hinta lähtöpaikan mukaan"

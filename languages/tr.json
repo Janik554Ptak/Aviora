@@ -610,6 +610,9 @@
   "e_jaw_need": "Uçuşu bölmek için ikinci bir kalkış yeri ya da dönüş yapacağın bir şehir ekle.",
   "sort_by": "Sırala",
   "fav_each": "Fiyatlar kişi başı karşılaştırılır.",
+  "n_flights": "{0:uçuş|uçuş}",
+  "fav_alike": "Renkler ve farklar yalnızca aynı yere giden uçuşları karşılaştırır. Tek yön ve gidiş dönüş uçuşlar ayrı karşılaştırılır.",
+  "fav_only": "tek uçuş, henüz karşılaştıracak bir şey yok",
   "g_trips": "Takvimdeki yolculuklar",
   "g_trips_sub": "Çubuk gidişten dönüşe kadar uzanır, rengi fiyatı gösterir. Uçuşu açmak için tıkla.",
   "g_from": "Kalkış yerine göre en düşük fiyat"

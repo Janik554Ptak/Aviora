@@ -610,6 +610,9 @@
   "e_jaw_need": "Para dividir o voo, adiciona um segundo local de partida ou uma cidade de onde voltar.",
   "sort_by": "Ordenar por",
   "fav_each": "Os preços são comparados por pessoa.",
+  "n_flights": "{0:voo|voos}",
+  "fav_alike": "As cores e as diferenças comparam apenas voos para o mesmo destino. Os voos só de ida e os de ida e volta são comparados à parte.",
+  "fav_only": "só um voo, ainda não há com que comparar",
   "g_trips": "Viagens no calendário",
   "g_trips_sub": "Cada barra vai da partida ao regresso e a cor mostra o preço. Clica para abrir o voo.",
   "g_from": "Preço mais baixo por local de partida"

@@ -610,6 +610,9 @@
   "e_jaw_need": "Para dividir el vuelo, añade un segundo lugar de salida o una ciudad desde la que volver.",
   "sort_by": "Ordenar por",
   "fav_each": "Los precios se comparan por persona.",
+  "n_flights": "{0:vuelo|vuelos}",
+  "fav_alike": "Los colores y las diferencias comparan solo vuelos al mismo destino. Los de ida y los de ida y vuelta se comparan por separado.",
+  "fav_only": "solo un vuelo, aún no hay con qué comparar",
   "g_trips": "Viajes en el calendario",
   "g_trips_sub": "Cada barra va de la salida al regreso y su color muestra el precio. Haz clic para abrir el vuelo.",
   "g_from": "Precio más bajo por lugar de salida"

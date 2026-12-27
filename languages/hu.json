@@ -610,6 +610,9 @@
   "e_jaw_need": "A megosztáshoz adj hozzá egy második indulási helyet vagy egy várost, ahonnan visszatérsz.",
   "sort_by": "Rendezés",
   "fav_each": "Az árakat személyenként hasonlítjuk össze.",
+  "n_flights": "{0:járat|járat}",
+  "fav_alike": "A színek és a különbségek csak az azonos úti célra tartó járatokat hasonlítják össze. Az egyirányú és a retúr utak külön szerepelnek.",
+  "fav_only": "csak egy járat, még nincs mihez hasonlítani",
   "g_trips": "Utazások a naptárban",
   "g_trips_sub": "A sáv az indulástól a visszaútig tart, a színe az árat mutatja. Kattints a járat megnyitásához.",
   "g_from": "Legalacsonyabb ár indulási helyenként"

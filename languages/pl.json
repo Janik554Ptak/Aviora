@@ -610,6 +610,9 @@
   "e_jaw_need": "Aby rozdzielić lot, dodaj drugie miejsce wylotu albo miasto, z którego wrócisz.",
   "sort_by": "Sortuj według",
   "fav_each": "Ceny są porównywane na osobę.",
+  "n_flights": "{0:lot|loty|lotów}",
+  "fav_alike": "Kolory i różnice porównują tylko loty do tego samego miejsca. Loty w jedną stronę i w obie strony są porównywane osobno.",
+  "fav_only": "tylko jeden lot, nie ma jeszcze z czym porównać",
   "g_trips": "Podróże w kalendarzu",
   "g_trips_sub": "Pasek biegnie od wylotu do powrotu, a jego kolor pokazuje cenę. Kliknij, aby otworzyć lot.",
   "g_from": "Najniższa cena według miejsca wylotu"

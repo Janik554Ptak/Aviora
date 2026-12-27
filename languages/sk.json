@@ -613,6 +613,9 @@
   "e_jaw_need": "Rozbiť let ide, keď pridáš druhé miesto odletu alebo mesto, z ktorého sa vrátiš.",
   "sort_by": "Zoradiť podľa",
   "fav_each": "Ceny sa porovnávajú na osobu.",
+  "n_flights": "{0:let|lety|letov}",
+  "fav_alike": "Farby a rozdiely porovnávajú iba lety do tej istej destinácie. Jednosmerné a spiatočné lety sa porovnávajú zvlášť.",
+  "fav_only": "jediný let, zatiaľ niet s čím porovnať",
   "g_trips": "Cesty v kalendári",
   "g_trips_sub": "Pruh ide od odletu po návrat a jeho farba ukazuje cenu. Kliknutím otvoríš let.",
   "g_from": "Najnižšia cena podľa miesta odletu"

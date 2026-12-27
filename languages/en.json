@@ -613,6 +613,9 @@
   "e_jaw_need": "To split the flight, add a second departure place or a city to return from.",
   "sort_by": "Sort by",
   "fav_each": "Prices are compared per person.",
+  "n_flights": "{0:flight|flights}",
+  "fav_alike": "Colours and differences compare only flights to the same destination. One-way and return flights are compared separately.",
+  "fav_only": "only one flight, nothing to compare yet",
   "g_trips": "Trips on the calendar",
   "g_trips_sub": "Each bar runs from departure to return and its colour shows the price. Click to open the flight.",
   "g_from": "Lowest price by departure place"

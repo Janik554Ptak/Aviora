@@ -610,6 +610,9 @@
   "e_jaw_need": "Legg til et avreisested til eller en by å reise hjem fra for å dele flyreisen.",
   "sort_by": "Sorter etter",
   "fav_each": "Prisene sammenlignes per person.",
+  "n_flights": "{0:fly|fly}",
+  "fav_alike": "Farger og forskjeller sammenligner bare fly til samme reisemål. Enveisreiser og tur-retur sammenlignes hver for seg.",
+  "fav_only": "bare ett fly, ingenting å sammenligne med ennå",
   "g_trips": "Reiser i kalenderen",
   "g_trips_sub": "Hver stolpe går fra avreise til hjemreise, og fargen viser prisen. Klikk for å åpne reisen.",
   "g_from": "Laveste pris etter avreisested"

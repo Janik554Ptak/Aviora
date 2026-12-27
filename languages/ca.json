@@ -610,6 +610,9 @@
   "e_jaw_need": "Per dividir el vol, afegeix un segon lloc de sortida o una ciutat des d’on tornar.",
   "sort_by": "Ordena per",
   "fav_each": "Els preus es comparen per persona.",
+  "n_flights": "{0:vol|vols}",
+  "fav_alike": "Els colors i les diferències comparen només vols a la mateixa destinació. Els d'anada i els d'anada i tornada es comparen per separat.",
+  "fav_only": "només un vol, encara no hi ha res per comparar",
   "g_trips": "Viatges al calendari",
   "g_trips_sub": "Cada barra va de la sortida a la tornada i el color mostra el preu. Fes clic per obrir el vol.",
   "g_from": "Preu més baix per lloc de sortida"

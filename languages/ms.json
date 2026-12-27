@@ -610,6 +610,9 @@
   "e_jaw_need": "Untuk memisahkan penerbangan, tambah tempat berlepas kedua atau bandar untuk pulang.",
   "sort_by": "Isih mengikut",
   "fav_each": "Harga dibandingkan bagi setiap orang.",
+  "n_flights": "{0:penerbangan}",
+  "fav_alike": "Warna dan beza hanya membandingkan penerbangan ke destinasi yang sama. Penerbangan sehala dan pergi balik dibandingkan berasingan.",
+  "fav_only": "hanya satu penerbangan, belum ada bandingan",
   "g_trips": "Perjalanan dalam kalendar",
   "g_trips_sub": "Setiap bar bermula dari berlepas hingga pulang dan warnanya menunjukkan harga. Klik untuk membuka penerbangan.",
   "g_from": "Harga terendah mengikut tempat berlepas"

@@ -931,7 +931,7 @@ def favorite_view(f, states):
     kiwi_points = [p for p in points if p["source"] == "kiwi" and p["value"] is not None]
     sky_points = [p for p in points if p["source"] == "skyscanner" and p["value"] is not None]
     main = kiwi_points or sky_points
-    f["bags"] = _bags_of(f)
+    f["bags"], f["place"] = _bags_of(f), _city_of(f)
     last_kiwi = next((p for p in reversed(points) if p["source"] == "kiwi"), None)
     then, change = None, 0
     if sky_points and kiwi_points:
@@ -948,6 +948,13 @@ def _bags_of(f):
     p, asked = f["params"], _bags(f["params"])
     told = [f["flight"]] + [x["lowest_flight"] for x in reversed(f["prices"]) if x["source"] == "kiwi" and x["lowest_flight"] and kiwi.same_flight(x["lowest_flight"], f["flight"])]
     return dict({bag: asked.get(bag + "_bags", next((x[bag + "_bags"] for x in told if x.get(bag + "_bags") is not None), None)) for bag in kiwi.BAGS}, people=p["adults"] + p["children"])
+
+
+def _city_of(f):
+    """Mesto, kam obľúbený let letí, a jeho krajina. Podľa letiska príletu, preto let uložený pod „Osaka“ aj pod „Osaka Kansai (KIX)“ patrí k tomu istému mestu."""
+    dest = f["params"]["dest"]
+    city = places.of_airport(f["flight"].get("out_to")) or places.of_airport(places.main_airport(dest["kiwi"])) or dict(dest, country="")
+    return {"key": city["kiwi"], "label": city["label"].removesuffix(" (%s)" % city["kiwi"]), "country": city["country"]}
 
 
 @app.get("/api/favorites")
