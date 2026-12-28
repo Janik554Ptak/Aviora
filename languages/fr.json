@@ -374,6 +374,11 @@
   "liked_plain": "Dans les favoris, enregistré sans bagage",
   "fav_added": "Enregistré. Le prix se trouve dans les Favoris.",
   "fav_open": "Historique et détails",
+  "stop_wait": "Attente de {0}",
+  "stop_night": "de nuit",
+  "stop_move": "changement d'aéroport",
+  "stop_times": "Les heures sont locales.",
+  "stop_unknown": "Kiwi n'a pas encore indiqué la durée de l'escale.",
 
   "watch": "Surveiller le trajet",
   "watch_on": "Surveillé jusqu’à {0}",

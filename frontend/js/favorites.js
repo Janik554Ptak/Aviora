@@ -139,11 +139,34 @@ async function verifyFavorite(id) {
     else await loadFavorites();
   } catch (err) { toast(err.message); }
 }
+/* ---------- prestupy ---------- */
+const openStops = new Set(), askedStops = new Set();  // ktoré cesty otvoreného letu sú rozkliknuté; pri ktorých letoch sa na prestupy už pýtalo
+const unknownStops = v => ['out', 'in'].some(side => v.way[side] && !v.way[side].path);
+/* Riadok s mestom prestupu a dĺžkou čakania. Po rozkliknutí celá cesta po jednotlivých letoch. */
+function stopsBox(v, side) {
+  const way = v.way[side], days = at => { const n = daysBetween(way.path[0].dep, at); return n ? el('sup', {}, `+${n}`) : null; };
+  if (!way) return null;
+  const places = way.stops.map(s => s.wait == null ? s.city : `${s.city} ${hours(s.wait)}`).join(', ');
+  const point = (at, end) => el('li', { class: 'point' }, el('b', {}, clock(at), days(at)), el('div', {}, end.city === end.code ? end.code : `${end.city} (${end.code})`, end.name ? el('small', {}, end.name) : null));
+  const air = s => el('li', { class: 'air' }, airlineLogo(oneName(s.airline)), el('div', {}, [oneName(s.airline), s.number].filter(Boolean).join(' '), el('small', {}, hours(s.min))));
+  const wait = s => el('li', { class: 'wait' }, el('span'), el('div', {}, el('b', {}, t('stop_wait', hours(s.wait))), s.night ? el('span', { class: 'badge' }, t('stop_night')) : null, s.move ? el('span', { class: 'badge warn' }, t('stop_move')) : null));
+  return el('details', { class: 'stops', open: openStops.has(side), ontoggle: e => { if (e.target.isConnected) openStops[e.target.open ? 'add' : 'delete'](side); } },
+    el('summary', {}, el('span', {}, stopsText(v.flight[side + '_stops']) + (places ? ': ' : ''), el('b', {}, places)), icon('down')),
+    way.path ? [el('ol', { class: 'way' }, way.path.map((s, i) => [point(s.dep, s.from), air(s), point(s.arr, s.to), way.stops[i] ? wait(way.stops[i]) : null])), el('p', { class: 'hint' }, t('stop_times'))]
+      : el('p', { class: 'hint' }, t(checking(v) ? 'loading' : 'stop_unknown')));
+}
+
 function showFavorite(id) {
+  if (openFavorite !== id) openStops.clear();
   openFavorite = id;
   $('fav-body').replaceChildren();
   if (!$('fav').open) $('fav').showModal();
   renderFavorite();
+  const v = favorites.find(x => x.id === id);
+  if (v && unknownStops(v) && checkable(v) && !checking(v) && !askedStops.has(id)) {  // let uložený bez prestupov si ich hneď dopýta
+    askedStops.add(id);
+    api(`/favorites/${id}/check`, { method: 'POST' }).then(loadFavorites).catch(() => {});
+  }
 }
 function renderFavorite() {
   const v = favorites.find(x => x.id === openFavorite);
@@ -180,7 +203,7 @@ function renderFavorite() {
     v.sky && v.sky.price == null ? el('p', { class: 'hint' }, t('sky_other')) : null,
     v.sky && v.kiwi_change && !v.past && !busy ? el('p', { class: 'hint' }, t('sky_old')) : null,
     cheaper ? el('p', { class: 'hint' }, t('fav_cheaper', withEach(cheaper.lowest, p), oneName((cheaper.lowest_flight || {}).airlines) || '', clock((cheaper.lowest_flight || {}).out_dep))) : null,
-    el('div', { class: 'fav-flight' }, legRow(Object.assign({}, f, { airlines: oneName(f.airlines), out_airlines: oneName(f.out_airlines) }), 'out_'), legRow(Object.assign({}, f, { airlines: oneName(f.airlines), in_airlines: oneName(f.in_airlines) }), 'in_'),
+    el('div', { class: 'fav-flight' }, legRow(Object.assign({}, f, { airlines: oneName(f.airlines), out_airlines: oneName(f.out_airlines) }), 'out_'), stopsBox(v, 'out'), legRow(Object.assign({}, f, { airlines: oneName(f.airlines), in_airlines: oneName(f.in_airlines) }), 'in_'), stopsBox(v, 'in'),
       el('p', { class: 'hint' }, oneName(f.airlines))),
     el('section', { class: 'bag-box' }, el('h4', {}, t('bags')), BAG_KINDS.map(([kind, name]) => el('p', { class: `bag ${bagState(v, kind)}` }, el('i', { 'aria-hidden': 'true' }, bagMark(v, kind)), el('b', {}, t(name)), el('span', {}, bagWords(v, kind)))),
       el('small', {}, [bagGuess(v) ? t('bag_guess') : null, t('bag_weight')].filter(Boolean).join(' '))),

@@ -30,6 +30,7 @@ PAGES = 3              # toľko odpovedí po sebe sa načíta pri presnom dátum
 CHECK = 1.3            # toľko otázok má priemerne druhá kontrola jedného dňa
 LOWER = 5              # toľkokrát po sebe sa najviac pýta, či je v ten deň niečo ešte lacnejšie
 BAGS = {"cabin": "hand_bags", "checked": "hold_bags"}
+PATH = {"from": "from", "to": "to", "from_city": "fromCity", "to_city": "toCity", "from_name": "fromName", "to_name": "toName", "airline": "carrierName", "number": "flightNumber"}  # čo sa o jednom lete cesty uloží -> názov na Kiwi
 EMPTY_WAITS = (3, 7)   # Kiwi občas na pár sekúnd vracia prázdne odpovede, preto sa „bez letu“ ešte dvakrát overí
 EMPTY_LATER = 8        # hľadanie prázdny termín overí až na konci, najskôr po toľkých sekundách
 RETRY_WAITS = (4, 12)  # sekundy pred ďalším pokusom po chybe
@@ -171,13 +172,21 @@ def _codes(segments):
     return [s["carrier"] for s in segments if s.get("carrier")]
 
 
+def _path(segments):
+    """Jednotlivé lety cesty s prestupom, aby sa dalo ukázať, kde a ako dlho sa stojí. Priamy let ich nemá."""
+    if len(segments) < 2:
+        return None
+    seconds = lambda s: s["durationSeconds"] if type(s.get("durationSeconds")) in (int, float) else 0
+    return [dict({k: s.get(name) for k, name in PATH.items()}, dep=str(s.get("departureTime"))[:16], arr=str(s.get("arrivalTime"))[:16], min=round(seconds(s) / 60) or None) for s in segments]
+
+
 def _leg(prefix, leg):
     names = _airlines(leg["segments"])
     return names, {
         prefix + "from": leg["from"], prefix + "to": leg["to"],
         prefix + "dep": leg["departureTime"][:16], prefix + "arr": leg["arrivalTime"][:16],
         prefix + "min": round(leg["durationSeconds"] / 60), prefix + "stops": leg["stops"],
-        prefix + "via": ", ".join(leg["route"][1:-1]), prefix + "airlines": ", ".join(names)}
+        prefix + "via": ", ".join(leg["route"][1:-1]), prefix + "airlines": ", ".join(names), prefix + "path": _path(leg["segments"])}
 
 
 def to_flight(item):
@@ -507,6 +516,11 @@ def same_flight(a, b):
     return all(a.get(k) == b.get(k) for k in db.FLIGHT_KEY)
 
 
+def same_stops(a, b):
+    """Či sa prestupuje na tých istých letiskách. Kým to pri jednom z letov nie je známe, rozdiel sa nepredpokladá."""
+    return all(not a.get(k) or not b.get(k) or a[k] == b[k] for k in ("out_via", "in_via"))
+
+
 class DirectDays:
     """V ktoré dni sa na trase lieta priamo. Kiwi to povie jednou odpoveďou za celý týždeň, takže sa netreba pýtať pri každom termíne."""
     def __init__(self, params):
@@ -831,7 +845,7 @@ class Worker(threading.Thread):
     def check_favorite(fav):
         """Pozrie iba tie isté dni: cenu uloženého letu aj najlacnejší let, ktorý sa vtedy predáva. Rozbitý let sa porovnáva iba s letmi medzi tými istými mestami."""
         from flights import jaw
-        saved, apart = fav["flight"], not usual(fav["flight"])
+        saved, apart, narrow = fav["flight"], not usual(fav["flight"]), []
         origin = saved.get("origin") or fav["params"]["origin"]["kiwi"]
         if apart:
             flights = jaw.again(fav["params"], saved, fav["dep"], fav["ret"])
@@ -848,8 +862,9 @@ class Worker(threading.Thread):
             same = min([f for f in narrow if same_flight(f, saved)] + ([same] if same else []), key=lambda f: f["price"], default=None)
         lowest = min(flights + ([same] if same else []), key=order, default=None)
         db.add_favorite_price(fav["id"], "kiwi", same and same["price"], lowest and lowest["price"], lowest)
-        if same:
-            db.set_bags(fav["id"], same.get("cabin_bags"), same.get("checked_bags"))  # batožina patrí k cene, ktorú má Kiwi teraz
+        if same:  # batožina patrí k cene, ktorú má Kiwi teraz
+            way = next((f for f in [same] + flights + narrow if same_flight(f, saved) and same_stops(f, saved)), {})
+            db.tell_favorite(fav["id"], **{k: same.get(k) for k in ("cabin_bags", "checked_bags")}, **{k: way.get(k) for k in db.PATHS})
         time.sleep(PAUSE)
 
     # ---------- strážené trasy ----------

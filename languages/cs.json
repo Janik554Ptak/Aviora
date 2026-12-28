@@ -374,6 +374,11 @@
   "liked_plain": "V oblíbených, uložený bez zavazadel",
   "fav_added": "Uloženo. Cenu najdeš v Oblíbených.",
   "fav_open": "Historie a podrobnosti",
+  "stop_wait": "Čekání {0}",
+  "stop_night": "přes noc",
+  "stop_move": "změna letiště",
+  "stop_times": "Časy jsou místní.",
+  "stop_unknown": "Jak dlouho se čeká, Kiwi zatím neprozradilo.",
 
   "watch": "Hlídat trasu",
   "watch_on": "Hlídám do {0}",

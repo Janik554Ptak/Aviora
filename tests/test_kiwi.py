@@ -38,6 +38,10 @@ class Kiwi(unittest.TestCase):
 
     def test_empty_answer_is_checked_again(self):
         seg = lambda a, b: {"from": a, "to": b, "departureTime": "2027-05-01T10:00:00", "arrivalTime": "2027-05-01T12:00:00", "durationSeconds": 7200, "stops": 0, "route": [a, b], "segments": [{"carrier": "FR"}]}
+        part = lambda a, b, **more: dict({"from": a, "to": b, "toCity": "City " + b, "toName": "Airport " + b, "departureTime": "2027-05-01T10:00:00", "arrivalTime": "2027-05-01T12:00:00", "durationSeconds": 6600, "carrier": "CA", "carrierName": "Air China", "flightNumber": "CA720"}, **more)
+        way = kiwi.to_flight({"price": 1, "outbound": dict(seg("BUD", "HND"), stops=1, route=["BUD", "PEK", "HND"], segments=[part("BUD", "PEK"), part("PEK", "HND", durationSeconds="?")]), "inbound": seg("HND", "BUD")})
+        self.assertEqual(way["out_path"][0], {"from": "BUD", "to": "PEK", "from_city": None, "to_city": "City PEK", "from_name": None, "to_name": "Airport PEK", "airline": "Air China", "number": "CA720", "dep": "2027-05-01T10:00", "arr": "2027-05-01T12:00", "min": 110})
+        self.assertEqual((way["out_via"], way["out_path"][1]["min"], way["in_path"]), ("PEK", None, None))  # priamy let prestupy nemá
         item, p = {"price": 50, "outbound": seg("VIE", "NAP"), "inbound": seg("NAP", "VIE"), "bookingUrl": "javascript:alert(1)"}, params(dest=places.find("neapol")[0])
         ask = lambda answers: (mock.patch.object(kiwi, "_call", side_effect=answers), mock.patch.object(kiwi.time, "sleep"))
         for answers, found in (([[], [item]], 1), ([[], [], []], 0)):  # výpadok sa prekoná, naozaj prázdny deň ostane prázdny

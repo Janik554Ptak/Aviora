@@ -374,6 +374,11 @@
   "liked_plain": "Tarp mėgstamų, išsaugotas be bagažo",
   "fav_added": "Išsaugota. Kainą rasi skiltyje Mėgstami.",
   "fav_open": "Istorija ir informacija",
+  "stop_wait": "Laukimas {0}",
+  "stop_night": "per naktį",
+  "stop_move": "oro uosto keitimas",
+  "stop_times": "Laikas nurodytas vietinis.",
+  "stop_unknown": "„Kiwi“ dar nenurodė, kiek trunka persėdimas.",
 
   "watch": "Stebėti maršrutą",
   "watch_on": "Stebima iki {0}",

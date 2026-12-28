@@ -374,6 +374,11 @@
   "liked_plain": "Favorilerde, bagajsız kaydedildi",
   "fav_added": "Kaydedildi. Fiyatı Favoriler’de bulursun.",
   "fav_open": "Geçmiş ve ayrıntılar",
+  "stop_wait": "Bekleme {0}",
+  "stop_night": "gece boyunca",
+  "stop_move": "havalimanı değişikliği",
+  "stop_times": "Saatler yereldir.",
+  "stop_unknown": "Kiwi aktarmanın ne kadar sürdüğünü henüz bildirmedi.",
 
   "watch": "Rotayı izle",
   "watch_on": "{0} altı izleniyor",

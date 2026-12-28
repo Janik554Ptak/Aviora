@@ -374,6 +374,11 @@
   "liked_plain": "Izlasē, saglabāts bez bagāžas",
   "fav_added": "Saglabāts. Cenu atradīsi Izlasē.",
   "fav_open": "Vēsture un informācija",
+  "stop_wait": "Gaidīšana {0}",
+  "stop_night": "pa nakti",
+  "stop_move": "lidostas maiņa",
+  "stop_times": "Laiki ir vietējie.",
+  "stop_unknown": "Kiwi vēl nav norādījis, cik ilga ir pārsēšanās.",
 
   "watch": "Sekot maršrutam",
   "watch_on": "Sekoju līdz {0}",

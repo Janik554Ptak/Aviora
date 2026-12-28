@@ -374,6 +374,11 @@
   "liked_plain": "已在收藏中，保存时不含行李",
   "fav_added": "已保存。你可以在“收藏”中找到价格。",
   "fav_open": "历史和详情",
+  "stop_wait": "等待 {0}",
+  "stop_night": "过夜",
+  "stop_move": "需换机场",
+  "stop_times": "时间均为当地时间。",
+  "stop_unknown": "Kiwi 尚未提供中转时长。",
 
   "watch": "关注航线",
   "watch_on": "关注至 {0}",

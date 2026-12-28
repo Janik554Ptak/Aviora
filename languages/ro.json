@@ -374,6 +374,11 @@
   "liked_plain": "La favorite, salvat fără bagaj",
   "fav_added": "Salvat. Găsești prețul la Favorite.",
   "fav_open": "Istoric și detalii",
+  "stop_wait": "Așteptare {0}",
+  "stop_night": "peste noapte",
+  "stop_move": "schimbare de aeroport",
+  "stop_times": "Orele sunt locale.",
+  "stop_unknown": "Kiwi nu a spus încă cât durează escala.",
 
   "watch": "Urmărește ruta",
   "watch_on": "Urmăresc până la {0}",

@@ -377,6 +377,11 @@
   "liked_plain": "V obľúbených, uložený bez batožiny",
   "fav_added": "Uložené. Cenu nájdeš v Obľúbených.",
   "fav_open": "História a podrobnosti",
+  "stop_wait": "Čakanie {0}",
+  "stop_night": "cez noc",
+  "stop_move": "zmena letiska",
+  "stop_times": "Časy sú miestne.",
+  "stop_unknown": "Ako dlho sa stojí, Kiwi zatiaľ neprezradilo.",
 
   "watch": "Strážiť trasu",
   "watch_on": "Strážim do {0}",

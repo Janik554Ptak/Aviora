@@ -374,6 +374,11 @@
   "liked_plain": "Ada di favorit, disimpan tanpa bagasi",
   "fav_added": "Tersimpan. Harganya ada di Favorit.",
   "fav_open": "Riwayat dan detail",
+  "stop_wait": "Menunggu {0}",
+  "stop_night": "semalaman",
+  "stop_move": "pindah bandara",
+  "stop_times": "Waktu dalam waktu setempat.",
+  "stop_unknown": "Kiwi belum memberi tahu berapa lama transitnya.",
 
   "watch": "Pantau rute",
   "watch_on": "Memantau hingga {0}",

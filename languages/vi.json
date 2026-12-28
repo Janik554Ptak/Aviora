@@ -374,6 +374,11 @@
   "liked_plain": "Trong mục yêu thích, đã lưu không kèm hành lý",
   "fav_added": "Đã lưu. Bạn sẽ thấy giá trong mục Yêu thích.",
   "fav_open": "Lịch sử và chi tiết",
+  "stop_wait": "Chờ {0}",
+  "stop_night": "qua đêm",
+  "stop_move": "đổi sân bay",
+  "stop_times": "Giờ hiển thị là giờ địa phương.",
+  "stop_unknown": "Kiwi chưa cho biết thời gian quá cảnh.",
 
   "watch": "Theo dõi tuyến",
   "watch_on": "Theo dõi đến {0}",

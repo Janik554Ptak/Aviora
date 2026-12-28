@@ -374,6 +374,11 @@
   "liked_plain": "Dalam kegemaran, disimpan tanpa bagasi",
   "fav_added": "Disimpan. Harga ada dalam Kegemaran.",
   "fav_open": "Sejarah dan butiran",
+  "stop_wait": "Menunggu {0}",
+  "stop_night": "semalaman",
+  "stop_move": "tukar lapangan terbang",
+  "stop_times": "Masa ialah waktu tempatan.",
+  "stop_unknown": "Kiwi belum memberitahu berapa lama persinggahan ini.",
 
   "watch": "Pantau laluan",
   "watch_on": "Memantau hingga {0}",

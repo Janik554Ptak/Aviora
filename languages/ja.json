@@ -374,6 +374,11 @@
   "liked_plain": "お気に入りに保存済み（手荷物なし）",
   "fav_added": "保存しました。料金は「お気に入り」で確認できます。",
   "fav_open": "履歴と詳細",
+  "stop_wait": "待ち時間 {0}",
+  "stop_night": "夜間",
+  "stop_move": "空港の移動あり",
+  "stop_times": "時刻は現地時間です。",
+  "stop_unknown": "乗り継ぎ時間はKiwiからまだ届いていません。",
 
   "watch": "路線を見守る",
   "watch_on": "{0} 以下で通知",

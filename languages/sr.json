@@ -374,6 +374,11 @@
   "liked_plain": "Među omiljenima, sačuvan bez prtljaga",
   "fav_added": "Sačuvano. Cenu ćeš naći u odeljku Omiljeno.",
   "fav_open": "Istorija i detalji",
+  "stop_wait": "Čekanje {0}",
+  "stop_night": "preko noći",
+  "stop_move": "promena aerodroma",
+  "stop_times": "Vremena su lokalna.",
+  "stop_unknown": "Kiwi još nije naveo koliko traje presedanje.",
 
   "watch": "Prati rutu",
   "watch_on": "Pratim do {0}",

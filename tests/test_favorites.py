@@ -193,6 +193,49 @@ class Favorites(AppTest):
         for fid in (none, asked, sky, blank):
             self.http.delete("/api/favorites/%d" % fid, headers=self.head)
 
+    def test_stops_on_the_way(self):
+        sid = self.create(nights=11).get_json()["id"]
+        via = dict(out_stops=1, in_stops=2, out_via="PEK", in_via="SIN, ATH", out_min=850, in_min=2000)
+        k = self.run_worker(sid, lambda p, o, dep, ret, ret_to=None: [flight(500, dep, ret, **via)])["flights"][0]
+        fid = self.post("", flight=k["id"]).get_json()["id"]
+        way = self.one(fid)["way"]  # vo výsledkoch hľadania prestupy nie sú, zatiaľ sa vie iba kde
+        self.assertEqual((way["out"], [s["city"] for s in way["in"]["stops"]]), ({"path": None, "stops": [{"city": places.of_airport("PEK")["label"], "wait": None}]}, ["Singapur", "Atény"]))
+
+        one = lambda a, b, dep, arr, mins, **more: dict({"from": a, "to": b, "dep": dep, "arr": arr, "min": mins, "airline": "Air China", "number": "CA1", "from_city": "X", "to_city": "X", "from_name": "X", "to_name": "Capital"}, **more)
+        there = [one("VIE", "PEK", k["dep"] + "T10:00", k["dep"] + "T12:00", 550), one("PEK", "NRT", k["dep"] + "T13:20", k["dep"] + "T20:00", 220)]
+        back = [one("HND", "SIN", k["ret"] + "T10:00", k["ret"] + "T12:00", 435), one("SIN", "ATH", k["ret"] + "T14:00", k["ret"] + "T16:00", 720), one("ATH", "VIE", k["ret"] + "T17:00", k["ret"] + "T20:00", 130)]
+        same = flight(500, k["dep"], k["ret"], **via, out_path=there, in_path=back)
+        self.post("/%d/check" % fid)
+        self.check_favorites([[dict(same, price=480, out_via="DOH", out_path=None), same]])  # rovnaké časy, ale prestup inde
+        f = self.one(fid)
+        self.assertEqual(f["current"]["price"], 480)
+        self.assertEqual(f["way"]["out"]["stops"], [{"city": places.of_airport("PEK")["label"], "wait": 80, "night": False, "move": False}])
+        self.assertEqual([(s["from"]["code"], s["to"]["code"], s["to"]["name"], s["number"], s["min"]) for s in f["way"]["out"]["path"]], [("VIE", "PEK", "Capital", "CA1", 550), ("PEK", "NRT", "Capital", "CA1", 220)])
+        self.assertEqual([s["wait"] for s in f["way"]["in"]["stops"]], [120, 60])
+        self.assertFalse(any(key in (p["lowest_flight"] or {}) for p in f["prices"] for key in db.PATHS))  # pri cenách by iba zaberali miesto
+        self.post("/%d/check" % fid)
+        self.check_favorites([[flight(500, k["dep"], k["ret"], **via)]])
+        self.assertEqual(self.one(fid)["way"], f["way"])  # čo Kiwi nepovie, ostane, ako bolo
+        self.http.delete("/api/favorites/%d" % fid, headers=self.head)
+
+    def test_waiting_between_flights(self):
+        def way(*flights, **over):
+            path = [{"from": a, "to": b, "dep": dep, "arr": arr, "min": mins} for a, b, dep, arr, mins in flights]
+            return server._way_of(dict({"out_stops": len(path) - 1, "out_path": path}, **over), "out")
+        stop = lambda *a, **k: [(s["wait"], s["night"], s["move"]) for s in way(*a, **k)["stops"]]
+        first = ("BUD", "PEK", "2027-09-12T20:20", "2027-09-13T11:30", 550)
+        self.assertEqual(stop(first, ("PEK", "HND", "2027-09-13T12:50", "2027-09-13T17:30", 220), out_min=850), [(80, False, False)])
+        self.assertEqual(stop(first, ("PEK", "HND", "2027-09-14T09:50", "2027-09-14T14:30", 220)), [(1340, True, False)])
+        self.assertEqual(stop(("VIE", "NRT", "2027-09-12T10:00", "2027-09-13T00:30", 700), ("HND", "KIX", "2027-09-13T04:00", "2027-09-13T05:10", 70)), [(210, True, True)])
+        self.assertEqual(stop(("VIE", "FRA", "2027-10-30T21:00", "2027-10-30T22:30", 90), ("FRA", "NRT", "2027-10-31T06:00", "2027-11-01T01:00", 700), out_min=1300), [(510, True, False)])  # v noci sa hodiny posunuli o hodinu
+        self.assertEqual(stop(first, ("PEK", "HND", "2027-09-13T12:50", "2027-09-13T17:30", 220), out_min=99), [(80, False, False)])  # celkový čas nesedí, platia hodiny odletu a príletu
+        self.assertIsNone(server._way_of({"out_stops": 0}, "out"))
+        self.assertIsNone(server._way_of({"out_stops": None}, "out"))
+        for broken in ("x", [], [{}], [{"from": "VIE"}, 5], [{"from": "VIE", "to": "<b>", "dep": "2027-09-12T10:00", "arr": "2027-09-12T10:00"}] * 2):  # riadok z účtu môže byť hocijaký
+            self.assertEqual(server._way_of({"out_stops": 1, "out_via": None, "out_path": broken}, "out"), {"path": None, "stops": []})
+        odd = way(("BUD", "XXX", "2027-09-12T10:00", "2027-09-12T12:00", "550"), ("XXX", "HND", "2027-09-12T13:00", "2027-09-12T17:30", 220))
+        self.assertEqual((odd["stops"][0]["city"], odd["path"][0]["min"], odd["path"][0]["airline"]), ("XXX", None, None))
+
     def test_city_of_the_flight(self):
         sid = self.create().get_json()["id"]
         k = self.run_worker(sid, lambda p, o, dep, ret, ret_to=None: [flight(500, dep, ret)])["flights"][0]

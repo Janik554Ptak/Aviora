@@ -30,6 +30,26 @@
 .fav-now strong { font-size: 36px; font-weight: 600; line-height: 1.1; white-space: nowrap; }
 .fav-now.wait strong { opacity: .5; }
 .fav-flight { display: grid; gap: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.stops summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 12px; border-radius: 8px; background: var(--sunken); font-size: 14px; color: var(--ink-2); cursor: pointer; list-style: none; }
+.stops summary:hover { background: var(--wash); }
+.stops summary b { font-weight: 600; color: var(--ink); }
+.stops summary svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s; }
+.stops[open] summary svg { transform: rotate(180deg); }
+.stops > .hint { padding: 8px 12px 0; }
+.stops + .leg { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 4px; }
+.way { list-style: none; margin: 14px 0 0; padding: 0 12px; }
+.way li { display: grid; grid-template-columns: 62px minmax(0, 1fr); column-gap: 14px; }
+.way li > div { border-left: 2px solid var(--axis); padding: 0 0 12px 18px; position: relative; }
+.way .point > b { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.way sup { font-size: 11px; color: var(--ink-2); margin-left: 2px; }
+.way small { display: block; }
+.way .point > div::before { content: ""; position: absolute; left: -7px; top: 6px; width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--accent); background: var(--surface); }
+.way .airline-logo { width: 28px; height: 28px; border-radius: 6px; justify-self: end; }
+.way .airline-logo img { width: 22px; height: 22px; }
+.way .air > div { font-size: 14px; }
+.way .wait > div { border-left-style: dashed; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 14px; }
+.way .wait b { font-weight: 600; }
+.way li:last-child > div { border-color: transparent; padding-bottom: 0; }
 .fav-scroll { max-height: 210px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; }
 .fav-history th { padding: 9px 12px; }
 .fav-history td { padding: 7px 12px; }

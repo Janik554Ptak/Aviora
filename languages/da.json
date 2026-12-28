@@ -374,6 +374,11 @@
   "liked_plain": "I favoritter, gemt uden bagage",
   "fav_added": "Gemt. Du finder prisen under Favoritter.",
   "fav_open": "Historik og detaljer",
+  "stop_wait": "Ventetid {0}",
+  "stop_night": "natten over",
+  "stop_move": "skift af lufthavn",
+  "stop_times": "Tiderne er lokale.",
+  "stop_unknown": "Kiwi har endnu ikke oplyst, hvor længe mellemlandingen varer.",
 
   "watch": "Overvåg rute",
   "watch_on": "Overvåger op til {0}",

@@ -374,6 +374,11 @@
   "liked_plain": "W ulubionych, zapisany bez bagażu",
   "fav_added": "Zapisano. Cenę znajdziesz w Ulubionych.",
   "fav_open": "Historia i szczegóły",
+  "stop_wait": "Oczekiwanie {0}",
+  "stop_night": "przez noc",
+  "stop_move": "zmiana lotniska",
+  "stop_times": "Godziny są podane w czasie lokalnym.",
+  "stop_unknown": "Kiwi jeszcze nie podało, ile trwa przesiadka.",
 
   "watch": "Śledź trasę",
   "watch_on": "Śledzę do {0}",

@@ -374,6 +374,11 @@
   "liked_plain": "즐겨찾기에 있음, 수하물 없이 저장",
   "fav_added": "저장했습니다. 가격은 즐겨찾기에서 볼 수 있습니다.",
   "fav_open": "기록 및 세부 정보",
+  "stop_wait": "대기 {0}",
+  "stop_night": "야간",
+  "stop_move": "공항 이동",
+  "stop_times": "시간은 현지 시간입니다.",
+  "stop_unknown": "Kiwi에서 아직 경유 시간을 알려주지 않았습니다.",
 
   "watch": "노선 지켜보기",
   "watch_on": "{0} 이하 알림",

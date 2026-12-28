@@ -47,6 +47,7 @@ MAX_ROUTES = 10   # toľko trás sa dá naraz strážiť
 MAX_SPREAD = 30   # najväčší rozdiel medzi najkratším a najdlhším pobytom
 FLEX = (0, 1, 3)  # o koľko nocí môže byť pobyt kratší alebo dlhší
 AROUND = 3        # pri presných dátumoch sa zistia aj ceny toľko dní predtým a potom
+NIGHT = timedelta(hours=1), timedelta(hours=4)  # čakanie, do ktorého patrí celý tento čas, je cez noc
 START_RECHECK = 30  # po spustení sa skontrolujú obľúbené staršie než toľko minút
 VERIFY_CHANGE = .03  # keď sa cena na Kiwi od overenia zmení aspoň o toľko, let sa na Skyscanneri overí znova
 DEFAULT_GAP, TYPICAL_GAP = 0.08, 0.13  # o koľko je Skyscanner lacnejší: pri 65 rovnakých letoch vždy aspoň o 8 %, zvyčajne o 13 %
@@ -931,7 +932,7 @@ def favorite_view(f, states):
     kiwi_points = [p for p in points if p["source"] == "kiwi" and p["value"] is not None]
     sky_points = [p for p in points if p["source"] == "skyscanner" and p["value"] is not None]
     main = kiwi_points or sky_points
-    f["bags"], f["place"] = _bags_of(f), _city_of(f)
+    f["bags"], f["place"], f["way"] = _bags_of(f), _city_of(f), {side: _way_of(f["flight"], side) for side in ("out", "in")}
     last_kiwi = next((p for p in reversed(points) if p["source"] == "kiwi"), None)
     then, change = None, 0
     if sky_points and kiwi_points:
@@ -948,6 +949,33 @@ def _bags_of(f):
     p, asked = f["params"], _bags(f["params"])
     told = [f["flight"]] + [x["lowest_flight"] for x in reversed(f["prices"]) if x["source"] == "kiwi" and x["lowest_flight"] and kiwi.same_flight(x["lowest_flight"], f["flight"])]
     return dict({bag: asked.get(bag + "_bags", next((x[bag + "_bags"] for x in told if x.get(bag + "_bags") is not None), None)) for bag in kiwi.BAGS}, people=p["adults"] + p["children"])
+
+
+SEGMENT = {"from": "[A-Z]{3}", "to": "[A-Z]{3}", "dep": r"\d{4}-\d\d-\d\dT\d\d:\d\d", "arr": r"\d{4}-\d\d-\d\dT\d\d:\d\d"}  # čo musí mať každý let cesty a v akom tvare
+
+
+def _way_of(flight, side):
+    """Kde a ako dlho sa cestou stojí (stops) a lety, z ktorých sa skladá (path). Kým ich Kiwi nepovie, path je None a pozná sa nanajvýš letisko prestupu. Priama cesta: None."""
+    if not flight.get(side + "_stops"):
+        return None
+
+    def city(code, other=None):
+        place = places.of_airport(code)
+        return place["label"].removesuffix(" (%s)" % place["kiwi"]) if place else other or code
+    path, text = flight.get(side + "_path"), lambda v: v if isinstance(v, str) else None
+    if not isinstance(path, list) or len(path) < 2 or not all(isinstance(s, dict) and all(re.fullmatch(form, text(s.get(k)) or "") for k, form in SEGMENT.items()) for s in path):
+        return {"path": None, "stops": [{"city": city(code), "wait": None} for code in (flight.get(side + "_via") or "").split(", ") if code]}
+    end = lambda s, k: {"code": s[k], "city": city(s[k], text(s.get(k + "_city"))), "name": text(s.get(k + "_name"))}
+    path = [{"from": end(s, "from"), "to": end(s, "to"), "dep": s["dep"], "arr": s["arr"], "min": s["min"] if type(s.get("min")) is int else None, "airline": text(s.get("airline")), "number": text(s.get("number"))} for s in path]
+    stops = []
+    for a, b in zip(path, path[1:]):
+        lands, leaves = datetime.fromisoformat(a["arr"]), datetime.fromisoformat(b["dep"])
+        nights = [lands.replace(hour=0, minute=0) + timedelta(n) for n in range((leaves - lands).days + 2)]
+        stops.append({"city": a["to"]["city"], "wait": max(0, round((leaves - lands).total_seconds() / 60)), "night": any(lands <= n + NIGHT[0] and n + NIGHT[1] <= leaves for n in nights), "move": a["to"]["code"] != b["from"]["code"]})
+    if len(stops) == 1 and flight.get(side + "_min") and all(s["min"] for s in path):  # v noci, keď sa posúvajú hodiny, je z miestnych časov o hodinu vedľa
+        exact = flight[side + "_min"] - sum(s["min"] for s in path)
+        stops[0]["wait"] = exact if abs(exact - stops[0]["wait"]) <= 60 and exact > 0 else stops[0]["wait"]
+    return {"path": path, "stops": stops}
 
 
 def _city_of(f):

@@ -374,6 +374,11 @@
   "liked_plain": "En favoritos, guardado sin equipaje",
   "fav_added": "Guardado. Verás el precio en Favoritos.",
   "fav_open": "Historial y detalles",
+  "stop_wait": "Espera de {0}",
+  "stop_night": "de noche",
+  "stop_move": "cambio de aeropuerto",
+  "stop_times": "Las horas son locales.",
+  "stop_unknown": "Kiwi aún no ha indicado cuánto dura la escala.",
 
   "watch": "Vigilar ruta",
   "watch_on": "Vigilando hasta {0}",

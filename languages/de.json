@@ -374,6 +374,11 @@
   "liked_plain": "In den Favoriten, gespeichert ohne Gepäck",
   "fav_added": "Gespeichert. Den Preis findest du in den Favoriten.",
   "fav_open": "Verlauf und Details",
+  "stop_wait": "Wartezeit {0}",
+  "stop_night": "über Nacht",
+  "stop_move": "Flughafenwechsel",
+  "stop_times": "Alle Zeiten sind Ortszeiten.",
+  "stop_unknown": "Kiwi hat noch nicht verraten, wie lange der Stopp dauert.",
 
   "watch": "Strecke beobachten",
   "watch_on": "Beobachte bis {0}",

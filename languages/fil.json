@@ -374,6 +374,11 @@
   "liked_plain": "Nasa mga paborito, na-save nang walang bagahe",
   "fav_added": "Na-save. Makikita ang presyo sa Mga paborito.",
   "fav_open": "Kasaysayan at mga detalye",
+  "stop_wait": "Paghihintay {0}",
+  "stop_night": "magdamag",
+  "stop_move": "lilipat ng airport",
+  "stop_times": "Lokal na oras ang mga ito.",
+  "stop_unknown": "Hindi pa sinasabi ng Kiwi kung gaano katagal ang stopover.",
 
   "watch": "Bantayan ang ruta",
   "watch_on": "Binabantayan hanggang {0}",

@@ -374,6 +374,11 @@
   "liked_plain": "Suosikeissa, tallennettu ilman matkatavaroita",
   "fav_added": "Tallennettu. Löydät hinnan Suosikeista.",
   "fav_open": "Historia ja tiedot",
+  "stop_wait": "Odotus {0}",
+  "stop_night": "yön yli",
+  "stop_move": "lentokentän vaihto",
+  "stop_times": "Ajat ovat paikallisia.",
+  "stop_unknown": "Kiwi ei ole vielä kertonut, kuinka kauan välilasku kestää.",
 
   "watch": "Seuraa reittiä",
   "watch_on": "Seurataan, raja {0}",

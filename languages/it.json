@@ -374,6 +374,11 @@
   "liked_plain": "Nei preferiti, salvato senza bagaglio",
   "fav_added": "Salvato. Trovi il prezzo nei Preferiti.",
   "fav_open": "Cronologia e dettagli",
+  "stop_wait": "Attesa di {0}",
+  "stop_night": "di notte",
+  "stop_move": "cambio di aeroporto",
+  "stop_times": "Gli orari sono locali.",
+  "stop_unknown": "Kiwi non ha ancora indicato quanto dura lo scalo.",
 
   "watch": "Controlla la tratta",
   "watch_on": "Controllo fino a {0}",

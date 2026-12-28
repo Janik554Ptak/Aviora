@@ -102,6 +102,7 @@ FLIGHT_COLS = ("airlines", "out_from", "out_to", "out_dep", "out_arr", "out_min"
                "cabin_bags", "checked_bags", "url", "usual")
 
 
+PATHS = ("out_path", "in_path")  # jednotlivé lety cesty s prestupom, ukladajú sa iba k obľúbenému letu
 FLIGHT_KEY = ("out_dep", "out_arr", "in_dep", "in_arr", "out_from", "out_to", "in_from", "in_to")  # podľa čoho sa spozná ten istý let
 ME = "COALESCE((SELECT json_extract(value, '$.id') FROM settings WHERE key = 'account'), '')"  # kto je prihlásený
 MINE = "owner = " + ME
@@ -767,9 +768,14 @@ def add_favorite(params, dep, ret, flight, prices):
         return cur.lastrowid
 
 
+def _text(flight):
+    """Let zapísaný pri cene. Úseky cesty sa pri cenách nikde neukazujú, iba by zaberali miesto."""
+    return json.dumps({k: v for k, v in flight.items() if k not in PATHS}, ensure_ascii=False) if flight else None
+
+
 def _add_price(con, favorite_id, at, source, price, lowest, lowest_flight):
     con.execute("INSERT INTO favorite_prices (favorite_id, at, source, price, lowest, lowest_flight) VALUES (?, ?, ?, ?, ?, ?)",
-                (favorite_id, at, source, price, lowest, json.dumps(lowest_flight, ensure_ascii=False) if lowest_flight else None))
+                (favorite_id, at, source, price, lowest, _text(lowest_flight)))
 
 
 def add_favorite_price(favorite_id, source, price, lowest, lowest_flight):
@@ -794,12 +800,12 @@ def set_favorite(favorite_id, **values):
                            list(values.values()) + [favorite_id]).rowcount > 0
 
 
-def set_bags(favorite_id, cabin, checked):
-    """Koľko batožiny je v cene obľúbeného letu. Čo Kiwi nepovie, ostane, ako bolo."""
+def tell_favorite(favorite_id, **told):
+    """Čo Kiwi povedalo o obľúbenom lete: batožina v cene a prestupy. Čo nepovie, ostane, ako bolo."""
     with connect(write=True) as con:
         row = con.execute("SELECT flight FROM favorites WHERE id = ?", (favorite_id,)).fetchone()
         flight = json.loads(row["flight"]) if row else None
-        told = {k: v for k, v in (("cabin_bags", cabin), ("checked_bags", checked)) if v is not None}
+        told = {k: v for k, v in told.items() if v is not None}
         if flight and any(flight.get(k) != v for k, v in told.items()):
             con.execute("UPDATE favorites SET flight = ? WHERE id = ?", (json.dumps(dict(flight, **told), ensure_ascii=False), favorite_id))
 
@@ -853,10 +859,10 @@ def add_route_price(route_id, flight, at=None):
         if con.execute("SELECT 1 FROM routes WHERE id = ?", (route_id,)).fetchone():
             last = con.execute("SELECT id, price FROM route_prices WHERE route_id = ? ORDER BY at DESC, id DESC LIMIT 2", (route_id,)).fetchall()
             if _unchanged(last, flight and flight["price"]):
-                con.execute("UPDATE route_prices SET at = ?, flight = ? WHERE id = ?", (at or now(), json.dumps(flight, ensure_ascii=False) if flight else None, last[0]["id"]))
+                con.execute("UPDATE route_prices SET at = ?, flight = ? WHERE id = ?", (at or now(), _text(flight), last[0]["id"]))
                 return
             con.execute("INSERT INTO route_prices (route_id, at, price, flight) VALUES (?, ?, ?, ?)",
-                        (route_id, at or now(), flight and flight["price"], json.dumps(flight, ensure_ascii=False) if flight else None))
+                        (route_id, at or now(), flight and flight["price"], _text(flight)))
 
 
 def set_route(route_id, **values):

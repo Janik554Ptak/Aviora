@@ -374,6 +374,11 @@
   "liked_plain": "Lemmikutes, salvestatud ilma pagasita",
   "fav_added": "Salvestatud. Hinna leiad Lemmikute alt.",
   "fav_open": "Ajalugu ja üksikasjad",
+  "stop_wait": "Ooteaeg {0}",
+  "stop_night": "üle öö",
+  "stop_move": "lennujaama vahetus",
+  "stop_times": "Kellaajad on kohalikud.",
+  "stop_unknown": "Kiwi pole veel öelnud, kui kaua vahepeatus kestab.",
 
   "watch": "Jälgi marsruuti",
   "watch_on": "Jälgin kuni {0}",

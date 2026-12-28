@@ -374,6 +374,11 @@
   "liked_plain": "A kedvencek között, poggyász nélkül mentve",
   "fav_added": "Mentve. Az árat a Kedvencek között találod.",
   "fav_open": "Előzmények és részletek",
+  "stop_wait": "Várakozás: {0}",
+  "stop_night": "éjszakai",
+  "stop_move": "repülőtérváltás",
+  "stop_times": "Az időpontok helyi idő szerint értendők.",
+  "stop_unknown": "A Kiwi még nem árulta el, mennyi ideig tart az átszállás.",
 
   "watch": "Útvonal figyelése",
   "watch_on": "Figyelés eddig: {0}",

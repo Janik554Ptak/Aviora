@@ -374,6 +374,11 @@
   "liked_plain": "Bland favoriter, sparat utan bagage",
   "fav_added": "Sparat. Du hittar priset under Favoriter.",
   "fav_open": "Historik och detaljer",
+  "stop_wait": "Väntetid {0}",
+  "stop_night": "över natten",
+  "stop_move": "byte av flygplats",
+  "stop_times": "Tiderna är lokala.",
+  "stop_unknown": "Kiwi har ännu inte angett hur länge mellanlandningen varar.",
 
   "watch": "Bevaka rutt",
   "watch_on": "Bevakar upp till {0}",

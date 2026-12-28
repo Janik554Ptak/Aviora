@@ -374,6 +374,11 @@
   "liked_plain": "A preferits, desat sense equipatge",
   "fav_added": "Desat. Trobaràs el preu a Preferits.",
   "fav_open": "Historial i detalls",
+  "stop_wait": "Espera de {0}",
+  "stop_night": "de nit",
+  "stop_move": "canvi d'aeroport",
+  "stop_times": "Les hores són locals.",
+  "stop_unknown": "Kiwi encara no ha indicat quant dura l'escala.",
 
   "watch": "Vigila la ruta",
   "watch_on": "Vigilant fins a {0}",

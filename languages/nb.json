@@ -374,6 +374,11 @@
   "liked_plain": "I favoritter, lagret uten bagasje",
   "fav_added": "Lagret. Du finner prisen under Favoritter.",
   "fav_open": "Historikk og detaljer",
+  "stop_wait": "Ventetid {0}",
+  "stop_night": "over natten",
+  "stop_move": "bytte av flyplass",
+  "stop_times": "Tidene er lokale.",
+  "stop_unknown": "Kiwi har ennå ikke oppgitt hvor lenge mellomlandingen varer.",
 
   "watch": "Overvåk rute",
   "watch_on": "Overvåker opptil {0}",

@@ -374,6 +374,11 @@
   "liked_plain": "Med priljubljenimi, shranjen brez prtljage",
   "fav_added": "Shranjeno. Ceno najdeš med Priljubljenimi.",
   "fav_open": "Zgodovina in podrobnosti",
+  "stop_wait": "Čakanje {0}",
+  "stop_night": "čez noč",
+  "stop_move": "menjava letališča",
+  "stop_times": "Časi so lokalni.",
+  "stop_unknown": "Kiwi še ni povedal, kako dolg je postanek.",
 
   "watch": "Spremljaj pot",
   "watch_on": "Spremljam do {0}",

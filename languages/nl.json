@@ -374,6 +374,11 @@
   "liked_plain": "In favorieten, opgeslagen zonder bagage",
   "fav_added": "Opgeslagen. Je vindt de prijs bij Favorieten.",
   "fav_open": "Verloop en details",
+  "stop_wait": "Wachttijd {0}",
+  "stop_night": "'s nachts",
+  "stop_move": "andere luchthaven",
+  "stop_times": "Tijden zijn lokale tijden.",
+  "stop_unknown": "Kiwi heeft nog niet laten weten hoelang de overstap duurt.",
 
   "watch": "Route volgen",
   "watch_on": "Volgt tot {0}",

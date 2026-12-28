@@ -377,6 +377,11 @@
   "liked_plain": "In favourites, saved without baggage",
   "fav_added": "Saved. You will find the price in Favourites.",
   "fav_open": "History and details",
+  "stop_wait": "Wait {0}",
+  "stop_night": "overnight",
+  "stop_move": "change of airport",
+  "stop_times": "Times are local.",
+  "stop_unknown": "Kiwi has not told us how long the stop is yet.",
 
   "watch": "Watch route",
   "watch_on": "Watching up to {0}",

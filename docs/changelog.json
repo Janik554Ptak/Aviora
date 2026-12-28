@@ -1,5 +1,20 @@
 [
   {
+    "version": "2.7.6",
+    "en": {
+      "new": [
+        "Open a favourite flight and click the stop: you see where the plane stops, how long you wait, and the time, airport and flight number of every flight on the way.",
+        "A wait through the night and a change of airport are marked."
+      ]
+    },
+    "sk": {
+      "new": [
+        "Otvor obľúbený let a klikni na prestup: uvidíš, kde lietadlo stojí, ako dlho čakáš, a pri každom lete cesty čas, letisko a číslo letu.",
+        "Čakanie cez noc a zmena letiska sú označené."
+      ]
+    }
+  },
+  {
     "version": "2.7.5",
     "en": {
       "new": [
